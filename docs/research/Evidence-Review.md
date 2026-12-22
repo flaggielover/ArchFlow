@@ -16,7 +16,7 @@
 
 - R1 的 [Lee 与 Kang](https://doi.org/10.1080/13467581.2025.2552446) 经 Crossref 核题名与作者。题名聚焦建筑教育中的创意设计，材料所列标题不准确，不据此承诺提升沟通技能。行业博客、教学幻灯与二手图例不作为规范性来源。
 - R2 的 [ControlVP](https://arxiv.org/abs/2512.07504v1) 与 [PBR 条件研究](https://arxiv.org/abs/2503.15147v2) 核题名和摘要范围，分别保留为透视和材质控制线索，不能证明平面拓扑。图纸理解线索核到 [DesignQA](https://arxiv.org/abs/2404.07917)、[CadVLM](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/08913.pdf)、[CAD 综述](https://arxiv.org/abs/2505.08137)、[DrawingVQA](https://arxiv.org/abs/2607.15418)、[MMArch](https://arxiv.org/abs/2608.09281) 和 [ARCH-B](https://arxiv.org/abs/2609.34047) 的题名或摘要片段，未采用其性能结论。[AECV-Bench](https://arxiv.org/abs/2601.04819) 与材料另链的 [MechVQA](https://arxiv.org/abs/2605.30794) 不同，不能串引。CivilCADBench 的指标按 L36 原表拆列。
-- R3 的 [Neural Floorplan](https://daegeunkim.com/neural-floorplan/) 为项目展示，页面回放不等于本机推理。[RenoLayout](https://arxiv.org/abs/2610.21366v1) 核到题录，[FloorplanGSO](https://wutomwu.github.io/publications/2026-FloorplanGSO/paper.pdf) 仅核到几何语义交替优化段落，不合并成同一系统。原 [OpenReview 入口](https://openreview.net/forum?id=xtBEFnwHGc) 遇验证页，HouseDiffusion++ 的论文身份及结果不采信。GSDiff 只按 v1 计一次，未据附件确认 AAAI 正式版与 v1 表格一致。
+- R3 的 [Neural Floorplan](https://daegeunkim.com/neural-floorplan/) 为项目展示，页面回放不等于本机推理。[RenoLayout](https://arxiv.org/abs/2610.21366v1) 核到题录，[FloorplanGSO](https://wutomwu.github.io/publications/2026-FloorplanGSO/paper.pdf) 仅核到几何语义交替优化段落，不合并成同一系统。原 [OpenReview 入口](https://openreview.net/forum?id=xtBEFnwHGc) 遇验证页，HouseDiffusion++ 的论文身份及结果不采信。GSDiff 按 L30 计一次。另核 v1、v2 和作者提供的 AAAI 会议论文，所引表 1 对照数值一致，版本与出处见上表 R3 所引综述的 L30 条目。
 - R4 的候选 CLI 封装、第三方 CAD 转换包、插件分发及多租户授权未逐一复核，未纳入接入结论。R5 从仓库、许可和抽查模块推断后续验证点，不从营销材料评定全球市场份额或产品优劣。未将商业产品、二手目录和 API 样例集合计成实现。
 
 ## 审阅顺序

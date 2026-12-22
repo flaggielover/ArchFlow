@@ -21,4 +21,4 @@ A multimodal AI-powered platform for architectural design, parametric modeling, 
 3. 对照[候选技术](docs/research/Technology-Survey.md)、[论文综述](docs/research/Literature-Review.md)、[文献库](docs/research/Literature-Library.csv)、[BibTeX](docs/research/References.bib)、[开源调查](docs/research/Open-Source-Landscape.md)和[项目矩阵](docs/research/Project-Evaluation-Matrix.csv)。
 4. 结合[范围](docs/requirements/Project-Scope.md)、[信息流](docs/architecture/Information-Flow.md)和[风险](docs/management/Risk-Register.md)审查后续验证建议。
 
-私有研究仓库，暂不授予开源许可。请遵循[协作规则](AGENTS.md)，通过[证据复核模板](.github/ISSUE_TEMPLATE/evidence.md)登记差异。
+本仓库公开可见，未授予开源许可。学校原件不得入库。请遵循[协作规则](AGENTS.md)，通过[证据复核模板](.github/ISSUE_TEMPLATE/evidence.md)登记差异。

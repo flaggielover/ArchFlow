@@ -19,7 +19,7 @@
 |T13|Shapely|R13a|平面谓词与布尔运算，坐标→关系或新几何|O19，[手册](https://shapely.readthedocs.io/en/stable/index.html)|维护中，BSD-3-Clause，底层依赖另核|本地 CPU，低|拓扑有效不代表建筑合法，另定公差和保护对象|
 |T14|CGAL|R13b|计算几何内核，线段或多边形→交点及布尔结果|O20，C++ 包|维护中，逐包核许可|本地编译，高|精度策略候选，跨语言部署有成本|
 |T15|Rhino|R04a|视口栅格化，3DM 视图→PNG|[视口命令](https://docs.mcneel.com/rhino/8/help/en-us/commands/screencapturetofile.htm)，O22 另作读写|商业桌面软件，版本化手册|本地席位，中|先文件交接，3DM 读写库不解算 GH|
-|T16|Grasshopper / Compute|R06b|参数驱动数据流，定义与输入→几何及报错|[组件](https://developer.rhino3d.com/guides/grasshopper/what-is-a-grasshopper-component/)、[Compute FAQ](https://developer.rhino3d.com/en/guides/compute/compute-faq/)、O21|宿主需授权，服务部署可能按核时计费|本机或服务器，高|优先本机改参，远端先核并发、组件和计费|
+|T16|Grasshopper / Compute|R06b|参数驱动数据流，定义与输入→几何及报错|[组件](https://developer.rhino3d.com/guides/grasshopper/what-is-a-grasshopper-component/)、[Compute FAQ](https://developer.rhino3d.com/en/guides/compute/compute-faq/)、O21|Windows 桌面核验本机许可，Windows Server 和 Linux 按核时计费，详见下文|本机或服务器，高|优先本机改参，远端先核并发、组件和计费|
 |T17|SketchUp|R04b|场景视口→图像|[Ruby View.write_image](https://ruby.sketchup.com/Sketchup/View.html)|商业产品，API 有版本标注|桌面宿主，中|先导 PNG，不能假定 Web 版支持同一扩展|
 |T18|Illustrator|R08b|图层与路径编排，SVG、位图→版面|[格式](https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/supported-file-formats-in-illustrator.html)、[开发入口](https://developer.adobe.com/illustrator/)|商业订阅，SDK 需按版复核|本地席位，中|先文件后脚本，复核链接图片、字体及蒙版|
 |T19|Blender|R10b|脚本组装场景，对象表→场景和 GLB|O26，[Python 导出](https://docs.blender.org/api/main/bpy.ops.export_scene.html)、[glTF](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html)|维护中，[GPL](https://www.blender.org/about/license/)，资产另核|本地 CPU，渲染可用 GPU，中|材质网络、程序节点可能需烘焙|
@@ -82,10 +82,18 @@ T01–T24 延续首轮，T25–T28 为新增路线。以下为当日官方页面
 |对象|本轮官方证据和候选接入层|通过前仍需核实|
 |---|---|---|
 |Rhino、GH|优先在本地授权宿主改参、固定视图和文件交接。O22 的 3DM 读写不解算 GH。O50、O51 为可选插件桥接|组件、授权、警告、镜头和回滚。自动改模与远程求解均非转录硬要求|
-|Rhino.Compute|[2026-03-18 公告](https://discourse.mcneel.com/t/rhino-9-feature-rhino-compute-on-linux/217111)标明 Rhino 9 Beta，不建议生产。列 Ubuntu Server 24.04、Amazon Linux 2023 的 x64 与 arm64。[Linux 指南](https://developer.rhino3d.com/guides/compute/compute-linux-getting-started/)说明虚拟机与容器路径|Linux 包括本地容器需要 Core-Hour Billing 令牌。按[计费说明](https://developer.rhino3d.com/guides/compute/core-hour-billing/)核运行时长与核心数，不能按每次请求估价，不把更新系统、第三方插件或一般桌面授权视为已支持|
+|Rhino.Compute|[2026-03-18 公告](https://discourse.mcneel.com/t/rhino-9-feature-rhino-compute-on-linux/217111)标明 Rhino 9 Beta，不建议生产。列 Ubuntu Server 24.04、Amazon Linux 2023 的 x64 与 arm64。[Linux 指南](https://developer.rhino3d.com/guides/compute/compute-linux-getting-started/)说明虚拟机与容器路径|Linux 包括本地容器均需 Core-Hour Billing 令牌。先核授权、核心数和运行时长，另核系统版本及第三方插件兼容性|
 |SketchUp|桌面 Ruby View.write_image 见 T17；[C SDK](https://developer.trimble.com/docs/sketchup/tools/sdk)可独立读写 SKP|文件解析不保证桌面视口效果或插件可用，优先场景 PNG|
 |DXF 与 AutoCAD|[ezdxf 1.4.5 Drawing.audit](https://ezdxf.readthedocs.io/en/stable/drawing/drawing.html#ezdxf.document.Drawing.audit)会检查并尝试修复，不能修复的进入 Auditor.errors。[APS](https://aps.autodesk.com/automation-apis)为另行评估的云端路线|保存审计前副本与修复日志，序列化后重新读盘，再在约定目标软件独立复开并核对第二尺寸、图层和开口。APS 未启用|
 |Illustrator|[官方脚本入口](https://helpx.adobe.com/au/illustrator/desktop/automate-visualize-data/automate-actions/install-and-run-scripts.html)供桌面辅助，先用 SVG、PDF 与位图交接|不能用 InDesign 资料推定 Illustrator 的服务端授权，插件和字体待核|
 |Blender|[命令行文档](https://docs.blender.org/manual/en/4.2/advanced/command_line/arguments.html)列后台和 Python 选项。候选为受控文件输入及离线组装|4.2 命令与 T19 的其他版本文档不可混作同版联调。进程分离不自动解决许可|
 |UE|T20 Python 限编辑器。[Remote Control](https://dev.epicgames.com/documentation/unreal-engine/remote-control-for-unreal-engine)为单独功能，打包和游戏模式默认关闭|离屏、推流、刷新、资源和安全条件另验，暂不部署|
 |Coze|[官方仓库安装段](https://github.com/coze-dev/coze-py#installation)及 [PyPI](https://pypi.org/project/cozepy/) 指向发行名 cozepy，coze-py 是仓库名。国内与国际 API 基址分开|地域、发布权限、计费与请求大小逐接口确认。未核统一 50 MB 上限，不用模拟回执冒充线上成功|
+
+### R06 组的 Rhino.Compute 预算依据
+
+2026-12-23 查阅 McNeel 的 [Compute FAQ](https://developer.rhino3d.com/en/guides/compute/compute-faq/) 和[官方计费说明](https://developer.rhino3d.com/guides/compute/core-hour-billing/)。项目尚未确认授权或预算。
+
+- 普通 Windows 桌面在启动时核验 Rhino 许可，Compute 不另收费。
+- Windows Server 按 Rhino 运行时间计费，每核时 0.10 美元，按分钟折算。以 4 核运行 30 分钟为例，许可费为 0.20 美元，与请求次数无关。
+- Windows Server 和 Linux 均采用 Core-Hour Billing。教育版与商业版许可均不能直接用于核时计费，须使用不含任何许可证的团队。价格页明确列出的是 Windows Server 费率，Linux 部署前另核适用费率。

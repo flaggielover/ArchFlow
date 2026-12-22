@@ -152,7 +152,9 @@ A–C 含需纠正的输出。被预先剔除的功能缺失样本不算 F，平
 
 摘要＋章节，v1 实验设置与表 1。GSDiff 从结构图生成墙节点和线段，引入几何对齐，评价拓扑条件生成。RPLAN 验证与测试各 3000，表 1 五次均值，拓扑组 HouseDiffusion 行 FID 11.87、KID 7.23、GED 2.59，House-GAN++ 行 GED 3.9。
 
-是此文对照，不能归为 L14 原表或外部平面的修复率。对应 R13a，固定约束来源，区分生成和后处理。
+[arXiv v2](https://arxiv.org/abs/2408.16258v2) 于 2024-12-16 改题为 *GSDiff: Synthesizing Vector Floorplans via Geometry-enhanced Structural Graph Generation*，后发表于 [AAAI 2025，39(16)，17323–17332](https://doi.org/10.1609/aaai.v39i16.33904)。逐项核对 [v1](https://arxiv.org/pdf/2408.16258v1#page=7)、[v2](https://arxiv.org/pdf/2408.16258v2#page=7) 和[作者提供的会议论文](https://wutomwu.github.io/publications/2025-GSDiff/paper.pdf#page=7)表 1，上述四个数值一致。文献库保留 v1 题录，各版合计一篇。
+
+这些数值来自 GSDiff 的对照实验，不能归为 L14 原表或外部平面的修复率。对应 R13a，固定约束来源，区分生成和后处理。
 
 ### [L31 · Fan 2021](https://arxiv.org/abs/2105.07147) · 数据
 
