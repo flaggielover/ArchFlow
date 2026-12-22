@@ -1,8 +1,8 @@
 # 文献综述与证据分级
 
-2026-12-22 对 arXiv、期刊页面和 Crossref 定向检索。由 diffusion、facade control、floorplan reconstruction、CAD constraints、computational design、scene generation 和 architectural studio education 向相关实现回查。保留有稳定入口且能映射到需求的研究，剔除题名不符、重复版本和仅有宣传页的结果。属于目的性取样，未做系统综述或效应量合并。
+以下首轮统计保留 06c23fa 口径。2026-12-22 对 arXiv、期刊页面和 Crossref 定向检索。由 diffusion、facade control、floorplan reconstruction、CAD constraints、computational design、scene generation 和 architectural studio education 向相关实现回查。保留有稳定入口且能映射到需求的研究，剔除题名不符、重复版本和仅有宣传页的结果。属于目的性取样，未做系统综述或效应量合并。
 
-[结构化文献库](Literature-Library.csv)收录 26 篇，[BibTeX](References.bib)保留完整作者。23 篇采用 arXiv 首次提交年与预印本来源，另 3 篇采用期刊信息。全部已核题录并阅读摘要，其中 10 篇加读实验等章节，全文通读 0 篇。未核实条目不纳入计数。表中效果均为原作者在各自条件下的报告。未提取的数值和实现许可仍待查。
+[结构化文献库](Literature-Library.csv)首轮收录 26 篇，[BibTeX](References.bib)保留完整作者。23 篇采用 arXiv 首次提交年与预印本来源，另 3 篇采用期刊信息。全部已核题录并阅读摘要，其中 10 篇加读实验等章节，全文通读 0 篇。未核实条目不纳入计数。表中效果均为原作者在各自条件下的报告。未提取的数值和实现许可仍待查。
 
 ## 跨研究判断
 
@@ -11,7 +11,7 @@
 - **造型与场景**　L24、L25 区分参数暴露与方案搜索。L17–L19 则区分规划、资产布局和外观合成。模型给出「靠窗」时应保存可验证的对象关系，不能只交付渲染图。
 - **国内外证据**　浙江大学课程 L26 把技术和伦理放进真实设计课，可指导阶段性问卷。国际研究中的 CAD 约束与场景偏好实验对任务拆分有帮助，但其评价对象与课堂学习结果不同。国内课程样本有限，缺少本校和跨校重复证据，不据此宣称教学收益。视觉研究 L20–L23 也未直接验证本项目图纸。
 
-## 逐篇索引
+## 首轮逐篇索引
 
 |键|主题与首作者|已读|问题、路径与发现|需求、局限与迁移|
 |---|---|---|---|---|
@@ -125,3 +125,74 @@
 实现线索为 未核实。
 
 实现仓库可在[项目矩阵](Project-Evaluation-Matrix.csv)按名称查询。完整著录见[报告参考文献](../management/Phase-01-Report.md)。
+
+## 2026-12-23 增补与纠偏
+
+现有 36 篇。26 条旧记录重查 arXiv 或 Crossref 题名，沿用原阅读层级。本轮新增 10 篇，8 篇核读相关章节或表格。累计 18 篇摘要加章节、18 篇仅摘要，全文通读 0。预印本和出版版本仅按一个研究计数。以下数字全部来自相应原文，不是 ArchFlow 的测量。
+
+### [L27 · Xie 2026](https://www.mdpi.com/2075-5309/16/17/3422) · 转换
+
+摘要＋章节，§3、§4.1–4.3，表 4、7–9。将 AI 语义栅格、布局图、多边形分别转为 CAD 与初步 BIM，处理墙轴、端点和开口归属。两位研究者筛选后保留单层住宅 43、75、47 例。表 9 的 CAD 有效数依次 43、70、47，BIM 为 42、64、46。
+
+A–C 含需纠正的输出。被预先剔除的功能缺失样本不算 F，平均纠正时间也不含 F，无法推断任意生成图成功率。对应 R13a，披露从原始输入到筛选、失败、转人工及可用的全部分母。
+
+### [L28 · Lin 2026](https://www.mdpi.com/2075-5309/16/5/1043) · 矢量
+
+摘要＋章节，§2–3，表 2–5。扫描图上检测轴网与尺寸，以 OCR 恢复尺度，再做骨架规整并生成 DXF。表 2 尺寸文本 150 个、轴网文本 100 个，准确率各 89.3%、91.0%。表 4 平均角偏差 3.47° 降至 1.5°。
+
+表 5 所提方法与 WinTopo 的 Chamfer 距离为 72.51 和 60.95 px，节点 RMSE 为 13.79 和 13.75 px，图元较少不意味着这两项均优。对应 R09f，分开报告简化、偏差和复开，缺轴网的生成图不能照搬比例恢复。
+
+### [L29 · Liu 2026](https://arxiv.org/abs/2602.06507v1) · 矢量
+
+摘要＋章节，v1 表示定义与 PDF 第 7 页表 1。栅格到结构序列，共享墙骨架并在墙上表示开口，允许斜墙和弧段。FPBench-2K 上总有效率 96.10%，外墙 IoU 0.9252，开口 F1 在 Manhattan 与 Non-Manhattan 组分别 0.7739、0.6894。
+
+有效率衡量语法与闭合，开口检测分数也不能直接回答是否挂对墙。Floorplan-2M 和 HQ-300K 是训练数据体系。对应 R13b，增加近邻平行墙和局部斜墙的独立宿主真值。
+
+### [L30 · Hu 2024](https://arxiv.org/abs/2408.16258v1) · 生成
+
+摘要＋章节，v1 实验设置与表 1。GSDiff 从结构图生成墙节点和线段，引入几何对齐，评价拓扑条件生成。RPLAN 验证与测试各 3000，表 1 五次均值，拓扑组 HouseDiffusion 行 FID 11.87、KID 7.23、GED 2.59，House-GAN++ 行 GED 3.9。
+
+是此文对照，不能归为 L14 原表或外部平面的修复率。对应 R13a，固定约束来源，区分生成和后处理。
+
+### [L31 · Fan 2021](https://arxiv.org/abs/2105.07147) · 数据
+
+摘要，摘要及项目发布日志。矢量 CAD 中的全景符号定位，结合图与图像特征。摘要记逾万张、30 类。发布数见数据版本说明。
+
+不是栅格修复基准。对应 R09g，按版本冻结数据清单。
+
+### [L32 · Nazar 2025](https://kaiu.pw.edu.pl/pdf-213883-133396?filename=Generative-artificial-int.pdf) · 教学
+
+摘要＋章节，英文版第 39–52 页中摘要与第 47 页反馈段，PDF 第 32 页。考察华沙理工建筑课程第一模块的扩散辅助概念探索。62 名学生组成 25 队，22/25 队认为支持构思，即 88%。
+
+团队反馈不代表个人占比、因果收益或本校结果。对应 R12c，问卷按队与按人分别记录纳入、答题与缺失。
+
+### [L33 · Horna 2009](https://hal.science/hal-00440844/document) · 约束
+
+摘要，HAL 版本题录与摘要。以拓扑模型形式化几何、拓扑和语义一致性，支持二维修正和三维重建。摘要未给可迁移的修复率。
+
+输入为既有建筑平面，未证明可处理生成伪影。对应 R13a，将一致性检测与更正拆开。
+
+### [L34 · Liu 2017](https://openaccess.thecvf.com/content_ICCV_2017/papers/Liu_Raster-To-Vector_Revisiting_Floorplan_ICCV_2017_paper.pdf) · 矢量
+
+摘要＋章节，ICCV 论文 §5.2、表 1 及图 6。栅格图先估计交点，再用整数规划组合墙、开口和符号。完整 IP 行，开口 Acc. 91.9，Recall 90.2，图标为 84.0 和 74.6。
+
+不同对象差别明显，不能简化为统一 90%，注意正交假设的失败例。对应 R09g，分类报告，并加入斜墙测试。
+
+### [L35 · Wang 2025](https://arxiv.org/abs/2508.13738v1) · 生成
+
+摘要＋章节，v1 PDF 第 7–9、15 页及表 III。DiffPlanner 在矢量空间预测边界约束布局，区分气泡图和房间框生成。作者对平面生成比较有无 Proc 的 FID，房间框仍可用 Graph2Plan 类处理消缝。
+
+气泡图无需此步骤与房间框存在缝隙可以并存，非任意图纸的门洞修复。对应 R13b，保留规整前后版本，单独查误封。
+
+### [L36 · Zheng 2026](https://arxiv.org/abs/2611.28853) · 图纸
+
+摘要＋章节，摘要及 PDF 第 7 页表 3、第 8 页图 4。CivilCADBench 用工程图集测试理解、单页与多页重建和设计。逾 25 万 CAD 实体。表 3 首行 L1 页分 91.2、图层感知 F1 59.9、L3 变更值召回 47.9。
+
+同一行的不同指标，后两项不是各列最高值，基础设施图不等于住宅图。对应 R03c，文字、图层、几何、设计改动独立评价。
+
+### 对原表、任务和数据版本的交叉核对
+
+- [L14 正式版表 1](https://openaccess.thecvf.com/content/CVPR2023/papers/Shabani_HouseDiffusion_Vector_Floorplan_Generation_via_a_Diffusion_Model_With_Discrete_CVPR_2023_paper.pdf)分 RPLAN 与 NM-RPLAN，并按房间数组列出多样性和兼容性。RPLAN 自身方法在 8 房列的兼容性为 2.5 ± 0.0。上述 2.59 应定位到 [L30 v1 表 1](https://arxiv.org/html/2408.16258v1)，不能当成同一试验的精度提升。
+- [FloorPlanCAD 发布记录](https://floorplancad.github.io/)列 2021-08-13 初版 11,602、2021-11-26 更新 15,663，另有 2023 年项目停止维护说明。R3 所引 [2408.01526v1](https://arxiv.org/abs/2408.01526v1) 是多户型栅格重建研究，不能支撑该数据量。L10 的 CubiCasa5K 为图像与多边形标签。L11 的 RoomFormer 使用扫描投影，不能直接当作住宅效果图输入基线。
+- [FloorPlanNet 的固定源码](https://github.com/thatguywhodoestecheverysatnight/FloorPlanNet/blob/9987ced5ca7bb72e705937260c90c9fb9222d800/floorplannet/vectorize/vectorizer.py#L527-L568)在门窗连通域取框中心，按有限线段的截断投影距离选择最近墙，初始上限为 2t+2，严格小于才更新，允许空匹配。[447–451 行](https://github.com/thatguywhodoestecheverysatnight/FloorPlanNet/blob/9987ced5ca7bb72e705937260c90c9fb9222d800/floorplannet/vectorize/vectorizer.py#L447-L451)的合并及接缝闭合受 Manhattan 开关控制。O38 只作源码对照，未运行。
+- L27 已把方向、距离、投影和开口关系用于转换，L29 已表示斜墙、弧墙和宿主，L28 已覆盖扫描识别至 DXF，L33 已形式化一致性。不能将单个操作或组合流程称为首次。可检验差异在于固定上游与干预率后的误修分布，详见[实验设计](Geometry-Study.md)。
