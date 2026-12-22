@@ -1,6 +1,6 @@
 # 开源与公开实现调查
 
-采集于 2026-12-22。定向检索建筑生成、矢量化、专业软件和交互工具，按仓库规范地址去重。核实 37 个公开代码候选的仓库、README、默认分支提交及文件树，其中 13 个抽查关键源码。公开可读不等于允许复制。未构建、未运行、未验证发布包，不能用星数推断质量。
+首轮采集于 2026-12-22。定向检索建筑生成、矢量化、专业软件和交互工具，按仓库规范地址去重。首轮核实 37 个公开代码候选的仓库、README、默认分支提交及文件树，其中 13 个抽查关键源码。公开可读不等于允许复制。未构建、未运行、未验证发布包，不能用星数推断质量。
 
 ## 评分规则
 
@@ -59,8 +59,33 @@
 |O35|[svgdotjs/svg.js](https://github.com/svgdotjs/svg.js)|SVG 元素编辑 · R08b|Direct Integration|与 Illustrator 字体和样式映射待验|
 |O36|[coze-dev/coze-py](https://github.com/coze-dev/coze-py)|聊天及工具回传 · R11c|Direct Integration|发布、鉴权、地域与配额|
 |O37|[coze-dev/coze-studio](https://github.com/coze-dev/coze-studio)|可部署的智能体平台 · R11b|Reference Only|自托管成本且与云端功能不保证等价|
+|O38|[thatguywhodoestecheverysatnight/FloorPlanNet](https://github.com/thatguywhodoestecheverysatnight/FloorPlanNet)|门窗与墙段向量化 · R09g|Reference Only|依赖分割和墙厚，近邻易错挂|
+|O39|[Yytsi/floorplan-to-3d](https://github.com/Yytsi/floorplan-to-3d)|平面分割与挤出预览 · R09g|Reference Only|示例为预渲染，训练数据另核|
+|O40|[tharUmesh/architectural-floor-plan-digitization](https://github.com/tharUmesh/architectural-floor-plan-digitization)|图纸数字化 · R09g|Reference Only|导出实体仍需复开|
+|O41|[pimenoffd/floor-plan-vectorizer](https://github.com/pimenoffd/floor-plan-vectorizer)|栅格图矢量化 · R09b|Reference Only|转换许可和拓扑保真待核|
+|O42|[akaiHuang/cad-intelligent-recognizer](https://github.com/akaiHuang/cad-intelligent-recognizer)|柱构件置信筛选 · R09c|Reference Only|非门窗专用，许可待核|
+|O43|[cansik/architectural-floor-plan](https://github.com/cansik/architectural-floor-plan)|图纸分析简化 · R09d|Reference Only|旧工具链与符号域差异|
+|O44|[ThatOpen/engine_web-ifc](https://github.com/ThatOpen/engine_web-ifc)|浏览器 IFC 访问 · R14b|Reference Only|模型内存与文件级许可|
+|O45|[Mikubill/sd-webui-controlnet](https://github.com/Mikubill/sd-webui-controlnet)|WebUI 控制扩展 · R05c|Reference Only|依赖前端版本和外部权重|
+|O46|[alaradirik/sd-interior-design](https://github.com/alaradirik/sd-interior-design)|室内多条件重绘 · R05c|Reference Only|底模及分割权重需另核|
+|O47|[mayankmehta8/Interior_design_project](https://github.com/mayankmehta8/Interior_design_project)|风格 Web 演示 · R07b|Reference Only|README 自述 MIT，未见独立许可文件|
+|O48|[Trgtuan10/Interior-stable-difusion](https://github.com/Trgtuan10/Interior-stable-difusion)|室内局部重绘 · R07a|Reference Only|区域外改动未验证|
+|O49|[Ai-interiar748/Ai_interior_Project](https://github.com/Ai-interiar748/Ai_interior_Project)|室内设计应用 · R07a|Reference Only|演示用时不能外推，权重不明|
+|O50|[mcneel/RhinoAI](https://github.com/mcneel/RhinoAI)|官方 Rhino MCP 求解工具 · R06b|Reference Only|受宿主、工具权限与版本限制|
+|O51|[jingcheng-chen/rhinomcp](https://github.com/jingcheng-chen/rhinomcp)|社区 GH 连接工具 · R06b|Reference Only|授权执行与会话恢复待查|
+|O52|[dongwoosuk/rhino-grasshopper-mcp](https://github.com/dongwoosuk/rhino-grasshopper-mcp)|GH 助手桥接 · R06b|Reference Only|布局优化能力未验证|
+|O53|[veoery/GH_mcp_server](https://github.com/veoery/GH_mcp_server)|宿主交互 · R06b|Reference Only|自动执行脚本越权风险|
+|O54|[GradientSpaces/respace](https://github.com/GradientSpaces/respace)|文字驱动室内编辑 · R10d|Reference Only|模型及场景资产限制待核|
+|O55|[JS-CHU/RoamScene3D](https://github.com/JS-CHU/RoamScene3D)|漫游场景生成 · R10b|Reference Only|显示结果未必可编辑|
+|O56|[Minglin-Chen/Layout2Scene](https://github.com/Minglin-Chen/Layout2Scene)|布局到室内场景 · R10a|Reference Only|需已有布局，不能代替文字解析|
+|O57|[Scene-Weaver/SceneWeaver](https://github.com/Scene-Weaver/SceneWeaver)|多步场景合成 · R10d|Reference Only|模型、资产及服务成本|
+|O58|[charmlinn/blueprint3d-modern](https://github.com/charmlinn/blueprint3d-modern)|平面与三维编辑 · R14a|Reference Only|对象历史与锁定区待核|
+|O59|[laanlabs/openPlan3D](https://github.com/laanlabs/openPlan3D)|网页平面编辑 · R14a|Reference Only|大图和旧版兼容性待验|
+|O60|[ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy88214/FloorPlan-3D-OpenSource)|平面规划交互 · R14a|Reference Only|语义交换范围待核|
+|O61|[ch-bas/threejs-sims-house-builder](https://github.com/ch-bas/threejs-sims-house-builder)|住宅搭建预览 · R14b|Reference Only|导出主张不能等同 DXF 复开|
+|O62|[hazhirrashidi/floorplan-3d](https://github.com/hazhirrashidi/floorplan-3d)|离线室内预览 · R14b|Reference Only|存在桌面入口，单文件零依赖说法不采信|
 
-## 源码抽查与接入试验建议
+## 首轮源码抽查与接入试验建议
 
 ### O01　[HomeDiffusion/HomeDiffusion](https://github.com/HomeDiffusion/HomeDiffusion) · R05c
 
@@ -172,3 +197,43 @@
 - 建筑生成界面已见 O01–O04，图元修整已见 O14，交互房间更新已见 O32。仅把它们串联、换界面或移植示例不足以说明新颖性。O16 的观测来自扫描，不能用来证明普通截图的重建能力。
 - 可独立实现的部分包括跨软件坐标与对象谱系、墙与开口的可解释诊断、锁定区域下的修补预览和事务回滚、图纸与场景联动、配对实验与匿名教学证据导出。将规则修正、仅提示、手工修订作为比较组，保留失败和误修。
 - 后续以设计决策、接口契约、提交差异和测试案例证明工程投入。按模块单列自写源文件、有效代码行、测试和适配器，排除依赖、生成物、数据和改名示例。当前业务代码为零，不预估未来代码量，也不主张首创。
+
+## 2026-12-23 增量核验
+
+按 GitHub 返回的规范地址去尾斜杠、忽略大小写和重定向，同名技术不自动合并不同仓库。首轮 37 个仓库已复查规范名和固定路径存在性，历史维护分沿用各行采集日。O38 来自 A 的固定提交，O39–O62 是 R5 新增实现。共 62 个公开实现候选，其中 22 个曾抽查源码，未运行。GitHub 许可字段缺失的条目不能称为已获开源授权。
+
+R5 按条目逐一清点，识别 9、控制 6、参数化 4、制景 6（SceneWeaver 与 LayoutGPT 分计）、Web 5，计 30 个非商业线索。O14、O25、O01、O29、O28 已在库。剩余 25 个中，[RasterScan](https://github.com/RasterScan/Floor-Plan-Recognition/tree/ae3b0a7f6e08debc8d62a99105a9d2abf8b7c4a4) 所查提交仅有 README 与 Postman 集合，不计作实现。另有下列 7 个商业产品，原材料开头的 28 加 6 不能作为统计。数据集另列，不按新的代码项目计数。此次新增仓库均以 Reference Only 进入资料库，缺集成测试、依赖审查与授权核对，未给复用分。历史分类仅表明接口建议。
+
+### 新增源码核读
+
+|固定版本入口|核读结果和复用限制|
+|---|---|
+|[O38](https://github.com/thatguywhodoestecheverysatnight/FloorPlanNet/blob/9987ced5ca7bb72e705937260c90c9fb9222d800/floorplannet/vectorize/vectorizer.py)|_host_wall 按截断投影距离更新宿主，可返回空。对照阈值边界及平行墙，不能直接当作最终修复器。|
+|[O39](https://github.com/Yytsi/floorplan-to-3d/blob/ccc19723d98b097b521b8289287c5143e535df0d/src/buildingcv/predict.py)|预测入口将 logits 逐像素取 argmax，不能由掩膜推定墙宿主正确。README 允许 CPU 路径，中文扫描件泛化未测。|
+|[O42](https://github.com/akaiHuang/cad-intelligent-recognizer/blob/3b085eecab7384f84f3f8d0829f6736ed5c76114/universal-column-recognizer.js)|按 confirmed 与 uncertain 阈值分组，可启发人工转交。单类构件阈值不能直接套在住宅墙体。|
+|[O44](https://github.com/ThatOpen/engine_web-ifc/blob/6c1656c5e4b976381fad8a196dc645ef6ad0d92d/src/ts/web-ifc-api.ts)|OpenModel 经 WASM 管理模型和 schema，适合独立格式试验。IFC 拾取不能证明平面图往返无损。|
+|[O46](https://github.com/alaradirik/sd-interior-design/blob/d6b8e7d4b2e809aac64f840074abf913969d8fd1/predict.py)|setup 装载两路 ControlNet，predict 组合分割与线段条件。可比较接口，不能作为单一边缘消融样本。|
+|[O50](https://github.com/mcneel/RhinoAI/blob/deb4adda54b752e7e0faacc1c085e7ea08935d2d/rhino/plugin/Tools/GH1/GH1_SolveTool.cs)|GH1 的 Solve 触发 NewSolution 后汇总状态，缩放选项会影响对照视图。需锁定相机并保留警告，不能视为本机已接入。|
+|[O51](https://github.com/jingcheng-chen/rhinomcp/blob/504303aa65f007162bde4abf40580a8797adf681/plugin/Functions/GrasshopperConnections.cs)|GhConnectComponents 与 GhDisconnectComponents 提供相反操作。连线存在不代表组件求解成功，比较前后图差异。|
+|[O54](https://github.com/GradientSpaces/respace/blob/b1a4b32b5fe0a547342dd37063002010c06224dd/src/vllm_inference.py)|VLLMWrapper 构造 SamplingParams 并回收生成文本。须另验空间碰撞、单位和编辑范围，不从包装层推断生成质量。|
+|[O58](https://github.com/charmlinn/blueprint3d-modern/blob/f56f0b2a4a6e177181aefbf535d2945b937b5c02/src/model/floorplan.ts)|saveFloorplan、loadFloorplan 和 findRooms 组织持久化及房间重算。和 O32 主题重合但仓库独立，需另测撤销后房间 ID。|
+
+架构评分只反映抽查边界。O44 的模型访问、O58 的保存与重建可独立定位，记 2。其余新增抽查项依赖特定预测格式、规则配置、宿主或模型，记 1。未知维度不参与加权。O14 的[根许可](https://github.com/CubiCasa/CubiCasa5k/blob/c34440266665a11f4484eb06cd2e4b7d72ad76c1/LICENSE)标注 CC BY-NC 4.0。O39 的 MIT 代码不改变训练数据或检查点的条件。O44 的 MPL-2.0、O25 的 LGPL-3.0 是仓库层线索，拟改文件及分发义务需另核。O47 的 README 声明不足以替代目标版本许可复核。O50 的 [MCP 平台介绍](https://mcneel.github.io/RhinoAI/)不授予 Rhino 席位或自动执行权。
+
+### 商业产品对照
+
+仅核厂商产品或文档页，访问日 2026-12-23，未注册试用、验证套餐、并购、可用 API 或实测成品。以交互任务作比较，不能据宣传直接断言能力优劣或二次开发权。
+
+|产品及定位入口|可对照的任务|不作推断|
+|---|---|---|
+|[Finch](https://www.finch3d.com/get-started)|平面推演与模型交接|不认定法规审查通过|
+|[TestFit](https://www.testfit.io/pricing)|可行性与场地方案|不外推到室内施工图|
+|[Maket](https://www.maket.ai/)|住宅平面生成及三维查看|不认定无损 CAD 输出|
+|[Hypar](https://docs.hypar.io/c13c5ab1655a45d499c1f6e68a8fc209)|空间规划|不承诺可复制服务架构|
+|[LookX](https://www.lookx.ai/faq)|建筑图像生成和插件入口|宿主兼容待试|
+|[Veras](https://blog.chaos.com/whats-new-in-veras)|渲染迭代与保留形态|不等同于工程几何约束|
+|[mnml.ai](https://mnml.ai/)|草图到效果图|不采用宣传工具数量或免费承诺|
+
+### 数据与可复用边界
+
+CubiCasa5K、FloorPlanCAD、RPLAN、Structured3D 分别用于栅格解析、矢量符号、布局生成、扫描重建参照，版本与输入见[文献核对](Literature-Review.md)。没有下载训练集或取得再分发授权。O38 与 O42 说明距离判断和不确定区间均有先例，O50–O51 提示 GH 已有工具化控制，O32 与 O58 已能处理交互房间更新。R5 所提五组实机验证暂缓，保留核对顺序为文件与授权、GH 求解回执、图纸域差异、编辑回滚、IFC 读回及文字场景约束。本次定向检索无法排除同类平台存在，不能据此宣称全球空白。
