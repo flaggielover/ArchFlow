@@ -1,0 +1,212 @@
+{
+ "note": "每例在 valid.json 上改动后仍应无错误，用来防止误拒合法记录。as_of 省略时用 valid.json 的值。",
+ "cases": [
+  {
+   "id": "K01",
+   "title": "撤回前完成的任务和台账仍有效，排队任务已取消",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/revoked_at",
+     "value": "2026-12-23T08:30:00Z"
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "cancelled"
+    },
+    {
+     "op": "set",
+     "path": "/34/status",
+     "value": "cancelled"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K02",
+   "title": "到期前完成的任务和台账仍有效",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/expires_at",
+     "value": "2026-12-23T08:30:00Z"
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "cancelled"
+    },
+    {
+     "op": "set",
+     "path": "/34/status",
+     "value": "cancelled"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K03",
+   "title": "只撤回原件，旧任务仍有效",
+   "change": [
+    {
+     "op": "set",
+     "path": "/2/rights/revoked_at",
+     "value": "2026-12-23T08:30:00Z"
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "cancelled"
+    },
+    {
+     "op": "set",
+     "path": "/34/status",
+     "value": "cancelled"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K04",
+   "title": "到期时刻未到，任务可以排队",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/expires_at",
+     "value": "2026-12-23T08:30:00Z"
+    }
+   ],
+   "reseal": true,
+   "as_of": "2026-12-23T08:15:00Z"
+  },
+  {
+   "id": "K05",
+   "title": "撤回前已送出、结果待核的外部任务保留",
+   "change": [
+    {
+     "op": "set",
+     "path": "/4/rights/revoked_at",
+     "value": "2026-12-23T08:30:00Z"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K06",
+   "title": "撤回前已开始的本机尝试可以跑完",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/revoked_at",
+     "value": "2026-12-23T08:30:00Z"
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "running"
+    },
+    {
+     "op": "set",
+     "path": "/35/attempts/-",
+     "value": {
+      "attempt_id": "att_livequeue0001",
+      "attempt_no": 1,
+      "status": "running",
+      "started_at": "2026-12-23T08:00:00Z",
+      "ended_at": null,
+      "receipt_id": null,
+      "late_receipt_ids": [],
+      "environment_ref": "ENV-DEMO",
+      "effective_settings": [],
+      "timing_ms": {
+       "queue": null,
+       "load": null,
+       "preprocess": null,
+       "inference": null,
+       "decode": null,
+       "store": null
+      },
+      "peak_vram_mib": null,
+      "cost": null,
+      "error": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/34/status",
+     "value": "cancelled"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K07",
+   "title": "撤回后草稿可以保留，不能提交",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/revoked_at",
+     "value": "2026-12-23T08:30:00Z"
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "draft"
+    },
+    {
+     "op": "set",
+     "path": "/34/status",
+     "value": "cancelled"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K08",
+   "title": "样本撤回后旧台账仍有效",
+   "change": [
+    {
+     "op": "set",
+     "path": "/44/withdrawn_at",
+     "value": "2026-12-23T08:45:00Z"
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K09",
+   "title": "草稿可以还没测提示长度",
+   "change": [
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "draft"
+    },
+    {
+     "op": "set",
+     "path": "/35/request/prompt/token_checks",
+     "value": []
+    }
+   ],
+   "reseal": true
+  },
+  {
+   "id": "K10",
+   "title": "简报没有锁定视图时，任务可以自选视图",
+   "change": [
+    {
+     "op": "set",
+     "path": "/18/source_view_id",
+     "value": null
+    },
+    {
+     "op": "set",
+     "path": "/18/camera/mode",
+     "value": "unspecified"
+    }
+   ],
+   "reseal": true
+  }
+ ]
+}

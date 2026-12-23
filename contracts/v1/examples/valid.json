@@ -1,5 +1,6 @@
 {
- "note": "全部为虚构示例。没有运行模型，没有真实图纸。图片摘要由示例文字计算，不对应任何文件。权重修订号和摘要抄自 PR #5，未下载核对。",
+ "note": "全部为虚构示例。提示的 token 计数也是虚构的，没有运行分词器。没有运行模型，没有真实图纸。图片摘要由示例文字计算，不对应任何文件。权重修订号和摘要抄自 PR #5，未下载核对。",
+ "as_of": "2026-12-23T09:00:00Z",
  "index": {
   "pa": 0,
   "pb": 1,
@@ -49,7 +50,12 @@
   "xnone": 47,
   "xcannyfail": 48,
   "xcanny": 49,
-  "xdepth": 50
+  "xdepth": 50,
+  "briefsku": 51,
+  "simedit": 53,
+  "outsimedit": 54,
+  "ressimedit": 55,
+  "rebatch": 56
  },
  "records": [
   {
@@ -892,6 +898,7 @@
     "controlled_image_to_image"
    ],
    "prompt_style": "description",
+   "tokenizers": [],
    "control_kinds": [
     "canny",
     "depth"
@@ -1008,6 +1015,18 @@
     "controlled_image_to_image"
    ],
    "prompt_style": "description",
+   "tokenizers": [
+    {
+     "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "limit": 77
+    },
+    {
+     "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer_2",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "limit": 77
+    }
+   ],
    "control_kinds": [
     "canny",
     "depth"
@@ -1098,6 +1117,7 @@
     "image_to_image"
    ],
    "prompt_style": "instruction",
+   "tokenizers": [],
    "control_kinds": [],
    "fields": [
     {
@@ -1733,16 +1753,31 @@
      "version": 1
     },
     "prompt": {
-     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "positive": "Two-storey courtyard house. Street to the south. Light grey brick exterior walls. Diffuse light. Overcast. Architectural realism. Keep openings and roof outline.",
      "negative": null,
      "compiler": {
       "name": "prompt-compiler",
       "version": "0.1"
      },
-     "language": "zh",
-     "review_text": null,
-     "vocabulary_version": null,
-     "token_checks": []
+     "language": "en",
+     "review_text": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "vocabulary_version": "en-1",
+     "token_checks": [
+      {
+       "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer",
+       "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+       "limit": 77,
+       "positive": 40,
+       "negative": null
+      },
+      {
+       "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer_2",
+       "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+       "limit": 77,
+       "positive": 40,
+       "negative": null
+      }
+     ]
     },
     "settings": [
      {
@@ -1786,7 +1821,7 @@
      }
     ]
    },
-   "request_sha256": "de3a0831fc5a15aeac951c7cdde1fde63ddeb51cedd085f14c4b4eb8524cf8fd",
+   "request_sha256": "373c7619afee37f83f6c0803ef9eb48a802e34b3466684740bef10025c01e8b0",
    "budget": null,
    "status": "queued",
    "attempts": [],
@@ -1806,7 +1841,7 @@
     "input_asset_id": "ast_normsketchup0001",
     "parent_result_id": null,
     "brief": {
-     "design_brief_id": "brf_house0001",
+     "design_brief_id": "brf_house0002",
      "version": 1
     },
     "prompt": {
@@ -1830,7 +1865,7 @@
     ],
     "controls": []
    },
-   "request_sha256": "0e235bd26c13fa0d3d9b76d01f124759327b94a2e830b7c0fbc54078968921c7",
+   "request_sha256": "f1b39899d946997e0b50bf468efd83e140dc70e9dc9e94470c9fe7a7cfaca0cc",
    "budget": {
     "per_attempt": {
      "currency": "USD",
@@ -2956,6 +2991,268 @@
    "evidence_ref": null,
    "operator": "OP-001",
    "reviewer": "RV-001"
+  },
+  {
+   "contract": "design_brief",
+   "contract_version": "1.0",
+   "design_brief_id": "brf_house0002",
+   "version": 1,
+   "project_id": "prj_house0001",
+   "template": {
+    "template_id": "residential",
+    "version": 1
+   },
+   "subject": "两层庭院住宅",
+   "site": "南侧临街",
+   "view": "perspective",
+   "projection": "perspective",
+   "camera": {
+    "mode": "source",
+    "azimuth": null,
+    "elevation": null,
+    "focal35": null
+   },
+   "source_view_id": "viw_viewsku0001",
+   "materials": [
+    {
+     "part": "外墙",
+     "finish": "浅灰砖"
+    }
+   ],
+   "light": "diffuse",
+   "weather": "overcast",
+   "style": "建筑写实",
+   "preserve": [
+    "门窗位置",
+    "屋顶轮廓"
+   ],
+   "height": {
+    "value": 6,
+    "unit": "m"
+   },
+   "avoid": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "capability",
+   "contract_version": "1.0",
+   "capability_id": "cap_simedit0001",
+   "adapter": {
+    "name": "simedit",
+    "version": "0.1"
+   },
+   "provider": "local",
+   "mode": "simulated",
+   "model": {
+    "model_id": "simulated-instruction-edit",
+    "revision": null
+   },
+   "base_weights": [],
+   "tasks": [
+    "image_to_image"
+   ],
+   "prompt_style": "instruction",
+   "tokenizers": [],
+   "control_kinds": [],
+   "fields": [
+    {
+     "name": "quality",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": [
+      "low",
+      "high"
+     ],
+     "default": "low"
+    },
+    {
+     "name": "seed",
+     "support": "undisclosed",
+     "type": "integer",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "strength",
+     "support": "unsupported",
+     "type": "number",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    }
+   ],
+   "data_egress": "none",
+   "billing": "free",
+   "evidence": {
+    "level": "documented",
+    "ref": "示例，未实测",
+    "checked_at": "2026-12-23T08:00:00Z"
+   }
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_simedit0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-simedit",
+   "request": {
+    "task": "image_to_image",
+    "capability_id": "cap_simedit0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "quality",
+      "value": "low",
+      "source": "default"
+     }
+    ],
+    "controls": []
+   },
+   "request_sha256": "62089c869e28564d7c6200847a615d042e07adae344633966fd2b27b06d6ecf6",
+   "budget": null,
+   "status": "succeeded",
+   "attempts": [
+    {
+     "attempt_id": "att_simedit0001",
+     "attempt_no": 1,
+     "status": "failed",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": null,
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": {
+      "code": "PROVIDER_REJECTED",
+      "field": null,
+      "message": "模拟的服务方拒绝",
+      "stage": "provider",
+      "retryable": true
+     }
+    },
+    {
+     "attempt_id": "att_simedit0002",
+     "attempt_no": 2,
+     "status": "succeeded",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": "sim-4",
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": null
+    }
+   ],
+   "effective_attempt_no": 2,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_outsimedit0001",
+   "project_id": "prj_house0001",
+   "role": "output",
+   "filename": "outsimedit.png",
+   "media_type": "image/png",
+   "sha256": "5c96ae5c722a45540b2a08b52aef4245c992f835371b937ba107dd7946bd5716",
+   "byte_length": 1078,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "run_output",
+    "run_id": "run_simedit0001",
+    "attempt_no": 2
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "result",
+   "contract_version": "1.0",
+   "result_id": "res_simedit0001",
+   "project_id": "prj_house0001",
+   "run_id": "run_simedit0001",
+   "attempt_no": 2,
+   "asset_id": "ast_outsimedit0001",
+   "simulated": true,
+   "status": "valid",
+   "quarantine_reason": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "experiment_batch",
+   "contract_version": "1.0",
+   "batch_id": "B-002",
+   "batch_kind": "controlled",
+   "repeat_of": "B-001",
+   "protocol_ref": "示例协议 0.1",
+   "sample_id": "S-001",
+   "brief_ref": {
+    "design_brief_id": "brf_house0001",
+    "version": 1
+   },
+   "env_ref": "ENV-DEMO",
+   "config_ref": "CFG-DEMO",
+   "planned_tasks": 3,
+   "frozen_at": "2026-12-23T08:30:00Z"
   }
  ]
 }

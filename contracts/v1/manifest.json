@@ -1,6 +1,6 @@
 {
   "name": "archflow-contracts",
-  "version": "1.0.0-draft.3",
+  "version": "1.0.0-draft.4",
   "status": "proposal",
   "note": "提案，未冻结。五个前置签收后，由 A 复验、负责人确认才能冻结。",
   "freeze_after": [
@@ -18,10 +18,10 @@
     "R15ab": "93f931e"
   },
   "sha256": {
-    "schemas/asset.schema.json": "b6a2d504f5873dd02057775b8b4f4131f26f12eda6ba3f714a97dc3bf0af4771",
-    "schemas/capability.schema.json": "8fa6711a47a1a85a79a5106f55dbdcfea4fcb03d0636ee1229bbc593de73fee7",
+    "schemas/asset.schema.json": "d09e98c56ece27aabe10ab83a83c5d85ad11f7758ed405507e6594d5797fd811",
+    "schemas/capability.schema.json": "70392c2284d68296a9da26fd10e9615809090a48f4a7e48f96d3111b8f31694b",
     "schemas/change_set.schema.json": "dd673963a1ea8ccc2782a98421b32aa2c3e0e526df55e41669ffaf106cab3aae",
-    "schemas/common.schema.json": "f0d3735c48ee6c4b3caf54228aadd8dea27916f27f512b25540fb2dedae4e42e",
+    "schemas/common.schema.json": "7e09a38d22b5ee442df9e0f721df7f49c7669f62eb0952dbbe45d4ad4672fed8",
     "schemas/control.schema.json": "5427fae1ac5d388d02aff8f4e2b4c389a8335a019a75d1197e83c4565cd915c7",
     "schemas/design_brief.schema.json": "d9b8be5cc5e6d643dc423f17424a4d98bed3ef7be4bef682792197b5730be82d",
     "schemas/experiment_attempt.schema.json": "2fcacb100b659252038a334e1c36b82362262de019441958d949aab20b7af25a",
@@ -31,11 +31,12 @@
     "schemas/plan.schema.json": "b55d5fa9e80320a4f3123a1a87d54c342df0f3b5b119478f2b6d34d92ef2cb34",
     "schemas/project.schema.json": "dd8098348452fd0ba3422f0c4a14ad352ae7c2edc4e4c6c9e0ec9e70883c0f5e",
     "schemas/result.schema.json": "cf0c47d072f6cb1763656b6d7e811e611fa5076031e80cf48e5821f616bfd075",
-    "schemas/run.schema.json": "19da81a3a3df6a084b629c81f82de7eca6e2059fd8b5a1cd04df3a391f76fcf3",
+    "schemas/run.schema.json": "50eb7f9803224449a713a7af27237c5688a53ce1632b1b77dcafc420b185474d",
     "schemas/scene.schema.json": "a809f2e5638e20669ebe13541d2c944aa0653267351c32239490271b190cc90c",
     "schemas/source_view.schema.json": "e3cd986111c9064459a02395750e1de8e4faafe6af97d92cff283a3bc51652a8",
     "schemas/variant.schema.json": "0e4d509952a45719e4d91a03e1dc577cf32f2e6fe47589ce5a2288fd32e9415e",
-    "examples/invalid.json": "a48a13310b046503509fedd45ce3fdab01eb3f7cb7935922bdf8ce2d4373dcc7",
-    "examples/valid.json": "e240cb756db1f25cf956e4344dc53d10570d57e2705e770bfbb5710bc0a102fd"
+    "examples/accept.json": "25feec343d6dc3024bbe6d131c656079792fe0d18af9941b38c21ad2434eea80",
+    "examples/invalid.json": "9c9a110714299cbf8210e31d062b5fbb2020c7000683a56791237273d07e4459",
+    "examples/valid.json": "ed1562360b1bb9f698e87aacae4f0828dd51ae9487398d87ec87776daa1ef15e"
   }
 }

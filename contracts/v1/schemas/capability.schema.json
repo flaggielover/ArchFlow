@@ -16,6 +16,7 @@
     "base_weights",
     "tasks",
     "prompt_style",
+    "tokenizers",
     "control_kinds",
     "fields",
     "data_egress",
@@ -100,6 +101,35 @@
         "instruction",
         "description"
       ]
+    },
+    "tokenizers": {
+      "description": "会截断提示的分词器，须全部列出。提交前逐个计数。不截断、模拟或服务方未公开时为空数组",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tokenizer",
+          "revision",
+          "limit"
+        ],
+        "properties": {
+          "tokenizer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
     },
     "control_kinds": {
       "type": "array",
@@ -243,5 +273,26 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "live"
+          },
+          "data_egress": {
+            "const": "none"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tokenizers": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }

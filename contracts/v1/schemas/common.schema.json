@@ -86,7 +86,7 @@
     },
     "utc_time": {
       "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,6})?Z$",
       "description": "一律 UTC，界面再转本地时区"
     },
     "size": {
@@ -217,6 +217,7 @@
         "EGRESS_DENIED",
         "BUDGET_REQUIRED",
         "BUDGET_EXCEEDED",
+        "SOURCE_MISMATCH",
         "FIELD_UNSUPPORTED",
         "FIELD_OUT_OF_RANGE",
         "PARAMETER_INVALID",

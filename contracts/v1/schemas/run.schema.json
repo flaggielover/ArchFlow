@@ -196,7 +196,7 @@
               ]
             },
             "token_checks": {
-              "description": "逐个分词器计数，含特殊符号。空数组表示没有测，不得声称长度通过",
+              "description": "逐个分词器计数，含特殊符号。空数组表示没有测。能力表列出分词器时，没有测就不能排队",
               "type": "array",
               "items": {
                 "type": "object",
@@ -221,13 +221,13 @@
                   },
                   "positive": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 1
                   },
                   "negative": {
                     "anyOf": [
                       {
                         "type": "integer",
-                        "minimum": 0
+                        "minimum": 1
                       },
                       {
                         "type": "null"
@@ -691,6 +691,26 @@
               "properties": {
                 "error": {
                   "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "running",
+                    "pending_review",
+                    "succeeded"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "started_at": {
+                  "type": "string"
                 }
               }
             }

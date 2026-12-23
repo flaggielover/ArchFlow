@@ -183,6 +183,7 @@
           ]
         },
         "expires_at": {
+          "description": "到这一刻起不能再开始新的使用",
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/utc_time"
@@ -193,6 +194,7 @@
           ]
         },
         "revoked_at": {
+          "description": "撤回时刻。撤回只写这里，不改上面两项，旧任务才能照当时的许可核对",
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/utc_time"
