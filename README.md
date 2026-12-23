@@ -2,17 +2,17 @@
 
 **From architectural intent to spatial expression.**
 
-ArchFlow is a proposed web workspace for AI-assisted residential design. It connects parametric models, generated images, editable CAD plans and 3D scenes so designers and students can trace a design change back to its source.
+ArchFlow is a proposed web workspace for AI-assisted residential design. Designers and students could trace changes in a generated image back to the original sketch, CAD plan or parametric model.
 
-[Chinese edition](README.zh-CN.md) · [Design walkthrough](#design-walkthrough) · [Architecture](#system-architecture) · [Research tracks](#research-tracks) · [Roadmap](#roadmap) · [Repository guide](#repository-guide)
+[Chinese](README.zh-CN.md) · [Workflow](#design-walkthrough) · [Architecture](#system-architecture) · [Research](#research-tracks) · [Roadmap](#roadmap) · [Docs](#repository-guide)
 
 ![A courtyard home shown as a floor plan, an axonometric wireframe and a sunlit cutaway with a maple tree.](docs/assets/courtyard-house.png)
 
-*Courtyard house study · AI-generated concept art created for this README.*
+*Courtyard house · AI-generated concept study*
 
-> **Project status · December 23, 2026**
+> **Phase 2 planning · December 23, 2026**
 >
-> This software engineering capstone is in **Phase 2 planning**. The [Phase 1 research](docs/management/Phase-01-Report.md) was merged after review. Overall acceptance remains partial pending verification against the original university documents. There is no runnable application yet. The workflows and experiments below are proposals.
+> The [Phase 1 report](docs/management/Phase-01-Report.md) for this software engineering capstone has been merged. Acceptance remains partial pending university verification. The application and experiments are still in planning.
 
 ## Design walkthrough
 
@@ -53,7 +53,9 @@ The stack is under review. See the [system context and ten modules](docs/archite
 
 ## Research tracks
 
-The three required application extensions are **CAD editing, 3D scene generation and a design learning assistant**. The [three research tracks](docs/research/Research-Roadmap.md) ask how those tools could work together.
+The three required application extensions are **CAD editing, 3D scene generation and a design learning assistant**. A single doorway illustrates how the [three research tracks](docs/research/Research-Roadmap.md) fit together.
+
+![Proposed workflow for one doorway. Identify two connected rooms, flag a wall that blocks the passage, then review the corrected 3D model.](docs/assets/research-tracks.svg)
 
 1. **Understand space.** Align drawings, model views and words. The proposed Architectural Spatial Graph (ASG) would present geometry, semantics, relationships, constraints, uncertainty and sources as a read-only view of a versioned plan.
 2. **Preserve constraints.** The priority is to match generated structures to the reference, locate violations and test local repair. A model must support the requested edit. Every correction would face the same checks again.
