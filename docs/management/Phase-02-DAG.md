@@ -86,6 +86,8 @@ flowchart LR
   R01a --> R15c
   R15b --> R15c
   IF["IF 契约·契约v1"]
+  LOG -.-> IF
+  R02a -.-> IF
   R15b -.-> IF
   R15c -.-> IF
   R15d -.-> IF
