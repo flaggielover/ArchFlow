@@ -99,9 +99,12 @@ The project runs from **November 2, 2026 to May 9, 2027**. The [first ten weeks]
 | 7–8 | Iterate from model views | Separate Rhino and SketchUp trials, saved versions, recovery and cross-model comparisons |
 | 9–10 | Link parameters to images | Traceable Grasshopper variants, spatial control experiments and material, style and lighting studies |
 
-The [Phase 2 draft](docs/management/Phase-02-Plan.md) revisits the original goal of finishing all ten weeks by January 4, 2027. Assuming one developer has four hours per working day, the [schedule](docs/management/Phase-02-Schedule.csv) allocates five research and design tasks to that deadline and moves the remaining 25 to later dates. The estimate awaits confirmation and [independent review](docs/management/Phase-02-Review.md).
+The [parallel delivery plan](docs/management/Phase-02-Plan.md) estimates five design and research deliverables before January 4, 2027. Completing all ten weeks by that internal target is unlikely. The baseline projects February 25 for weeks 3–10 and April 22 for required work and defense preparation. The full-scope scenario reaches May 14, five days past the project end. **These are forecasts awaiting approval.**
 
-The [acceptance criteria](docs/management/Phase-02-Gates.md) and [risk register](docs/management/Risk-Register.md) track access to licensed software, model capacity, data permissions and study approval. A simulated response cannot satisfy a live integration test.
+- **Before development** · [Start criteria](docs/management/Phase-02-Start.md) · [Work packages and ownership](docs/management/Phase-02-Packages.csv) · [Early feasibility checks](docs/management/Phase-02-PoC.md) · [Resource gates](docs/management/Phase-02-Gates.md) · [Risk register](docs/management/Risk-Register.md)
+- **Review the schedule** · [30 tasks](docs/management/Phase-02-Schedule.csv) · [Dependencies](docs/management/Phase-02-DAG.md) · [Scenarios](docs/management/Phase-02-Forecast.csv) · [Capacity calculations](docs/management/Phase-02-Replay.md) · [Review checklist](docs/management/Phase-02-Review.md)
+
+Development, model downloads, paid calls and classroom data collection still require separate approval.
 
 ## Getting started
 
