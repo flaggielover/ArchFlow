@@ -19,3 +19,5 @@ $P = Join-Path $Target 'python/Scripts/python.exe'
 - 使用同一个 $P 执行 `& $P -B -X utf8 packages/A/R16a/start.py test`。需已安装 Edge 和 CI 中的 Playwright。仅访问回环地址，独立启动与停止本次测试的后端，验证新请求、日志、HTTP、页面一致，后端拒绝连接时定位故障，重启后新实例、窄屏及异常响应。测试产生的 ECONNREFUSED 是主动断线步骤。可指定环境变量 ARCHFLOW_CAPTURE 为仓库外截图目录。不会安装浏览器。
 - 分开诊断时将 run 改为 frontend，在另一个终端将 run 改为 backend。只启动前端后点重试，应显示 8787 端口诊断。启动后端并重试应恢复。端口被占用时先核对已有服务，禁止终止未知进程。
 - 回退时停止本包进程，保留 CI 环境。无数据库写入、迁移或外部计费。CI 的 Windows 安装步骤与本包的真实浏览器验收分开记录。
+
+建议只用 Ctrl+C 正常停止。运行模式下父进程关闭控制管道时 Node 会停止本次后端。直接强制杀进程仍可能遗留构建目录。测试优先使用 ARCHFLOW_BROWSER_PATH 指定的已安装 Chromium 可执行文件，未设置时以 ARCHFLOW_BROWSER 选择渠道，默认 msedge。HTTP 错误与格式异常统一显示“响应异常”，网络请求失败和超时显示“连接失败”。本机代理无法访问后端时可能返回 HTTP 500。

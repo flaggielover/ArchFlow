@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -29,7 +30,16 @@ def main(mode):
         tsc = tools / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
         subprocess.run([str(tsc), "--noEmit"], cwd=folder, check=True)
         subprocess.run([NODE, str(tools / "vite/bin/vite.js"), "build"], cwd=folder, check=True)
-        subprocess.run([NODE, "serve.mjs", mode, sys.executable, str(HERE)], cwd=folder, check=True)
+        # 持有唯一的控制管道。父进程退出时 Node 收到 EOF，回收自己的后端。
+        with subprocess.Popen([NODE, "serve.mjs", mode, sys.executable, str(HERE)],
+                              cwd=folder, stdin=subprocess.PIPE) as server:
+            def shutdown(*_):
+                server.stdin.close()
+
+            signal.signal(signal.SIGTERM, shutdown)
+            signal.signal(signal.SIGINT, shutdown)
+            if server.wait():
+                raise SystemExit("本机服务已退出，请检查上方日志")
 
 
 if __name__ == "__main__":

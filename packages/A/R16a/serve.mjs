@@ -38,7 +38,9 @@ async function stop() {
 }
 async function test(first) {
   const { chromium } = await import("@playwright/test");
-  browser = await chromium.launch({ channel: process.env.ARCHFLOW_BROWSER || "msedge",
+  const executablePath = process.env.ARCHFLOW_BROWSER_PATH;
+  const options = executablePath ? { executablePath } : { channel: process.env.ARCHFLOW_BROWSER || "msedge" };
+  browser = await chromium.launch({ ...options,
     headless: true, args: ["--disable-background-networking", "--disable-sync"] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(7000);
@@ -80,8 +82,13 @@ async function test(first) {
   await page.route("**/api/health", route => route.fulfill({ json: { service: "other" } }));
   await page.getByRole("button").click();
   await page.getByRole("alert").waitFor();
+  assert((await page.getByRole("status").innerText()).includes("响应异常"));
+  await page.route("**/api/health", route => route.fulfill({ status: 503 }));
+  await page.getByRole("button").click();
+  await page.getByText(/HTTP 503/).first().waitFor();
+  assert((await page.getByRole("status").innerText()).includes("响应异常"));
   await page.getByText("运行详情与检查记录").click();
-  assert.equal(await page.locator("ol li").count(), 5);
+  assert.equal(await page.locator("ol li").count(), 6);
   console.log("PASS", browser.version(), "日志、HTTP、界面一致，重查、断线、恢复、窄屏、异常响应通过");
 }
 
@@ -91,11 +98,14 @@ try {
   server.printUrls();
   if (mode === "test") await test(data);
   else await new Promise(resolve => {
+    process.stdin.once("end", resolve);
+    process.stdin.resume();
     process.once("SIGINT", resolve);
     process.once("SIGTERM", resolve);
     if (child) child.once("exit", () => console.warn("后端已停止，页面可继续诊断。"));
   });
 } finally {
+  process.stdin.pause();
   if (browser) await browser.close();
   await stop();
   if (server) await server.close();

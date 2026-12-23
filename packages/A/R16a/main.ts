@@ -6,11 +6,11 @@ type Health = {
   service: string; instance: string; request: string; started: string;
   python: string; fastapi: string; sqlite: string; time: string;
 };
-type State = "waiting" | "ready" | "error";
+type State = "waiting" | "ready" | "error" | "invalid";
 type Entry = { time: string; result: string; id: string };
 
 const clock = (s: string) => new Date(s).toLocaleTimeString("zh-CN", { hour12: false });
-const label = { waiting: "正在连接", ready: "服务在线", error: "后端离线" };
+const label = { waiting: "正在连接", ready: "服务在线", error: "连接失败", invalid: "响应异常" };
 const id = (s: unknown, n: number) => typeof s === "string" && s.length === n && /^[a-f0-9]+$/.test(s);
 
 function valid(data: Health) {
@@ -33,8 +33,10 @@ createApp({
       const start = performance.now();
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 4500);
+      let received = false;
       try {
         const res = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
+        received = true;
         if (!res.ok) throw Error("HTTP " + res.status);
         if (!res.headers.get("content-type")?.includes("application/json")) throw Error("响应格式有误");
         const data = await res.json();
@@ -43,7 +45,7 @@ createApp({
         state.value = "ready";
         duration.value = Math.round(performance.now() - start);
       } catch (e) {
-        state.value = "error";
+        state.value = received ? "invalid" : "error";
         error.value = controller.signal.aborted ? "请求超时" :
           e instanceof Error && e.message.startsWith("HTTP") ? e.message : "未收到有效响应";
       } finally {
@@ -81,13 +83,13 @@ createApp({
             data ? h("dl", [
               row("后端实例", data.instance, "instance"), row("请求编号", data.request, "request"),
               row("响应时间", clock(data.time), "time")
-            ]) : status === "error" ? h("div", { role: "alert" }, [
-              h("strong", "无法连接本机接口"),
+            ]) : status === "error" || status === "invalid" ? h("div", { role: "alert" }, [
+              h("strong", status === "invalid" ? "接口未返回有效状态" : "无法连接本机接口"),
               h("code", "GET /api/health · " + error.value),
               h("p", "检查后端终端与 8787 端口。若进程已退出，请按启动说明重启后端，再重试。")
             ]) : h("p", "正在核对后端响应…"),
             h("button", { type: "button", onClick: probe, disabled: status === "waiting" },
-              status === "error" ? "重试连接" : status === "waiting" ? "检查中…" : "重新检查连接"),
+              status === "error" || status === "invalid" ? "重试连接" : status === "waiting" ? "检查中…" : "重新检查连接"),
             h("details", [
               h("summary", "运行详情与检查记录"),
               data ? h("p", "Python " + data.python + " · FastAPI " + data.fastapi + " · SQLite " + data.sqlite) : null,
