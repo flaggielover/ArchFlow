@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 465" stroke="#345849" stroke-linejoin="round" fill="none">
+  <defs>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <rect width="4" height="4" fill="#c2cfc3" stroke="none"/>
+      <path d="M0 0V4" stroke-width=".65"/>
+    </pattern>
+    <g id="tree" stroke-width="1.2">
+      <path d="M-5 0l5-52 5 52-5 3z" fill="#e2e9da"/>
+      <path d="M-28-35C-47-52-25-60-24-74Q-21-93-4-88Q17-95 20-77Q40-71 29-54Q36-30 12-30Q-15-20-28-35Z" fill="#c1d3b4"/>
+      <path d="M-15-37Q-29-47-22-54M-10-82Q1-88 7-78M0-18V-72M0-36L19-57M0-46L-15-60"/>
+    </g>
+  </defs>
+  <polygon points="320,86 626,239 320,392 14,239" fill="#f7f7ef" stroke-width="1.5"/>
+  <path d="M338,95L32,248" stroke-opacity=".14"/>
+  <path d="M302,95L608,248" stroke-opacity=".14"/>
+  <path d="M356,104L50,257" stroke-opacity=".14"/>
+  <path d="M284,104L590,257" stroke-opacity=".14"/>
+  <path d="M374,113L68,266" stroke-opacity=".14"/>
+  <path d="M266,113L572,266" stroke-opacity=".14"/>
+  <path d="M392,122L86,275" stroke-opacity=".14"/>
+  <path d="M248,122L554,275" stroke-opacity=".14"/>
+  <path d="M410,131L104,284" stroke-opacity=".14"/>
+  <path d="M230,131L536,284" stroke-opacity=".14"/>
+  <path d="M428,140L122,293" stroke-opacity=".14"/>
+  <path d="M212,140L518,293" stroke-opacity=".14"/>
+  <path d="M446,149L140,302" stroke-opacity=".14"/>
+  <path d="M194,149L500,302" stroke-opacity=".14"/>
+  <path d="M464,158L158,311" stroke-opacity=".14"/>
+  <path d="M176,158L482,311" stroke-opacity=".14"/>
+  <path d="M482,167L176,320" stroke-opacity=".14"/>
+  <path d="M158,167L464,320" stroke-opacity=".14"/>
+  <path d="M500,176L194,329" stroke-opacity=".14"/>
+  <path d="M140,176L446,329" stroke-opacity=".14"/>
+  <path d="M518,185L212,338" stroke-opacity=".14"/>
+  <path d="M122,185L428,338" stroke-opacity=".14"/>
+  <path d="M536,194L230,347" stroke-opacity=".14"/>
+  <path d="M104,194L410,347" stroke-opacity=".14"/>
+  <path d="M554,203L248,356" stroke-opacity=".14"/>
+  <path d="M86,203L392,356" stroke-opacity=".14"/>
+  <path d="M572,212L266,365" stroke-opacity=".14"/>
+  <path d="M68,212L374,365" stroke-opacity=".14"/>
+  <path d="M590,221L284,374" stroke-opacity=".14"/>
+  <path d="M50,221L356,374" stroke-opacity=".14"/>
+  <path d="M608,230L302,383" stroke-opacity=".14"/>
+  <path d="M32,230L338,383" stroke-opacity=".14"/>
+  <path d="M374,95L32,266" stroke-dasharray="4 5"/>
+  <path d="M266,95L608,266" stroke-dasharray="4 5"/>
+  <path d="M446,131L104,302" stroke-dasharray="4 5"/>
+  <path d="M194,131L536,302" stroke-dasharray="4 5"/>
+  <path d="M554,185L212,356" stroke-dasharray="4 5"/>
+  <path d="M86,185L428,356" stroke-dasharray="4 5"/>
+  <path d="M608,212L266,383" stroke-dasharray="4 5"/>
+  <path d="M32,212L374,383" stroke-dasharray="4 5"/>
+  <polygon points="320,193.64 428,247.64 320,301.64 212,247.64" fill="#c8d9bc"/>
+  <polygon points="320,229.28 374,256.28 320,283.28 266,256.28" fill="#92b9b2"/>
+  <use href="#tree" transform="translate(230,167) scale(0.8)"/>
+  <polygon points="248,158 482,275 482,167 248,50" fill="#f6f2e8"/>
+  <polygon points="554,239 482,275 482,167 554,131" fill="url(#hatch)"/>
+  <polygon points="257,157.1 276.8,167 276.8,128.3 257,118.4" fill="#809f96"/>
+  <path d="M266.9,162.05L266.9,123.35"/>
+  <polygon points="284,170.6 303.8,180.5 303.8,141.8 284,131.9" fill="#809f96"/>
+  <path d="M293.9,175.55L293.9,136.85"/>
+  <polygon points="311,184.1 330.8,194 330.8,155.3 311,145.4" fill="#809f96"/>
+  <path d="M320.9,189.05L320.9,150.35"/>
+  <polygon points="338,197.6 357.8,207.5 357.8,168.8 338,158.9" fill="#809f96"/>
+  <path d="M347.9,202.55L347.9,163.85"/>
+  <polygon points="365,211.1 384.8,221 384.8,182.3 365,172.4" fill="#809f96"/>
+  <path d="M374.9,216.05L374.9,177.35"/>
+  <polygon points="392,224.6 411.8,234.5 411.8,195.8 392,185.9" fill="#809f96"/>
+  <path d="M401.9,229.55L401.9,190.85"/>
+  <polygon points="419,238.1 438.8,248 438.8,209.3 419,199.4" fill="#809f96"/>
+  <path d="M428.9,243.05L428.9,204.35"/>
+  <polygon points="446,251.6 465.8,261.5 465.8,222.8 446,212.9" fill="#809f96"/>
+  <path d="M455.9,256.55L455.9,217.85"/>
+  <polygon points="546.8,232.7 536,238.1 536,205.7 546.8,200.3" fill="#5d8276"/>
+  <polygon points="524.3,243.95 513.5,249.35 513.5,216.95 524.3,211.55" fill="#5d8276"/>
+  <polygon points="501.8,255.2 491,260.6 491,228.2 501.8,222.8" fill="#5d8276"/>
+  <polygon points="257,103.1 276.8,113 276.8,74.3 257,64.4" fill="#809f96"/>
+  <path d="M266.9,108.05L266.9,69.35"/>
+  <polygon points="284,116.6 303.8,126.5 303.8,87.8 284,77.9" fill="#809f96"/>
+  <path d="M293.9,121.55L293.9,82.85"/>
+  <polygon points="311,130.1 330.8,140 330.8,101.3 311,91.4" fill="#809f96"/>
+  <path d="M320.9,135.05L320.9,96.35"/>
+  <polygon points="338,143.6 357.8,153.5 357.8,114.8 338,104.9" fill="#809f96"/>
+  <path d="M347.9,148.55L347.9,109.85"/>
+  <polygon points="365,157.1 384.8,167 384.8,128.3 365,118.4" fill="#809f96"/>
+  <path d="M374.9,162.05L374.9,123.35"/>
+  <polygon points="392,170.6 411.8,180.5 411.8,141.8 392,131.9" fill="#809f96"/>
+  <path d="M401.9,175.55L401.9,136.85"/>
+  <polygon points="419,184.1 438.8,194 438.8,155.3 419,145.4" fill="#809f96"/>
+  <path d="M428.9,189.05L428.9,150.35"/>
+  <polygon points="446,197.6 465.8,207.5 465.8,168.8 446,158.9" fill="#809f96"/>
+  <path d="M455.9,202.55L455.9,163.85"/>
+  <polygon points="546.8,178.7 536,184.1 536,151.7 546.8,146.3" fill="#5d8276"/>
+  <polygon points="524.3,189.95 513.5,195.35 513.5,162.95 524.3,157.55" fill="#5d8276"/>
+  <polygon points="501.8,201.2 491,206.6 491,174.2 501.8,168.8" fill="#5d8276"/>
+  <path d="M248,104L482,221"/>
+  <path d="M482,221L554,185"/>
+  <polygon points="320,10.76 560.48,131 482,170.24 241.52,50" fill="#fffcf2" stroke-width="1.6"/>
+  <polygon points="320,17.24 547.52,131 482,163.76 254.48,50" fill="#e2e5d9"/>
+  <path d="M316.4,19.4L539.6,131"/>
+  <path d="M539.6,131L478.4,161.6"/>
+  <polygon points="104,230 176,266 176,212 104,176" fill="#f6f2e8"/>
+  <polygon points="320,194 176,266 176,212 320,140" fill="url(#hatch)"/>
+  <polygon points="113,229.1 132.8,239 132.8,200.3 113,190.4" fill="#809f96"/>
+  <path d="M122.9,234.05L122.9,195.35"/>
+  <polygon points="140,242.6 159.8,252.5 159.8,213.8 140,203.9" fill="#809f96"/>
+  <path d="M149.9,247.55L149.9,208.85"/>
+  <polygon points="312.8,187.7 302,193.1 302,160.7 312.8,155.3" fill="#5d8276"/>
+  <polygon points="290.3,198.95 279.5,204.35 279.5,171.95 290.3,166.55" fill="#5d8276"/>
+  <polygon points="267.8,210.2 257,215.6 257,183.2 267.8,177.8" fill="#5d8276"/>
+  <polygon points="245.3,221.45 234.5,226.85 234.5,194.45 245.3,189.05" fill="#5d8276"/>
+  <polygon points="222.8,232.7 212,238.1 212,205.7 222.8,200.3" fill="#5d8276"/>
+  <polygon points="200.3,243.95 189.5,249.35 189.5,216.95 200.3,211.55" fill="#5d8276"/>
+  <polygon points="248,100.76 326.48,140 176,215.24 97.52,176" fill="#fffcf2" stroke-width="1.6"/>
+  <polygon points="248,107.24 313.52,140 176,208.76 110.48,176" fill="#e2e5d9"/>
+  <path d="M244.4,109.4L305.6,140"/>
+  <path d="M305.6,140L172.4,206.6"/>
+  <use href="#tree" transform="translate(309.2,224.6) scale(0.87)"/>
+  <polygon points="284,320 338,347 338,293 284,266" fill="#f6f2e8"/>
+  <polygon points="482,275 338,347 338,293 482,221" fill="url(#hatch)"/>
+  <polygon points="293,319.1 312.8,329 312.8,290.3 293,280.4" fill="#809f96"/>
+  <path d="M302.9,324.05L302.9,285.35"/>
+  <polygon points="474.8,268.7 464,274.1 464,241.7 474.8,236.3" fill="#5d8276"/>
+  <polygon points="452.3,279.95 441.5,285.35 441.5,252.95 452.3,247.55" fill="#5d8276"/>
+  <polygon points="429.8,291.2 419,296.6 419,264.2 429.8,258.8" fill="#5d8276"/>
+  <polygon points="407.3,302.45 396.5,307.85 396.5,275.45 407.3,270.05" fill="#5d8276"/>
+  <polygon points="384.8,313.7 374,319.1 374,286.7 384.8,281.3" fill="#5d8276"/>
+  <polygon points="362.3,324.95 351.5,330.35 351.5,297.95 362.3,292.55" fill="#5d8276"/>
+  <polygon points="428,190.76 488.48,221 338,296.24 277.52,266" fill="#fffcf2" stroke-width="1.6"/>
+  <polygon points="428,197.24 475.52,221 338,289.76 290.48,266" fill="#e2e5d9"/>
+  <path d="M424.4,199.4L467.6,221"/>
+  <path d="M467.6,221L334.4,287.6"/>
+  <polygon points="212,248 320,302 284,320 176,266" fill="#d9bd9f"/>
+  <path d="M212,248L320,302"/>
+  <path d="M203,252.5L311,306.5"/>
+  <path d="M194,257L302,311"/>
+  <path d="M185,261.5L293,315.5"/>
+  <use href="#tree" transform="translate(176,284) scale(1.1)"/>
+  <use href="#tree" transform="translate(197.6,303.8) scale(0.76)"/>
+  <use href="#tree" transform="translate(458.6,299.3) scale(0.8)"/>
+  <use href="#tree" transform="translate(320,356) scale(0.62)"/>
+  <path d="M34 165V95l-8 19 8-5 8 5-8-19" stroke-width="1.5"/>
+  <text x="29" y="84" fill="#345849" stroke="none" font-family="monospace" font-size="16">N</text>
+</svg>
