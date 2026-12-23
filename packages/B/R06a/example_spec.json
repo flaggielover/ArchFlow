@@ -1,0 +1,6 @@
+[
+  {"name": "开间轴距", "kind": "length_list", "unit": "mm", "minimum": 2400, "maximum": 6000},
+  {"name": "进深轴距", "kind": "length_list", "unit": "mm", "minimum": 2400, "maximum": 6000},
+  {"name": "层高", "kind": "length", "unit": "mm", "minimum": 2700, "maximum": 4500},
+  {"name": "层数", "kind": "count", "unit": null, "minimum": 1, "maximum": 4}
+]
