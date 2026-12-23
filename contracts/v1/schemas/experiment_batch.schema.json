@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/experiment_batch.schema.json",
+  "title": "实验批次",
+  "description": "对应 LOG v0.1（PR #7，f49f2de）的同名 CSV，列名一致。执行前冻结",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "batch_id",
+    "batch_kind",
+    "repeat_of",
+    "protocol_ref",
+    "sample_id",
+    "brief_ref",
+    "env_ref",
+    "config_ref",
+    "planned_tasks",
+    "frozen_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "experiment_batch"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "batch_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "batch_kind": {
+      "description": "受控对照要求同环境，工具横评逐次记录环境",
+      "enum": [
+        "controlled",
+        "tool_comparison"
+      ]
+    },
+    "repeat_of": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "protocol_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "brief_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "design_brief_id",
+        "version"
+      ],
+      "properties": {
+        "design_brief_id": {
+          "$ref": "common.schema.json#/$defs/design_brief_id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "env_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "config_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "planned_tasks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frozen_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "batch_kind": {
+            "const": "controlled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "env_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "env_ref": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "archflow-contracts",
+  "version": "1.0.0-draft.3",
+  "status": "proposal",
+  "note": "提案，未冻结。五个前置签收后，由 A 复验、负责人确认才能冻结。",
+  "freeze_after": [
+    "R15b",
+    "R15c",
+    "R15d",
+    "R02a",
+    "LOG"
+  ],
+  "aligned_to": {
+    "R02a": "81edfdd",
+    "LOG": "f49f2de",
+    "R01a": "48cbc56",
+    "R15d": "68c5255",
+    "R15ab": "93f931e"
+  },
+  "sha256": {
+    "schemas/asset.schema.json": "b6a2d504f5873dd02057775b8b4f4131f26f12eda6ba3f714a97dc3bf0af4771",
+    "schemas/capability.schema.json": "8fa6711a47a1a85a79a5106f55dbdcfea4fcb03d0636ee1229bbc593de73fee7",
+    "schemas/change_set.schema.json": "dd673963a1ea8ccc2782a98421b32aa2c3e0e526df55e41669ffaf106cab3aae",
+    "schemas/common.schema.json": "f0d3735c48ee6c4b3caf54228aadd8dea27916f27f512b25540fb2dedae4e42e",
+    "schemas/control.schema.json": "5427fae1ac5d388d02aff8f4e2b4c389a8335a019a75d1197e83c4565cd915c7",
+    "schemas/design_brief.schema.json": "d9b8be5cc5e6d643dc423f17424a4d98bed3ef7be4bef682792197b5730be82d",
+    "schemas/experiment_attempt.schema.json": "2fcacb100b659252038a334e1c36b82362262de019441958d949aab20b7af25a",
+    "schemas/experiment_batch.schema.json": "03db5f7227be83ef3fc11c3a89f8d8229e4fc94d30805a93172575b39098f45e",
+    "schemas/experiment_sample.schema.json": "c5977787a590cae7f43858e6e1a1a17676b64707a16f983d3409b86db2e51929",
+    "schemas/lesson_evidence.schema.json": "5112489a4cd8b6571d67ce4dd8943f36cfa12bad9d94ad02372b1573b1825216",
+    "schemas/plan.schema.json": "b55d5fa9e80320a4f3123a1a87d54c342df0f3b5b119478f2b6d34d92ef2cb34",
+    "schemas/project.schema.json": "dd8098348452fd0ba3422f0c4a14ad352ae7c2edc4e4c6c9e0ec9e70883c0f5e",
+    "schemas/result.schema.json": "cf0c47d072f6cb1763656b6d7e811e611fa5076031e80cf48e5821f616bfd075",
+    "schemas/run.schema.json": "19da81a3a3df6a084b629c81f82de7eca6e2059fd8b5a1cd04df3a391f76fcf3",
+    "schemas/scene.schema.json": "a809f2e5638e20669ebe13541d2c944aa0653267351c32239490271b190cc90c",
+    "schemas/source_view.schema.json": "e3cd986111c9064459a02395750e1de8e4faafe6af97d92cff283a3bc51652a8",
+    "schemas/variant.schema.json": "0e4d509952a45719e4d91a03e1dc577cf32f2e6fe47589ce5a2288fd32e9415e",
+    "examples/invalid.json": "a48a13310b046503509fedd45ce3fdab01eb3f7cb7935922bdf8ce2d4373dcc7",
+    "examples/valid.json": "e240cb756db1f25cf956e4344dc53d10570d57e2705e770bfbb5710bc0a102fd"
+  }
+}

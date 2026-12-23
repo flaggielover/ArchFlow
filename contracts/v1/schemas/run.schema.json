@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/run.schema.json",
+  "title": "运行任务",
+  "description": "一次请求和它的全部尝试。改任何请求内容都要新建 Run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "run_id",
+    "project_id",
+    "idempotency_key",
+    "request",
+    "request_sha256",
+    "budget",
+    "status",
+    "attempts",
+    "effective_attempt_no",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "run"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/run_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "idempotency_key": {
+      "description": "同项目内同键同内容返回原任务，同键不同内容报冲突",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "request": {
+      "description": "提交后不可变",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "capability_id",
+        "source_view_id",
+        "input_asset_id",
+        "parent_result_id",
+        "brief",
+        "prompt",
+        "settings",
+        "controls"
+      ],
+      "properties": {
+        "task": {
+          "enum": [
+            "text_to_image",
+            "image_to_image",
+            "controlled_image_to_image"
+          ]
+        },
+        "capability_id": {
+          "$ref": "common.schema.json#/$defs/capability_id"
+        },
+        "source_view_id": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/source_view_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "input_asset_id": {
+          "description": "实际送入模型的归一图或上一轮结果",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/asset_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_result_id": {
+          "description": "在上一轮结果上继续改时填写",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/result_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "brief": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "design_brief_id",
+                "version"
+              ],
+              "properties": {
+                "design_brief_id": {
+                  "$ref": "common.schema.json#/$defs/design_brief_id"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt": {
+          "description": "最终提示文本的快照",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "positive",
+            "negative",
+            "compiler",
+            "language",
+            "review_text",
+            "vocabulary_version",
+            "token_checks"
+          ],
+          "properties": {
+            "positive": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "negative": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "compiler": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/tool"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "language": {
+              "description": "实际送入模型的语言",
+              "enum": [
+                "zh",
+                "en",
+                "mixed"
+              ]
+            },
+            "review_text": {
+              "description": "送入译文时，另存经人确认的中文审阅稿",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "vocabulary_version": {
+              "description": "固定译词表版本，例如 en-1",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "token_checks": {
+              "description": "逐个分词器计数，含特殊符号。空数组表示没有测，不得声称长度通过",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tokenizer",
+                  "revision",
+                  "positive",
+                  "negative",
+                  "limit"
+                ],
+                "properties": {
+                  "tokenizer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "positive": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "negative": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^(prompt|negative_prompt|seed|steps|guidance_scale|strength|width|height|scheduler|quality|output_format|x_[a-z0-9_]{1,40})$",
+                "description": "通用字段用固定名字。厂商专有字段加 x_ 前缀"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "source": {
+                "description": "用户填写或采用能力表默认值",
+                "enum": [
+                  "explicit",
+                  "default"
+                ]
+              }
+            }
+          }
+        },
+        "controls": {
+          "description": "无控制组填空数组，不得用零强度代替",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "control_id",
+              "weight",
+              "scale",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "control_id": {
+                "$ref": "common.schema.json#/$defs/control_id"
+              },
+              "weight": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/weight"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 2
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "end": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "maxItems": 2
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "task": {
+                "const": "controlled_image_to_image"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "controls": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "controls": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "task": {
+                "const": "text_to_image"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "input_asset_id": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "input_asset_id": {
+                "type": "string"
+              },
+              "source_view_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "request_sha256": {
+      "description": "request 对象的规范化摘要",
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "budget": {
+      "description": "计费未知或按量计费时必填",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "per_attempt",
+            "total",
+            "approval_ref"
+          ],
+          "properties": {
+            "per_attempt": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "total": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "approval_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "description": "pending_review 对应结果不明，等人工核对",
+      "enum": [
+        "draft",
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "pending_review"
+      ]
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attempt_id",
+          "attempt_no",
+          "status",
+          "started_at",
+          "ended_at",
+          "receipt_id",
+          "late_receipt_ids",
+          "environment_ref",
+          "effective_settings",
+          "timing_ms",
+          "peak_vram_mib",
+          "cost",
+          "error"
+        ],
+        "properties": {
+          "attempt_id": {
+            "$ref": "common.schema.json#/$defs/attempt_id"
+          },
+          "attempt_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "description": "pending_review 表示不清楚对方是否受理，此时禁止自动重试",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "pending_review"
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/utc_time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/utc_time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipt_id": {
+            "description": "提供方回执号。本地执行时为执行进程生成的编号",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "late_receipt_ids": {
+            "description": "重复或迟到的回执只在这里留痕，不改变状态",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "uniqueItems": true
+          },
+          "environment_ref": {
+            "description": "运行环境快照编号",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_settings": {
+            "description": "实际生效值，可与请求值不同",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "known"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^(prompt|negative_prompt|seed|steps|guidance_scale|strength|width|height|scheduler|quality|output_format|x_[a-z0-9_]{1,40})$",
+                  "description": "通用字段用固定名字。厂商专有字段加 x_ 前缀"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "known": {
+                  "description": "false 表示服务方未披露实际生效值",
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "timing_ms": {
+            "description": "未测填 null，不填 0",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "queue",
+              "load",
+              "preprocess",
+              "inference",
+              "decode",
+              "store"
+            ],
+            "properties": {
+              "queue": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "load": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "preprocess": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "inference": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decode": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "store": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "peak_vram_mib": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "description": "未知为 null。确认免费写金额 0",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/error"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "failed",
+                    "pending_review"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "error": {
+                  "type": "object"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "error": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "succeeded",
+                    "failed"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "ended_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "succeeded"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "receipt_id": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "effective_attempt_no": {
+      "description": "当前有效的成功尝试。迟到回执不得改动它",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "succeeded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effective_attempt_no": {
+            "type": "integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "effective_attempt_no": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "draft"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attempts": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

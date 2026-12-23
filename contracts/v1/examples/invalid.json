@@ -1,0 +1,1445 @@
+{
+ "note": "每例只在 valid.json 上改动列出的位置。path 首段是记录序号，见 valid.json 的 index。",
+ "cases": [
+  {
+   "id": "N01",
+   "title": "项目 A 的任务引用项目 B 的文件",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/request/input_asset_id",
+     "value": "ast_otherfile0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "PROJECT_MISMATCH",
+    "path": "/25/request/input_asset_id"
+   }
+  },
+  {
+   "id": "N02",
+   "title": "上传不支持的格式",
+   "change": [
+    {
+     "op": "set",
+     "path": "/2/media_type",
+     "value": "image/gif"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/2/media_type"
+   }
+  },
+  {
+   "id": "N03",
+   "title": "原图被重新编码，摘要与登记不符",
+   "change": [
+    {
+     "op": "set",
+     "path": "/2/sha256",
+     "value": "518516476d78b3b8f4c717fd44c51cb4b251864d326be482eb370346c0d0ff13"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "DIGEST_MISMATCH",
+    "path": "/15/verification/registered_sha256"
+   }
+  },
+  {
+   "id": "N04",
+   "title": "同一张图登记给两个变体",
+   "change": [
+    {
+     "op": "set",
+     "path": "/3/sha256",
+     "value": "df49454f331746e39b5be5287e8f4e492a06586b6f895872ea9f5604011271b0"
+    },
+    {
+     "op": "set",
+     "path": "/16/verification/registered_sha256",
+     "value": "df49454f331746e39b5be5287e8f4e492a06586b6f895872ea9f5604011271b0"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "AMBIGUOUS_SOURCE",
+    "path": "/16/variant_id"
+   }
+  },
+  {
+   "id": "N05",
+   "title": "SketchUp 导图伪造 GH 变体",
+   "change": [
+    {
+     "op": "set",
+     "path": "/17/variant_id",
+     "value": "var_house0v1"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/17/variant_id"
+   }
+  },
+  {
+   "id": "N06",
+   "title": "没有独立登记却标为已核验",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/verification/registered_sha256",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/15/verification/registered_sha256"
+   }
+  },
+  {
+   "id": "N07",
+   "title": "裁切越出原图",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/normalization/crop/x",
+     "value": 10
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TRANSFORM_INVALID",
+    "path": "/15/normalization"
+   }
+  },
+  {
+   "id": "N08",
+   "title": "横竖颠倒，定位点对不上",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/anchors/0/normalized",
+     "value": [
+      224,
+      128
+     ]
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TRANSFORM_INVALID",
+    "path": "/15/anchors/0"
+   }
+  },
+  {
+   "id": "N09",
+   "title": "定位点都在一条水平线上",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/anchors",
+     "value": [
+      {
+       "label": "100",
+       "source": [
+        100,
+        300
+       ],
+       "normalized": [
+        32.0,
+        160
+       ]
+      },
+      {
+       "label": "200",
+       "source": [
+        200,
+        300
+       ],
+       "normalized": [
+        64.0,
+        160
+       ]
+      },
+      {
+       "label": "300",
+       "source": [
+        300,
+        300
+       ],
+       "normalized": [
+        96.0,
+        160
+       ]
+      },
+      {
+       "label": "400",
+       "source": [
+        400,
+        300
+       ],
+       "normalized": [
+        128.0,
+        160
+       ]
+      }
+     ]
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TRANSFORM_INVALID",
+    "path": "/15/anchors"
+   }
+  },
+  {
+   "id": "N10",
+   "title": "非等比拉伸",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/normalization/scaled_size/height",
+     "value": 448
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TRANSFORM_INVALID",
+    "path": "/15/normalization"
+   }
+  },
+  {
+   "id": "N11",
+   "title": "透视相机缺视角",
+   "change": [
+    {
+     "op": "set",
+     "path": "/15/camera/vertical_fov_deg",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/15/camera/vertical_fov_deg"
+   }
+  },
+  {
+   "id": "N12",
+   "title": "派生图放宽外发权限",
+   "change": [
+    {
+     "op": "set",
+     "path": "/7/rights/external_processing",
+     "value": "allowed"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "RIGHTS_WIDENED",
+    "path": "/7/rights/external_processing"
+   }
+  },
+  {
+   "id": "N13",
+   "title": "平面图配透视投影",
+   "change": [
+    {
+     "op": "set",
+     "path": "/18/view",
+     "value": "plan"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/18/projection"
+   }
+  },
+  {
+   "id": "N14",
+   "title": "锁定原相机却没有源视图",
+   "change": [
+    {
+     "op": "set",
+     "path": "/18/source_view_id",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/18/source_view_id"
+   }
+  },
+  {
+   "id": "N15",
+   "title": "层高为零",
+   "change": [
+    {
+     "op": "set",
+     "path": "/14/parameters/1/value",
+     "value": 0
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/14/parameters/1"
+   }
+  },
+  {
+   "id": "N16",
+   "title": "层数不是整数",
+   "change": [
+    {
+     "op": "set",
+     "path": "/14/parameters/2/value",
+     "value": 2.5
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/14/parameters/2"
+   }
+  },
+  {
+   "id": "N17",
+   "title": "层高超出允许范围",
+   "change": [
+    {
+     "op": "set",
+     "path": "/14/parameters/1/value",
+     "value": 5000
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "PARAMETER_INVALID",
+    "path": "/14/parameters/1/value"
+   }
+  },
+  {
+   "id": "N18",
+   "title": "声称只改层高，实际还改了层数",
+   "change": [
+    {
+     "op": "set",
+     "path": "/14/parameters/2/value",
+     "value": 3
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "VARIANT_DIFF_MISMATCH",
+    "path": "/14/changed_parameters"
+   }
+  },
+  {
+   "id": "N19",
+   "title": "交换 A/B 两个变体的同尺寸条件图",
+   "change": [
+    {
+     "op": "set",
+     "path": "/28/request/controls/0/control_id",
+     "value": "ctl_cannytwo0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "CONTROL_MISMATCH",
+    "path": "/28/request/controls/0/control_id"
+   }
+  },
+  {
+   "id": "N20",
+   "title": "条件图文件被换成另一变体的",
+   "change": [
+    {
+     "op": "set",
+     "path": "/22/asset_id",
+     "value": "ast_edgetwo0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "CONTROL_MISMATCH",
+    "path": "/22/asset_id"
+   }
+  },
+  {
+   "id": "N21",
+   "title": "深度与视图不是同批导出",
+   "change": [
+    {
+     "op": "set",
+     "path": "/24/depth/export_batch",
+     "value": "EXP-2"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "CONTROL_MISMATCH",
+    "path": "/24/depth/export_batch"
+   }
+  },
+  {
+   "id": "N22",
+   "title": "相对深度标成毫米",
+   "change": [
+    {
+     "op": "set",
+     "path": "/24/depth/unit",
+     "value": "mm"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/24/depth"
+   }
+  },
+  {
+   "id": "N23",
+   "title": "Canny 低阈值高于高阈值",
+   "change": [
+    {
+     "op": "set",
+     "path": "/22/canny/low_threshold",
+     "value": 250
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "PARAMETER_INVALID",
+    "path": "/22/canny/low_threshold"
+   }
+  },
+  {
+   "id": "N24",
+   "title": "无控制组用零强度冒充",
+   "change": [
+    {
+     "op": "set",
+     "path": "/28/request/controls/0/scale",
+     "value": 0
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/28/request/controls/0/scale"
+   }
+  },
+  {
+   "id": "N25",
+   "title": "向不支持强度的模型发送强度",
+   "change": [
+    {
+     "op": "set",
+     "path": "/36/request/settings/0",
+     "value": {
+      "name": "strength",
+      "value": 0.5,
+      "source": "explicit"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "FIELD_UNSUPPORTED",
+    "path": "/36/request/settings/0"
+   }
+  },
+  {
+   "id": "N26",
+   "title": "把未公开的种子当作可用字段",
+   "change": [
+    {
+     "op": "set",
+     "path": "/36/request/settings/0",
+     "value": {
+      "name": "seed",
+      "value": 1,
+      "source": "explicit"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "FIELD_UNSUPPORTED",
+    "path": "/36/request/settings/0"
+   }
+  },
+  {
+   "id": "N27",
+   "title": "步数越界",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/request/settings/1",
+     "value": {
+      "name": "steps",
+      "value": 500,
+      "source": "explicit"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "FIELD_OUT_OF_RANGE",
+    "path": "/25/request/settings/1"
+   }
+  },
+  {
+   "id": "N28",
+   "title": "没有外发许可就送往外部",
+   "change": [
+    {
+     "op": "set",
+     "path": "/9/rights/external_processing",
+     "value": "unknown"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "EGRESS_DENIED",
+    "path": "/36/request/input_asset_id"
+   }
+  },
+  {
+   "id": "N29",
+   "title": "按量计费却没有预算",
+   "change": [
+    {
+     "op": "set",
+     "path": "/36/budget",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "BUDGET_REQUIRED",
+    "path": "/36/budget"
+   }
+  },
+  {
+   "id": "N30",
+   "title": "费用超过总预算",
+   "change": [
+    {
+     "op": "set",
+     "path": "/36/attempts/0/cost",
+     "value": {
+      "currency": "USD",
+      "amount": "0.50"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "BUDGET_EXCEEDED",
+    "path": "/36/attempts"
+   }
+  },
+  {
+   "id": "N31",
+   "title": "结果不明时自动重试",
+   "change": [
+    {
+     "op": "set",
+     "path": "/36/attempts/-",
+     "value": {
+      "attempt_id": "att_hosted0002",
+      "attempt_no": 2,
+      "status": "queued",
+      "started_at": "2026-12-23T08:00:00Z",
+      "ended_at": null,
+      "receipt_id": null,
+      "late_receipt_ids": [],
+      "environment_ref": "ENV-DEMO",
+      "effective_settings": [],
+      "timing_ms": {
+       "queue": null,
+       "load": null,
+       "preprocess": null,
+       "inference": null,
+       "decode": null,
+       "store": null
+      },
+      "peak_vram_mib": null,
+      "cost": null,
+      "error": null
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/36/attempts/0/status"
+   }
+  },
+  {
+   "id": "N32",
+   "title": "迟到回执抢走有效结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/28/effective_attempt_no",
+     "value": 1
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/28/effective_attempt_no"
+   }
+  },
+  {
+   "id": "N33",
+   "title": "两次尝试使用同一回执",
+   "change": [
+    {
+     "op": "set",
+     "path": "/28/attempts/0/receipt_id",
+     "value": "sim-2"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "DUPLICATE_RECEIPT",
+    "path": "/28/attempts"
+   }
+  },
+  {
+   "id": "N34",
+   "title": "提交后改了请求",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/request/prompt/positive",
+     "value": "三层住宅"
+    }
+   ],
+   "reseal": false,
+   "expect": {
+    "code": "DIGEST_MISMATCH",
+    "path": "/25/request_sha256"
+   }
+  },
+  {
+   "id": "N35",
+   "title": "同一去重键提交不同内容",
+   "change": [
+    {
+     "op": "set",
+     "path": "/31/idempotency_key",
+     "value": "demo-armnone"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "IDEMPOTENCY_CONFLICT",
+    "path": "/31/idempotency_key"
+   }
+  },
+  {
+   "id": "N36",
+   "title": "模拟结果冒充真实结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/27/simulated",
+     "value": false
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SIMULATION_MISLABELED",
+    "path": "/27/simulated"
+   }
+  },
+  {
+   "id": "N37",
+   "title": "真实运行成功但权重没有摘要",
+   "change": [
+    {
+     "op": "set",
+     "path": "/35/request/controls/0/weight",
+     "value": {
+      "model_id": "diffusers/controlnet-canny-sdxl-1.0",
+      "revision": "eb115a19a10d14909256db740ed109532ab1483c",
+      "file": "diffusion_pytorch_model.fp16.safetensors",
+      "sha256": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/35/attempts/-",
+     "value": {
+      "attempt_id": "att_livequeue0001",
+      "attempt_no": 1,
+      "status": "succeeded",
+      "started_at": "2026-12-23T08:00:00Z",
+      "ended_at": "2026-12-23T08:00:00Z",
+      "receipt_id": "local-1",
+      "late_receipt_ids": [],
+      "environment_ref": "ENV-DEMO",
+      "effective_settings": [],
+      "timing_ms": {
+       "queue": null,
+       "load": null,
+       "preprocess": null,
+       "inference": null,
+       "decode": null,
+       "store": null
+      },
+      "peak_vram_mib": null,
+      "cost": {
+       "currency": "USD",
+       "amount": "0"
+      },
+      "error": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/35/status",
+     "value": "succeeded"
+    },
+    {
+     "op": "set",
+     "path": "/35/effective_attempt_no",
+     "value": 1
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "WEIGHT_UNPINNED",
+    "path": "/35/attempts/0"
+   }
+  },
+  {
+   "id": "N38",
+   "title": "引用不存在的能力表",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/request/capability_id",
+     "value": "cap_missing00001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/25/request/capability_id"
+   }
+  },
+  {
+   "id": "N39",
+   "title": "失败尝试没有原因",
+   "change": [
+    {
+     "op": "set",
+     "path": "/28/attempts/0/error",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/28/attempts/0/error"
+   }
+  },
+  {
+   "id": "N40",
+   "title": "一次尝试出现两个有效结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/-",
+     "value": {
+      "contract": "result",
+      "contract_version": "1.0",
+      "result_id": "res_duplicate01",
+      "project_id": "prj_house0001",
+      "run_id": "run_armnone0001",
+      "attempt_no": 1,
+      "asset_id": "ast_outarmnone0001",
+      "simulated": true,
+      "status": "valid",
+      "quarantine_reason": null,
+      "created_at": "2026-12-23T08:00:00Z"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/25/attempts/0"
+   }
+  },
+  {
+   "id": "N41",
+   "title": "提示超过分词器上限，会被截断",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/request/prompt/token_checks",
+     "value": [
+      {
+       "tokenizer": "示例分词器",
+       "revision": "示例",
+       "positive": 90,
+       "negative": null,
+       "limit": 77
+      }
+     ]
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "FIELD_OUT_OF_RANGE",
+    "path": "/25/request/prompt/token_checks/0"
+   }
+  },
+  {
+   "id": "N42",
+   "title": "平面图用水平视线",
+   "change": [
+    {
+     "op": "set",
+     "path": "/18/view",
+     "value": "plan"
+    },
+    {
+     "op": "set",
+     "path": "/18/projection",
+     "value": "orthographic"
+    },
+    {
+     "op": "set",
+     "path": "/18/camera",
+     "value": {
+      "mode": "explicit",
+      "azimuth": 0,
+      "elevation": 0,
+      "focal35": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/18/source_view_id",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/18/camera/elevation"
+   }
+  },
+  {
+   "id": "N43",
+   "title": "垂直视线仍填方位角",
+   "change": [
+    {
+     "op": "set",
+     "path": "/18/view",
+     "value": "plan"
+    },
+    {
+     "op": "set",
+     "path": "/18/projection",
+     "value": "orthographic"
+    },
+    {
+     "op": "set",
+     "path": "/18/camera",
+     "value": {
+      "mode": "explicit",
+      "azimuth": 0,
+      "elevation": -90,
+      "focal35": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/18/source_view_id",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/18/camera/azimuth"
+   }
+  },
+  {
+   "id": "N44",
+   "title": "图生图没有绑定源视图",
+   "change": [
+    {
+     "op": "set",
+     "path": "/34/request/source_view_id",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/34/request/source_view_id"
+   }
+  },
+  {
+   "id": "N45",
+   "title": "像素平面声称有实长来源",
+   "change": [
+    {
+     "op": "set",
+     "path": "/37/unit",
+     "value": "px"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/37/metric_source"
+   }
+  },
+  {
+   "id": "N46",
+   "title": "用零长度线段标定",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/calibration",
+     "value": {
+      "start_px": [
+       0,
+       0
+      ],
+      "end_px": [
+       0,
+       0
+      ],
+      "length_mm": 3000,
+      "mm_per_px": 10,
+      "origin_px": [
+       0,
+       0
+      ],
+      "check": null
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCALE_UNKNOWN",
+    "path": "/38/calibration"
+   }
+  },
+  {
+   "id": "N47",
+   "title": "已确认平面里有孤立门",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/openings/2/host_wall_id",
+     "value": null
+    },
+    {
+     "op": "set",
+     "path": "/38/openings/2/interval",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "HOST_MISSING",
+    "path": "/38/openings/2/host_wall_id"
+   }
+  },
+  {
+   "id": "N48",
+   "title": "门洞超出宿主墙",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/openings/2/interval",
+     "value": {
+      "from": 5500,
+      "to": 6400
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TOPOLOGY_INVALID",
+    "path": "/38/openings/2/interval"
+   }
+  },
+  {
+   "id": "N49",
+   "title": "同一墙上两个开口重叠",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/openings/1/interval",
+     "value": {
+      "from": 2000,
+      "to": 3000
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TOPOLOGY_INVALID",
+    "path": "/38/openings/1/interval"
+   }
+  },
+  {
+   "id": "N50",
+   "title": "房间边界没有闭合",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/rooms/0/outer/1/end",
+     "value": [
+      4000,
+      5000
+     ]
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TOPOLOGY_INVALID",
+    "path": "/38/rooms/0/outer"
+   }
+  },
+  {
+   "id": "N51",
+   "title": "把窗当成通行",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/relations/2/via",
+     "value": "opn_window001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TOPOLOGY_INVALID",
+    "path": "/38/relations/2/via"
+   }
+  },
+  {
+   "id": "N52",
+   "title": "修改锁定的南墙",
+   "change": [
+    {
+     "op": "set",
+     "path": "/40/changes/0",
+     "value": {
+      "kind": "wall",
+      "target_id": "wal_south0001",
+      "before": {
+       "wall_id": "wal_south0001",
+       "start": [
+        0,
+        0
+       ],
+       "end": [
+        9000,
+        0
+       ],
+       "thickness": 240,
+       "locked": true,
+       "provenance": {
+        "method": "manual",
+        "ref": null,
+        "confidence": null
+       },
+       "review": "confirmed"
+      },
+      "after": {
+       "wall_id": "wal_south0001",
+       "start": [
+        0,
+        0
+       ],
+       "end": [
+        9000,
+        0
+       ],
+       "thickness": 200,
+       "locked": true,
+       "provenance": {
+        "method": "manual",
+        "ref": null,
+        "confidence": null
+       },
+       "review": "confirmed"
+      },
+      "reason": "示例"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "OBJECT_LOCKED",
+    "path": "/40/changes/0/target_id"
+   }
+  },
+  {
+   "id": "N53",
+   "title": "在过期版本上提交修改",
+   "change": [
+    {
+     "op": "set",
+     "path": "/40/base_version",
+     "value": 1
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "VERSION_STALE",
+    "path": "/40/base_version"
+   }
+  },
+  {
+   "id": "N54",
+   "title": "批准后又改了内容",
+   "change": [
+    {
+     "op": "set",
+     "path": "/39/changes/0/reason",
+     "value": "换了理由"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "APPROVAL_MISSING",
+    "path": "/39/approval/changes_sha256"
+   }
+  },
+  {
+   "id": "N55",
+   "title": "新版本与批准内容不一致",
+   "change": [
+    {
+     "op": "set",
+     "path": "/38/openings/2/interval",
+     "value": {
+      "from": 2500,
+      "to": 3400
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/39/result_version"
+   }
+  },
+  {
+   "id": "N56",
+   "title": "检查未通过却已批准",
+   "change": [
+    {
+     "op": "set",
+     "path": "/39/checks/0/outcome",
+     "value": "undecided"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TOPOLOGY_INVALID",
+    "path": "/39/checks"
+   }
+  },
+  {
+   "id": "N57",
+   "title": "缺资产的场景标为可交付",
+   "change": [
+    {
+     "op": "set",
+     "path": "/41/objects/0/resource",
+     "value": null
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/41/objects/0/resource"
+   }
+  },
+  {
+   "id": "N58",
+   "title": "场景引用不存在的墙",
+   "change": [
+    {
+     "op": "set",
+     "path": "/41/objects/0/source/id",
+     "value": "wal_missing001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/41/objects/0/source/id"
+   }
+  },
+  {
+   "id": "N59",
+   "title": "旋转不是单位四元数",
+   "change": [
+    {
+     "op": "set",
+     "path": "/41/objects/0/rotation_quaternion",
+     "value": [
+      0,
+      0,
+      0,
+      2
+     ]
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "TRANSFORM_INVALID",
+    "path": "/41/objects/0/rotation_quaternion"
+   }
+  },
+  {
+   "id": "N60",
+   "title": "自评混入互评",
+   "change": [
+    {
+     "op": "set",
+     "path": "/43/rater/code",
+     "value": "P-001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "ROLE_CONFLICT",
+    "path": "/43/rater/code"
+   }
+  },
+  {
+   "id": "N61",
+   "title": "助手充当评分人",
+   "change": [
+    {
+     "op": "set",
+     "path": "/43/rater/role",
+     "value": "assistant"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/43/rater/role"
+   }
+  },
+  {
+   "id": "N62",
+   "title": "没有审批就登记真实教学数据",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/synthetic",
+     "value": false
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/42/protocol/approval_ref"
+   }
+  },
+  {
+   "id": "N63",
+   "title": "撤回后仍保留分数",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/status",
+     "value": "withdrawn"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/42/scores"
+   }
+  },
+  {
+   "id": "N64",
+   "title": "同一原件进入两个划分",
+   "change": [
+    {
+     "op": "set",
+     "path": "/45/split",
+     "value": "held_out"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SPLIT_LEAK",
+    "path": "/45/split"
+   }
+  },
+  {
+   "id": "N65",
+   "title": "受控对照混入另一环境",
+   "change": [
+    {
+     "op": "set",
+     "path": "/50/env_ref",
+     "value": "ENV-CLOUD"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "COMPARISON_INVALID",
+    "path": "/50/env_ref"
+   }
+  },
+  {
+   "id": "N66",
+   "title": "工具横评填写整批环境",
+   "change": [
+    {
+     "op": "set",
+     "path": "/46/batch_kind",
+     "value": "tool_comparison"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/46/env_ref"
+   }
+  },
+  {
+   "id": "N67",
+   "title": "受控对照中一臂改了种子",
+   "change": [
+    {
+     "op": "set",
+     "path": "/31/request/settings/0/value",
+     "value": 43
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "COMPARISON_INVALID",
+    "path": "/50/run_id"
+   }
+  },
+  {
+   "id": "N68",
+   "title": "臂名与实际条件图不符",
+   "change": [
+    {
+     "op": "set",
+     "path": "/50/arm",
+     "value": "canny"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "COMPARISON_INVALID",
+    "path": "/50/arm"
+   }
+  },
+  {
+   "id": "N69",
+   "title": "重试指向别的任务",
+   "change": [
+    {
+     "op": "set",
+     "path": "/49/retry_of",
+     "value": "att_armnone0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/49/retry_of"
+   }
+  },
+  {
+   "id": "N70",
+   "title": "模拟尝试记成真实",
+   "change": [
+    {
+     "op": "set",
+     "path": "/47/mode",
+     "value": "real"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SIMULATION_MISLABELED",
+    "path": "/47/mode"
+   }
+  },
+  {
+   "id": "N71",
+   "title": "操作者自己复核",
+   "change": [
+    {
+     "op": "set",
+     "path": "/47/reviewer",
+     "value": "OP-001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "ROLE_CONFLICT",
+    "path": "/47/reviewer"
+   }
+  },
+  {
+   "id": "N72",
+   "title": "失败尝试标为有效输出",
+   "change": [
+    {
+     "op": "set",
+     "path": "/48/output_valid",
+     "value": true
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/48/output_valid"
+   }
+  },
+  {
+   "id": "N73",
+   "title": "简报没有填写保留项",
+   "change": [
+    {
+     "op": "remove",
+     "path": "/18/preserve"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "SCHEMA_INVALID",
+    "path": "/18"
+   }
+  }
+ ]
+}

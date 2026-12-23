@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/change_set.schema.json",
+  "title": "变更集",
+  "description": "对某个平面版本的一组修改及其批准",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "change_set_id",
+    "project_id",
+    "plan_id",
+    "base_version",
+    "base_sha256",
+    "changes",
+    "protected_ids",
+    "checks",
+    "status",
+    "approval",
+    "result_version",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "change_set"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "change_set_id": {
+      "$ref": "common.schema.json#/$defs/change_set_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "plan_id": {
+      "$ref": "common.schema.json#/$defs/plan_id"
+    },
+    "base_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base_sha256": {
+      "description": "基准 Plan 记录的规范化摘要",
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target_id",
+              "before",
+              "after",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "const": "wall"
+              },
+              "target_id": {
+                "$ref": "common.schema.json#/$defs/wall_id"
+              },
+              "before": {
+                "description": "新增为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/wall"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "description": "删除为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/wall"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target_id",
+              "before",
+              "after",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "const": "opening"
+              },
+              "target_id": {
+                "$ref": "common.schema.json#/$defs/opening_id"
+              },
+              "before": {
+                "description": "新增为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/opening"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "description": "删除为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/opening"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target_id",
+              "before",
+              "after",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "const": "room"
+              },
+              "target_id": {
+                "$ref": "common.schema.json#/$defs/room_id"
+              },
+              "before": {
+                "description": "新增为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/room"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "description": "删除为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/room"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target_id",
+              "before",
+              "after",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "const": "relation"
+              },
+              "target_id": {
+                "$ref": "common.schema.json#/$defs/relation_id"
+              },
+              "before": {
+                "description": "新增为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/relation"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "description": "删除为 null",
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/relation"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "protected_ids": {
+      "description": "本次不得触碰的对象",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "uniqueItems": true
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "rule_version",
+          "outcome",
+          "detail"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "rule_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail",
+              "undecided"
+            ]
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected",
+        "applied"
+      ]
+    },
+    "approval": {
+      "description": "批准只对这组修改有效",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "changes_sha256",
+            "role",
+            "at"
+          ],
+          "properties": {
+            "changes_sha256": {
+              "description": "批准时 changes 的摘要",
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            "role": {
+              "const": "designer"
+            },
+            "at": {
+              "$ref": "common.schema.json#/$defs/utc_time"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "result_version": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "applied"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "type": "object"
+          },
+          "checks": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "approval": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "applied"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result_version": {
+            "type": "integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "result_version": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

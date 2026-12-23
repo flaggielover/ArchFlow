@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/experiment_attempt.schema.json",
+  "title": "实验尝试事件",
+  "description": "对应 LOG v0.1（PR #7，f49f2de）的同名 CSV，列名一致。只追加。以 attempt_id 和 event_no 去重，尚无尝试时用 run_id",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "attempt_id",
+    "event_no",
+    "event_at",
+    "run_id",
+    "retry_of",
+    "batch_id",
+    "mode",
+    "arm",
+    "env_ref",
+    "run_phase",
+    "output_valid",
+    "validity_reason",
+    "model_ref",
+    "control_ref",
+    "params_ref",
+    "seed",
+    "status",
+    "failure_stage",
+    "reason",
+    "missing_reason",
+    "elapsed_ms",
+    "free_mib",
+    "peak_allocated_mib",
+    "peak_reserved_mib",
+    "peak_device_mib",
+    "currency",
+    "reserved_cost",
+    "actual_cost",
+    "output_sha256",
+    "evidence_ref",
+    "operator",
+    "reviewer"
+  ],
+  "properties": {
+    "contract": {
+      "const": "experiment_attempt"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "attempt_id": {
+      "description": "与 Run 的尝试编号相同。planned 和 blocked 可为 null",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/attempt_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "event_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/run_id"
+    },
+    "retry_of": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/attempt_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "batch_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mode": {
+      "enum": [
+        "real",
+        "simulation",
+        "diagnostic"
+      ]
+    },
+    "arm": {
+      "description": "受控对照用 none、canny、depth，工具横评写工具名",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "env_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "run_phase": {
+      "enum": [
+        "cold",
+        "warm",
+        "unobserved"
+      ]
+    },
+    "output_valid": {
+      "description": "null 表示待核",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "validity_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_ref": {
+      "$ref": "common.schema.json#/$defs/capability_id"
+    },
+    "control_ref": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/control_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "params_ref": {
+      "description": "Run.request 的摘要",
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "queued",
+        "running",
+        "pending_review",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "blocked"
+      ]
+    },
+    "failure_stage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "elapsed_ms": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "free_mib": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "peak_allocated_mib": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "peak_reserved_mib": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "peak_device_mib": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reserved_cost": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{1,9}(\\.\\d{1,6})?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "actual_cost": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{1,9}(\\.\\d{1,6})?$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_sha256": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operator": {
+      "type": "string",
+      "pattern": "^[A-Z]{1,3}-[0-9]{3,6}$"
+    },
+    "reviewer": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Z]{1,3}-[0-9]{3,6}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "planned",
+              "blocked"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "attempt_id": {
+            "type": "string"
+          },
+          "env_ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "failed",
+              "blocked",
+              "pending_review"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "succeeded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "output_sha256": {
+            "type": "string"
+          },
+          "elapsed_ms": {
+            "type": "integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "output_valid": {
+            "not": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "output_valid": {
+            "type": "boolean"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "validity_reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "seed": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "missing_reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

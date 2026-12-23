@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/experiment_sample.schema.json",
+  "title": "实验样本",
+  "description": "对应 LOG v0.1（PR #7，f49f2de）的同名 CSV，列名一致。同一 family_id 只进一个划分",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "sample_id",
+    "family_id",
+    "split",
+    "source_sha256",
+    "standard_sha256",
+    "source_view_ref",
+    "rights_ref",
+    "external_allowed",
+    "expires_at",
+    "withdrawn_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "experiment_sample"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "family_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "split": {
+      "enum": [
+        "development",
+        "held_out"
+      ]
+    },
+    "source_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "standard_sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "source_view_ref": {
+      "$ref": "common.schema.json#/$defs/source_view_id"
+    },
+    "rights_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "external_allowed": {
+      "type": "boolean"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "withdrawn_at": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

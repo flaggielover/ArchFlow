@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/scene.schema.json",
+  "title": "场景清单",
+  "description": "交给 Blender、UE 或浏览器的对象表。宿主轴向与单位由各适配器转换",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "scene_id",
+    "version",
+    "project_id",
+    "plan",
+    "unit",
+    "axes",
+    "status",
+    "objects",
+    "handoffs",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "scene"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "scene_id": {
+      "$ref": "common.schema.json#/$defs/scene_id"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "plan": {
+      "description": "可独立制景，此时为 null",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plan_id",
+            "version"
+          ],
+          "properties": {
+            "plan_id": {
+              "$ref": "common.schema.json#/$defs/plan_id"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "const": "m"
+    },
+    "axes": {
+      "description": "与 Blender 一致。UE 为左手系，导入时须检查镜像",
+      "const": "right_handed_z_up"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "ready"
+      ]
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_id",
+          "name",
+          "source",
+          "resource",
+          "position",
+          "rotation_quaternion",
+          "scale",
+          "height_source",
+          "material",
+          "review"
+        ],
+        "properties": {
+          "object_id": {
+            "$ref": "common.schema.json#/$defs/scene_object_id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "id"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "plan"
+                  },
+                  "id": {
+                    "anyOf": [
+                      {
+                        "$ref": "common.schema.json#/$defs/wall_id"
+                      },
+                      {
+                        "$ref": "common.schema.json#/$defs/opening_id"
+                      },
+                      {
+                        "$ref": "common.schema.json#/$defs/room_id"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "quote"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "quote": {
+                    "description": "原句，不改写",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "note"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "manual"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                }
+              }
+            ]
+          },
+          "resource": {
+            "description": "缺资产时为 null，不得虚构",
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ref",
+                  "sha256",
+                  "license_ref"
+                ],
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "sha256": {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  },
+                  "license_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "$ref": "common.schema.json#/$defs/vec3"
+          },
+          "rotation_quaternion": {
+            "description": "[x, y, z, w]，单位四元数",
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "scale": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "height_source": {
+            "description": "未知为 null",
+            "anyOf": [
+              {
+                "enum": [
+                  "parameter",
+                  "manual",
+                  "resource"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "enum": [
+              "unreviewed",
+              "confirmed",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "handoffs": {
+      "description": "在目标软件独立重开后填写。没有实测就留空数组",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "host",
+          "host_version",
+          "file_sha256",
+          "orientation_marker_ok",
+          "scale_ok",
+          "losses",
+          "checked_at"
+        ],
+        "properties": {
+          "host": {
+            "enum": [
+              "blender",
+              "unreal",
+              "web"
+            ]
+          },
+          "host_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "file_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          },
+          "orientation_marker_ok": {
+            "type": "boolean"
+          },
+          "scale_ok": {
+            "type": "boolean"
+          },
+          "losses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "checked_at": {
+            "$ref": "common.schema.json#/$defs/utc_time"
+          }
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  }
+}

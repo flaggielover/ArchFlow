@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/capability.schema.json",
+  "title": "模型能力表",
+  "description": "一个适配器配一个确定模型版本能做什么。更新能力须新建记录",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "capability_id",
+    "adapter",
+    "provider",
+    "mode",
+    "model",
+    "base_weights",
+    "tasks",
+    "prompt_style",
+    "control_kinds",
+    "fields",
+    "data_egress",
+    "billing",
+    "evidence"
+  ],
+  "properties": {
+    "contract": {
+      "const": "capability"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "capability_id": {
+      "$ref": "common.schema.json#/$defs/capability_id"
+    },
+    "adapter": {
+      "$ref": "common.schema.json#/$defs/tool"
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "mode": {
+      "description": "simulated 的产物永远不算实测",
+      "enum": [
+        "live",
+        "simulated"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "revision"
+      ],
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "description": "服务方未公开时为 null",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "base_weights": {
+      "description": "本地管线列出底模、文本编码器和 VAE。托管服务为空数组",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/weight"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "text_to_image",
+          "image_to_image",
+          "controlled_image_to_image"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "prompt_style": {
+      "description": "instruction 按指令改图，description 按描述重绘。两者的提示不能直接比较",
+      "enum": [
+        "instruction",
+        "description"
+      ]
+    },
+    "control_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "canny",
+          "depth"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "support",
+          "type",
+          "minimum",
+          "maximum",
+          "allowed",
+          "default"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^(prompt|negative_prompt|seed|steps|guidance_scale|strength|width|height|scheduler|quality|output_format|x_[a-z0-9_]{1,40})$",
+            "description": "通用字段用固定名字。厂商专有字段加 x_ 前缀"
+          },
+          "support": {
+            "description": "undisclosed 表示服务方没有说明，不得当作默认值",
+            "enum": [
+              "supported",
+              "unsupported",
+              "undisclosed"
+            ]
+          },
+          "type": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean"
+            ]
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default": {
+            "description": "null 表示没有默认值或未公开",
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "data_egress": {
+      "enum": [
+        "none",
+        "external"
+      ]
+    },
+    "billing": {
+      "enum": [
+        "free",
+        "metered",
+        "unknown"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "ref",
+        "checked_at"
+      ],
+      "properties": {
+        "level": {
+          "description": "documented 只看过资料，measured 有真实运行记录",
+          "enum": [
+            "documented",
+            "measured"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "checked_at": {
+          "$ref": "common.schema.json#/$defs/utc_time"
+        }
+      }
+    }
+  }
+}

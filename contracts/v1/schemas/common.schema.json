@@ -1,0 +1,785 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/common.schema.json",
+  "title": "公共类型",
+  "$defs": {
+    "project_id": {
+      "type": "string",
+      "pattern": "^prj_[0-9a-z]{8,32}$"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^ast_[0-9a-z]{8,32}$"
+    },
+    "source_view_id": {
+      "type": "string",
+      "pattern": "^viw_[0-9a-z]{8,32}$"
+    },
+    "design_brief_id": {
+      "type": "string",
+      "pattern": "^brf_[0-9a-z]{8,32}$"
+    },
+    "capability_id": {
+      "type": "string",
+      "pattern": "^cap_[0-9a-z]{8,32}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^run_[0-9a-z]{8,32}$"
+    },
+    "control_id": {
+      "type": "string",
+      "pattern": "^ctl_[0-9a-z]{8,32}$"
+    },
+    "variant_id": {
+      "type": "string",
+      "pattern": "^var_[0-9a-z]{8,32}$"
+    },
+    "result_id": {
+      "type": "string",
+      "pattern": "^res_[0-9a-z]{8,32}$"
+    },
+    "attempt_id": {
+      "type": "string",
+      "pattern": "^att_[0-9a-z]{8,32}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^pln_[0-9a-z]{8,32}$"
+    },
+    "wall_id": {
+      "type": "string",
+      "pattern": "^wal_[0-9a-z]{8,32}$"
+    },
+    "opening_id": {
+      "type": "string",
+      "pattern": "^opn_[0-9a-z]{8,32}$"
+    },
+    "room_id": {
+      "type": "string",
+      "pattern": "^rom_[0-9a-z]{8,32}$"
+    },
+    "relation_id": {
+      "type": "string",
+      "pattern": "^rel_[0-9a-z]{8,32}$"
+    },
+    "change_set_id": {
+      "type": "string",
+      "pattern": "^chg_[0-9a-z]{8,32}$"
+    },
+    "scene_id": {
+      "type": "string",
+      "pattern": "^scn_[0-9a-z]{8,32}$"
+    },
+    "scene_object_id": {
+      "type": "string",
+      "pattern": "^obj_[0-9a-z]{8,32}$"
+    },
+    "lesson_evidence_id": {
+      "type": "string",
+      "pattern": "^evd_[0-9a-z]{8,32}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "小写十六进制。文件按原始字节计算，JSON 按 RFC 8785 规范化后计算"
+    },
+    "utc_time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+      "description": "一律 UTC，界面再转本地时区"
+    },
+    "size": {
+      "description": "像素",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "point2": {
+      "description": "[x, y]。原点在图左上角，x 向右，y 向下。像素 i 覆盖区间 [i, i+1)",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "tool": {
+      "description": "处理工具及其版本",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^\\d{1,9}(\\.\\d{1,6})?$",
+          "description": "十进制字符串，避免浮点误差"
+        }
+      }
+    },
+    "weight": {
+      "description": "权重标识。sha256 未核实时为 null，真实运行成功时不得为 null",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "revision",
+        "file",
+        "sha256"
+      ],
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "error_code": {
+      "enum": [
+        "AUTH_DENIED",
+        "PROJECT_MISMATCH",
+        "REF_MISSING",
+        "DIGEST_MISMATCH",
+        "AMBIGUOUS_SOURCE",
+        "ASSET_CORRUPT",
+        "MEDIA_UNSUPPORTED",
+        "TRANSFORM_INVALID",
+        "RIGHTS_WIDENED",
+        "EGRESS_DENIED",
+        "BUDGET_REQUIRED",
+        "BUDGET_EXCEEDED",
+        "FIELD_UNSUPPORTED",
+        "FIELD_OUT_OF_RANGE",
+        "PARAMETER_INVALID",
+        "VARIANT_DIFF_MISMATCH",
+        "CONTROL_MISMATCH",
+        "WEIGHT_UNPINNED",
+        "IDEMPOTENCY_CONFLICT",
+        "DUPLICATE_RECEIPT",
+        "STATE_INCONSISTENT",
+        "SIMULATION_MISLABELED",
+        "SCHEMA_INVALID",
+        "PROVIDER_REJECTED",
+        "TIMEOUT",
+        "OUTCOME_UNKNOWN",
+        "OUT_OF_MEMORY",
+        "NUMERIC_ANOMALY",
+        "INTERRUPTED",
+        "VERSION_STALE",
+        "OBJECT_LOCKED",
+        "HOST_MISSING",
+        "TOPOLOGY_INVALID",
+        "SCALE_UNKNOWN",
+        "COMPARISON_INVALID",
+        "ROLE_CONFLICT",
+        "SPLIT_LEAK",
+        "APPROVAL_MISSING",
+        "COMPONENT_MISSING",
+        "HOST_FAILED",
+        "STORAGE_FAILED"
+      ]
+    },
+    "error": {
+      "description": "统一错误。message 不得含凭据、本机路径或其他项目的名称",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "field",
+        "message",
+        "stage",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "common.schema.json#/$defs/error_code"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "JSON Pointer，指向出错字段"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "stage": {
+          "enum": [
+            "validate",
+            "queue",
+            "load",
+            "preprocess",
+            "inference",
+            "decode",
+            "store",
+            "host",
+            "provider"
+          ]
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "只说明技术上可重试，不等于已获准再次付费"
+        }
+      }
+    },
+    "plan_point": {
+      "description": "[x, y]，平面局部坐标，x 向右，y 向上，单位见 Plan.unit",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "wall": {
+      "description": "一道逻辑墙，坐标是中心线。被 T 形相接时不拆分，也不换编号，相接段由房间边界表示",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wall_id",
+        "start",
+        "end",
+        "thickness",
+        "locked",
+        "provenance",
+        "review"
+      ],
+      "properties": {
+        "wall_id": {
+          "$ref": "common.schema.json#/$defs/wall_id"
+        },
+        "start": {
+          "$ref": "common.schema.json#/$defs/plan_point"
+        },
+        "end": {
+          "$ref": "common.schema.json#/$defs/plan_point"
+        },
+        "thickness": {
+          "description": "未知为 null",
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "ref",
+            "confidence"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "manual",
+                "detected",
+                "imported"
+              ]
+            },
+            "ref": {
+              "description": "识别运行、DXF 实体或人工记录的编号",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confidence": {
+              "description": "没有打分时为 null，不补 0 或 1",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opening_id",
+        "kind",
+        "host_wall_id",
+        "interval",
+        "locked",
+        "provenance",
+        "review"
+      ],
+      "properties": {
+        "opening_id": {
+          "$ref": "common.schema.json#/$defs/opening_id"
+        },
+        "kind": {
+          "enum": [
+            "door",
+            "window",
+            "passage",
+            "unknown"
+          ]
+        },
+        "host_wall_id": {
+          "description": "孤立开口为 null",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/wall_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interval": {
+          "description": "从宿主墙起点沿中心线量的实际距离，单位同 Plan.unit，不用 0 到 1 的比例",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "to": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "ref",
+            "confidence"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "manual",
+                "detected",
+                "imported"
+              ]
+            },
+            "ref": {
+              "description": "识别运行、DXF 实体或人工记录的编号",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confidence": {
+              "description": "没有打分时为 null，不补 0 或 1",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "host_wall_id": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "interval": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "interval": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "room_id",
+        "name",
+        "outer",
+        "holes",
+        "locked",
+        "provenance",
+        "review"
+      ],
+      "properties": {
+        "room_id": {
+          "$ref": "common.schema.json#/$defs/room_id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outer": {
+          "description": "首尾相接，逆时针",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/room_edge"
+          },
+          "minItems": 3
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/room_edge"
+            },
+            "minItems": 3
+          }
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "ref",
+            "confidence"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "manual",
+                "detected",
+                "imported"
+              ]
+            },
+            "ref": {
+              "description": "识别运行、DXF 实体或人工记录的编号",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confidence": {
+              "description": "没有打分时为 null，不补 0 或 1",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "room_edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "wall_id"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "common.schema.json#/$defs/plan_point"
+        },
+        "end": {
+          "$ref": "common.schema.json#/$defs/plan_point"
+        },
+        "wall_id": {
+          "description": "沿墙中心线的一段。虚拟分界线为 null",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/wall_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relation_id",
+        "a",
+        "b",
+        "kind",
+        "via",
+        "provenance",
+        "review"
+      ],
+      "properties": {
+        "relation_id": {
+          "$ref": "common.schema.json#/$defs/relation_id"
+        },
+        "a": {
+          "description": "exterior 是固定的室外节点",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/room_id"
+            },
+            {
+              "const": "exterior"
+            }
+          ]
+        },
+        "b": {
+          "description": "同上",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/room_id"
+            },
+            {
+              "const": "exterior"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "adjacent",
+            "passage"
+          ]
+        },
+        "via": {
+          "description": "邻接写共用墙，通行写门或洞口。仅虚拟分界线可为 null",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/wall_id"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/opening_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "ref",
+            "confidence"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "manual",
+                "detected",
+                "imported"
+              ]
+            },
+            "ref": {
+              "description": "识别运行、DXF 实体或人工记录的编号",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confidence": {
+              "description": "没有打分时为 null，不补 0 或 1",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        }
+      }
+    }
+  }
+}
