@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 from shutil import copytree, which
 import os
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -23,7 +24,9 @@ def main():
         parser.error("请使用仓库之外的专用本地绝对路径")
     if not (runtime / "node_modules").is_dir():
         parser.error("请使用 CI 虚拟环境")
-    with TemporaryDirectory(dir=runtime) as directory:
+    if any(runtime.glob("archflow-ui-*")):
+        print("发现其他或上次留下的界面构建目录。确认服务已停止后再核查，程序不会自动删除。")
+    with TemporaryDirectory(prefix="archflow-ui-", dir=runtime) as directory:
         dest = copytree(here / "ui", Path(directory) / "ui")
         tools = runtime / "node_modules"
         tsc = tools / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
@@ -35,4 +38,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Uvicorn 退出后会重新发出信号。默认系统动作会跳过临时目录的清理。
+    for event in (signal.SIGTERM, getattr(signal, "SIGBREAK", None)):
+        if event is not None:
+            signal.signal(event, signal.default_int_handler)
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

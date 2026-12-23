@@ -1,5 +1,5 @@
 """项目索引和文件目录边界。授权主体只能由本机服务注入。"""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
 from secrets import token_hex
@@ -142,7 +142,10 @@ class Workspace:
                 raise ProjectError("INVALID_CHANGE")
             now = timestamp()
             if now <= expected:
-                raise ProjectError("VERSION_STALE")
+                # 时间戳同时用作乐观锁，时钟回拨时仍须单调递增。
+                prior = datetime.fromisoformat(expected)
+                now = (prior + timedelta(microseconds=1)).isoformat(
+                    timespec="microseconds").replace("+00:00", "Z")
             params = dict(name=row["name"] if archive else name_of(name), key=key, owner=self.owner,
                           status="archived" if archive else "active", now=now)
             conn.execute(sa.text("UPDATE projects SET name=:name,status=:status,updated_at=:now "

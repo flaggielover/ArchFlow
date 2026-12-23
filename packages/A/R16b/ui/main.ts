@@ -7,7 +7,14 @@ const api = "/api/projects";
 async function request<T>(method: string, path = "", data?: object): Promise<T> {
   const res = await fetch(api + path, { method, cache: "no-store",
     headers: {"Content-Type":"application/json"}, body: data && JSON.stringify(data) });
-  if (res.status === 409) throw Error("项目状态已变化，请刷新后核对。");
+  if (res.status === 409) {
+    const detail = (await res.json()).detail;
+    if (detail === "DATABASE_RECOVERY_REQUIRED" || detail === "INVALID_DATABASE")
+      throw Error("本机项目库缺失或异常。请停止写入，在新目录核对备份后恢复。");
+    if (detail === "INVALID_DIRECTORY")
+      throw Error("项目目录缺失或位置异常。请检查本机项目文件夹和备份。");
+    throw Error("项目状态已变化，请刷新后核对。");
+  }
   if (res.status === 422) throw Error("请填写有效的项目名称，最长 200 个字符。");
   if (!res.ok) throw Error("无法读取项目，请检查当前权限和本机服务。");
   return res.json();
