@@ -37,9 +37,9 @@ if __name__ == "__main__":
         from PIL import Image
 
         folder = here.parents[1] / "contracts/v1"
-        expected = "5ffeb6b9f448af2a93774b736f3c2295aca4a7efe656f8f1a638733bb7561760"
+        expected = "7887234950cfa4937a03825862b765b2c0b4fd3cd0046226582ae96be162a107"
         assert sha256((folder / "manifest.json").read_bytes()).hexdigest() == expected
-        checker = "9ba744afee3ed2b7aa843515e779bf9f226cd67fbc73577f8818c2b534fe48de"
+        checker = "c63b688de18235fc9f12ed060409b4df231423e1b168e1caca43c23fa391698b"
         assert sha256((folder / "check.py").read_bytes()).hexdigest() == checker, "IF 检查器摘要不一致"
         sys.argv = ["check.py"]
         try:

@@ -2746,7 +2746,7 @@
    "work": {
     "project_id": "prj_house0001",
     "result_id": "res_armnone0001",
-    "work_sha256": "f84ea47cd39044edc4b9b03e67cb08f49e99c2cb11c6ec8cfe3f5c9779988b5e"
+    "work_sha256": "86201a2011987baa2b62e9962c8204776a66feb558a3bf1e9be7c976fc69a4af"
    },
    "rater": {
     "role": "self",
@@ -2782,7 +2782,7 @@
    "work": {
     "project_id": "prj_house0001",
     "result_id": "res_armnone0001",
-    "work_sha256": "f84ea47cd39044edc4b9b03e67cb08f49e99c2cb11c6ec8cfe3f5c9779988b5e"
+    "work_sha256": "86201a2011987baa2b62e9962c8204776a66feb558a3bf1e9be7c976fc69a4af"
    },
    "rater": {
     "role": "peer",
