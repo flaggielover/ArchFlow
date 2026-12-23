@@ -1,8 +1,8 @@
 {
   "name": "archflow-contracts",
-  "version": "1.0.1-draft.1",
-  "status": "proposal",
-  "note": "1.0.0 的修订提案，未生效。生效版本仍是 main 上的 1.0.0（65bd28c）。A 复验、负责人确认后才能改为 1.0.1 并冻结。",
+  "version": "1.0.1",
+  "status": "frozen",
+  "note": "负责人于 2026-12-23 批准由 1.0.0（65bd28c）升级并冻结。A 复验后合入 main 时生效，取代 1.0.0。",
   "freeze_after": [
     "R15b",
     "R15c",
