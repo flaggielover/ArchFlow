@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://archflow.invalid/contracts/v1/design_brief.schema.json",
   "title": "设计简报",
-  "description": "对应 R02a 字段字典 v0.1（PR #6，81edfdd）。R02a 签收前保持草案。Run 只引用编号和版本，不受字段调整影响",
+  "description": "对应 R02a 字段字典 v0.1（PR #6，81edfdd）。Run 只引用编号和版本，不受字段调整影响",
   "type": "object",
   "additionalProperties": false,
   "required": [

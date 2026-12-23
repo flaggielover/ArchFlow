@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""核对共享契约提案：Schema、跨记录规则和正反例。
+"""核对共享契约：Schema、跨记录规则和正反例。
 
 用法：python3 check.py        只核对
       python3 check.py --lock 核对通过后重写 manifest.json 的摘要

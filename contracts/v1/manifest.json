@@ -1,8 +1,8 @@
 {
   "name": "archflow-contracts",
-  "version": "1.0.0-draft.4",
-  "status": "proposal",
-  "note": "提案，未冻结。五个前置签收后，由 A 复验、负责人确认才能冻结。",
+  "version": "1.0.0",
+  "status": "frozen",
+  "note": "负责人于 2026-12-23 签收五个前置并批准冻结。A 复验后合入 main 时生效。冻结不等于 GO。",
   "freeze_after": [
     "R15b",
     "R15c",
@@ -15,7 +15,8 @@
     "LOG": "f49f2de",
     "R01a": "48cbc56",
     "R15d": "68c5255",
-    "R15ab": "93f931e"
+    "R15ab": "93f931e",
+    "R15c": "233e935"
   },
   "sha256": {
     "schemas/asset.schema.json": "d09e98c56ece27aabe10ab83a83c5d85ad11f7758ed405507e6594d5797fd811",
@@ -23,7 +24,7 @@
     "schemas/change_set.schema.json": "dd673963a1ea8ccc2782a98421b32aa2c3e0e526df55e41669ffaf106cab3aae",
     "schemas/common.schema.json": "7e09a38d22b5ee442df9e0f721df7f49c7669f62eb0952dbbe45d4ad4672fed8",
     "schemas/control.schema.json": "5427fae1ac5d388d02aff8f4e2b4c389a8335a019a75d1197e83c4565cd915c7",
-    "schemas/design_brief.schema.json": "d9b8be5cc5e6d643dc423f17424a4d98bed3ef7be4bef682792197b5730be82d",
+    "schemas/design_brief.schema.json": "d6d7bc08cdccc11ed6eccc40afa92ca02d8f2c4898d4731749d16a083277d595",
     "schemas/experiment_attempt.schema.json": "2fcacb100b659252038a334e1c36b82362262de019441958d949aab20b7af25a",
     "schemas/experiment_batch.schema.json": "03db5f7227be83ef3fc11c3a89f8d8229e4fc94d30805a93172575b39098f45e",
     "schemas/experiment_sample.schema.json": "c5977787a590cae7f43858e6e1a1a17676b64707a16f983d3409b86db2e51929",
