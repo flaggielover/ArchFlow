@@ -4,15 +4,14 @@ ArchFlow 面向住宅平面设计与空间形态表达，计划在同一 Web 平
 
 A multimodal AI-powered platform for architectural design, parametric modeling, CAD processing, and spatial visualization.
 
-项目周期为 2026-11-02 至 2027-05-09。内部冲刺目标为 2027-01-04 前完成第 1–10 周任务。目前进入 Phase 2 前置规划，尚未开始正式编码。
+项目周期按 2026-11-02 至 2027-05-09 跟踪。PR #1 的工程文档已合并。学校原件尚未逐页核对，Phase 1 总体仍为 PARTIAL。当前仅进行 Phase 2 前置规划，正式开发、模型下载、付费调用及教学采集均未授权。
 
-**状态为有条件交付。** 2026-12-23 第一轮整改已将五行转录拆为 33 条，工程定义自检通过。P1-01 的学校原件复核仍为 PARTIAL。尚无业务代码、产品演示、宿主联调或教学实证。Phase 1 整改经独立复审后已合并。技术方案未冻结，本轮规划另待独立复审。
+## 当前决策与里程碑
 
-## Phase 2 前置规划
-
-[第 3–10 周计划](docs/management/Phase-02-Plan.md)保留原周次。[30 条排期](docs/management/Phase-02-Schedule.csv)按单人每日净 4 小时试排，拟在 2027-01-04 前交付 5 项设计与资料，另 25 项顺延。日期和工时待负责人确认。未将任何计划项记为已验收。
-
-先核对[资源与门禁](docs/management/Phase-02-Gates.md)，再看[架构与接口](docs/architecture/Phase-02-Architecture.md)和[自检及复审入口](docs/management/Phase-02-Review.md)。学校原件须在仓库外核对。
+- **原始目标** 保留 2027-01-04 前完成第 1–10 周的内部目标，学校正式校历待核。按现有依赖和容量无法兑现全部条款。
+- **待批准方案** [并行计划和甘特图](docs/management/Phase-02-Plan.md)按三种情景分别估算。基准下节点前预计完成五项设计与资料，节点当天才可能冻结接口。第 3–10 周基准试排至 02-25，必做及答辩准备至 04-22。全量压力情景至 05-14，已越过原终点。这些日期均未获批。
+- **开工边界** 先核[冲刺和启动契约](docs/management/Phase-02-Start.md)、[工作包及所有权](docs/management/Phase-02-Packages.csv)、[架构](docs/architecture/Phase-02-Architecture.md)、[资源门禁](docs/management/Phase-02-Gates.md)与[早期试验](docs/management/Phase-02-PoC.md)。负责人须另行决定是否开工。
+- **定向复审** 从[整改矩阵](docs/management/Phase-02-Review.md)进入[30 条排期](docs/management/Phase-02-Schedule.csv)、[任务图](docs/management/Phase-02-DAG.md)、[情景日期与最迟启动](docs/management/Phase-02-Forecast.csv)及[工时复算](docs/management/Phase-02-Replay.md)。
 
 ## 第一轮复核入口
 
