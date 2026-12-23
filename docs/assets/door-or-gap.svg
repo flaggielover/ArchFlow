@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">Three wall gaps of equal width</title>
+  <desc id="desc">A door swing supports keeping a passage. An intact reference wall supports a proposed repair. Without enough evidence a reviewer must decide. These are hypothetical plan fragments.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#d8ddd2" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M1 0V9" stroke="#ac4a24" stroke-width="4"/>
+    </pattern>
+    <g id="fragment">
+      <rect x="-166" y="69" width="332" height="174" fill="url(#grid)"/>
+      <path d="M-150 220V170H-45M45 170H150V93" fill="none" stroke="#233e3f" stroke-width="14" stroke-linecap="butt"/>
+      <g stroke="#51625e" stroke-width="1.6">
+        <path d="M-45 186v38m90-38v38m-100-13H55m-106 6 12-12m78 12 12-12"/>
+      </g>
+      <rect x="-15" y="195" width="30" height="30" fill="#f8f5ec"/>
+      <text y="217" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#3e5352">w</text>
+    </g>
+  </defs>
+  <rect width="1200" height="340" rx="16" fill="#f8f5ec"/>
+  <path d="M400 27V313M800 27V313" stroke="#d1d9d0" stroke-width="2"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" font-size="24" fill="#193f3d">
+    <g transform="translate(200 0)">
+      <text y="46" font-weight="bold">Door swing present</text>
+      <use href="#fragment"/>
+      <path d="M-45 170V80A90 90 0 0 1 45 170" fill="#d1eadd" fill-opacity=".86" stroke="#167461" stroke-width="2.5"/>
+      <path d="M-45 170V80" stroke="#167461" stroke-width="6"/>
+      <circle cx="-45" cy="170" r="5" fill="#167461"/>
+      <text y="282" font-weight="bold" fill="#106654">Keep the opening</text>
+      <text y="312" font-size="20">Preserve the route between rooms.</text>
+    </g>
+    <g transform="translate(600 0)">
+      <text y="46" font-weight="bold">Reference shows a wall</text>
+      <use href="#fragment"/>
+      <path d="M-95 105H95" stroke="#536c69" stroke-width="14"/>
+      <path d="M0 121V147m-8-8 8 8 8-8" fill="none" stroke="#ac4a24" stroke-width="2.5"/>
+      <rect x="-45" y="163" width="90" height="14" fill="url(#hatch)" stroke="#ac4a24" stroke-width="2"/>
+      <text y="282" font-weight="bold" fill="#9f4420">Propose a repair</text>
+      <text y="312" font-size="20">Preview the missing segment.</text>
+    </g>
+    <g transform="translate(1000 0)">
+      <text y="46" font-weight="bold">Evidence missing</text>
+      <use href="#fragment"/>
+      <circle cy="117" r="23" fill="#e1e8e7" stroke="#536c69" stroke-width="2"/>
+      <text y="127" font-size="29" font-weight="bold">?</text>
+      <path d="M-45 170H45" stroke="#536c69" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <text y="282" font-weight="bold">Ask the designer</text>
+      <text y="312" font-size="20">Leave the drawing unchanged.</text>
+    </g>
+  </g>
+</svg>
