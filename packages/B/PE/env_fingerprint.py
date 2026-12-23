@@ -31,6 +31,7 @@ PROBE_MARK = "PE_PROBE_JSON:"
 PROBE_TIMEOUT_S = 300
 IDLE_SAMPLES = 5
 IDLE_MAX_UTILIZATION = 10  # 百分比，初始设定，待本机数据校准
+PIN_FILES = ("requirements.in", "lock.txt", "torch-cu124.txt")
 INSTALLER_PACKAGES = {"pip", "setuptools", "wheel"}
 SYSMEM_POLICIES = ("driver-default", "prefer-no-fallback", "prefer-fallback", "unknown")
 
@@ -271,7 +272,7 @@ def collect_facts(profile: str, sysmem_policy: str) -> dict:
         "gpu": [dict(device) for device in gpu["devices"]],
         "torch": {key: torch_info.get(key) for key in ("version", "cuda", "cudnn")},
         "sysmem_policy": sysmem_policy,
-        "pins": {name: text_sha256(HERE / name) for name in ("requirements.in", "lock.txt", "torch-cu124.txt")},
+        "pins": {name: text_sha256(HERE / name) for name in PIN_FILES},
     }
     observed = {
         "isolation": {"venv": sys.prefix != sys.base_prefix, "system_site": system_site_enabled(),
@@ -416,15 +417,30 @@ def write_receipt(receipt: dict, target: Path) -> None:
 # ---------- 复算 ----------
 
 def verify(receipt: dict) -> list[str]:
-    if receipt.get("receipt_version") != RECEIPT_VERSION:
+    """回执来自外部，先核对结构和文件名，再读取本地文件。"""
+    if not isinstance(receipt, dict) or receipt.get("receipt_version") != RECEIPT_VERSION:
         return ["回执版本不受支持"]
+    if receipt.get("profile") not in tuple(PROFILES):
+        return ["执行位置未知"]
+    try:
+        pins = receipt["facts"]["stable"]["pins"]
+        if not isinstance(pins, dict) or set(pins) != set(PIN_FILES):
+            return ["依赖清单须恰好是 " + "、".join(PIN_FILES)]
+        return recompute(receipt, pins)
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError):
+        return ["回执结构不完整，无法复算"]
+
+
+def recompute(receipt: dict, pins: dict) -> list[str]:
     problems, facts = [], receipt["facts"]
+    if facts["stable"]["location"] != receipt["profile"]:
+        problems.append("执行位置前后不一致")
     if receipt["env_ref"] != f"env:{fingerprint(facts['stable'])}":
         problems.append("指纹与事实不符")
     if receipt["tool_sha256"] != text_sha256(Path(__file__).resolve()):
         problems.append("采集所用脚本与本地脚本不同")
-    for name, digest in facts["stable"]["pins"].items():
-        if digest != text_sha256(HERE / name):
+    for name in PIN_FILES:  # 只用固定文件名，不用回执里的名字拼路径
+        if pins[name] != text_sha256(HERE / name):
             problems.append(f"{name} 与本地文件不同")
     checks = evaluate(facts, receipt["profile"], load_pins())
     if checks != receipt["checks"]:
@@ -476,7 +492,9 @@ def main(argv=None) -> int:
         problems = verify(receipt)
         bad |= bool(problems)
         print(f"回执 {index}: " + ("；".join(problems) or f"复算一致，结论 {receipt['conclusion']}"))
-    if len(receipts) == 2:
+    if len(receipts) == 2 and bad:
+        print("回执未通过复算，不比较环境")
+    elif len(receipts) == 2:
         changed = differences(receipts[0]["facts"]["stable"], receipts[1]["facts"]["stable"])
         bad |= bool(changed)
         print("环境相同" if not changed else "环境不同，不得同组比较\n" + "\n".join(changed))

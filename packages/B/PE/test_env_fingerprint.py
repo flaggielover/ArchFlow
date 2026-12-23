@@ -27,7 +27,7 @@ def windows_facts() -> dict:
             "torch": {"version": "2.6.0+cu124", "cuda": "12.4", "cudnn": 90100},
             "sysmem_policy": "unknown",
             "pins": {name: pe.text_sha256(pe.HERE / name)
-                     for name in ("requirements.in", "lock.txt", "torch-cu124.txt")},
+                     for name in pe.PIN_FILES},
         },
         "observed": {
             "isolation": {"venv": True, "system_site": False, "user_site": False, "pythonpath_set": False},
@@ -144,6 +144,51 @@ class Receipt(unittest.TestCase):
         }
         for path, (value, problem) in edits.items():
             with self.subTest(path=path):
+                changed = copy.deepcopy(self.receipt)
+                put(changed, path, value)
+                self.assertIn(problem, pe.verify(changed))
+
+    def test_pin_names_are_fixed_before_any_file_is_read(self):
+        def refingerprint(receipt):
+            receipt["env_ref"] = "env:" + pe.fingerprint(receipt["facts"]["stable"])
+
+        digest = "0" * 64
+        good = self.receipt["facts"]["stable"]["pins"]
+        cases = [
+            {},
+            {name: good[name] for name in pe.PIN_FILES[:2]},
+            {**good, "extra.txt": digest},
+            {**good, "../PE/lock.txt": digest},
+            {**good, "/etc/hostname": digest},
+            {**good, "C:\\Windows\\win.ini": digest},
+            list(good),
+            None,
+        ]
+        for pins in cases:
+            with self.subTest(pins=pins):
+                changed = copy.deepcopy(self.receipt)
+                changed["facts"]["stable"]["pins"] = pins
+                refingerprint(changed)
+                with mock.patch.object(pe, "text_sha256", side_effect=AssertionError("不应读取文件")):
+                    problems = pe.verify(changed)
+                self.assertEqual(len(problems), 1)
+                self.assertIn("依赖清单须恰好是", problems[0])
+
+    def test_wrong_pin_digest_is_reported(self):
+        changed = copy.deepcopy(self.receipt)
+        changed["facts"]["stable"]["pins"]["lock.txt"] = "0" * 64
+        self.assertIn("lock.txt 与本地文件不同", pe.verify(changed))
+
+    def test_malformed_receipts_are_rejected_without_crashing(self):
+        self.assertEqual(pe.verify([]), ["回执版本不受支持"])
+        for path, value, problem in [
+            ("profile", "unknown", "执行位置未知"),
+            ("profile", ["windows-gpu"], "执行位置未知"),
+            ("facts", None, "回执结构不完整，无法复算"),
+            ("facts/observed", {}, "回执结构不完整，无法复算"),
+            ("facts/stable/location", "cloud-cpu", "执行位置前后不一致"),
+        ]:
+            with self.subTest(path=path, value=value):
                 changed = copy.deepcopy(self.receipt)
                 put(changed, path, value)
                 self.assertIn(problem, pe.verify(changed))
