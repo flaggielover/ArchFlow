@@ -10,7 +10,13 @@ W34-02 / UC01。A 准备，B 复核。当前具备全套资格的模型为零，
 
 > Change only the exterior wall finish of this two-storey house to light grey brick. Preserve the window and door positions, roof outline, viewpoint, framing and lighting. Keep everything else unchanged.
 
-不用蒙版、附加参照或控制图。先核每家长度、编辑能力、预算上限和实际生效参数。无法锁定的云端随机源、服务版本、内部改写、审核和尺寸取整逐项标为不可比。SDXL 的种子、步数、强度和采样器另记，不向云端强传。无法确认实际请求一致时退回协议。仅初评，不归因于某一算法。
+不用蒙版、附加参照或控制图。先核每家长度、编辑能力、预算上限和实际生效参数。无法锁定的云端随机源、服务版本、内部改写、审核和尺寸取整逐项标为不可比。SDXL Base 1.0 固定 EulerDiscreteScheduler 与底模原配置、CPU generator 种子 42、20 个设定步、强度 0.6、引导 5.0、批量 1、无负提示，记录实际步数、初始噪声和卸载策略。不向云端强传这些字段，变更另立批次。无法确认实际请求一致时退回协议。仅初评，不归因于某一算法。
+
+## 可比性限制
+
+主比较不改共同指令。托管编辑接口与 [SDXL 描述式图生图](https://huggingface.co/docs/diffusers/v0.35.1/en/api/pipelines/stable_diffusion/stable_diffusion_xl) 的条件语义不同。后者按提示和源图重绘，并非专门的指令编辑器。“Change only”未生效可能源于任务表达不匹配。只报告该固定指令下的观测，禁止据此做工具能力排名或宣称算法优劣。另测描述式提示须预注册新的协议与批次，不能替换主比较中的失败或合并计分。
+
+归一时保存有效内容矩形及留边掩膜。非目标统计域仅取有效内容减墙面选区，分别报告分母、变化区及人工复核结果。留边改写单列，不计入主体的非目标变化。若工具裁剪或重构导致坐标无法可靠对齐，则定位偏移和区域变化标为不可比并说明原因。
 
 ## 运行与报告
 
