@@ -4,7 +4,7 @@
 
 ArchFlow is a proposed web workspace for AI-assisted residential design. It connects parametric models, generated images, editable CAD plans and 3D scenes so designers and students can trace a design change back to its source.
 
-[Design walkthrough](#design-walkthrough) · [Research questions](#research-questions) · [Roadmap](#roadmap) · [Repository guide](#repository-guide)
+[Chinese edition](README.zh-CN.md) · [Design walkthrough](#design-walkthrough) · [Architecture](#system-architecture) · [Research tracks](#research-tracks) · [Roadmap](#roadmap) · [Repository guide](#repository-guide)
 
 ![A courtyard home shown as a floor plan, an axonometric wireframe and a sunlit cutaway with a maple tree.](docs/assets/courtyard-house.png)
 
@@ -12,7 +12,7 @@ ArchFlow is a proposed web workspace for AI-assisted residential design. It conn
 
 > **Project status · December 23, 2026**
 >
-> This software engineering capstone is in **Phase 2 planning**. The [Phase 1 research](docs/management/Phase-01-Report.md) passed independent review and was merged. Overall acceptance remains partial pending verification against the original university documents. There is no runnable application yet. The workflows and experiments below are proposals.
+> This software engineering capstone is in **Phase 2 planning**. The [Phase 1 research](docs/management/Phase-01-Report.md) was merged after review. Overall acceptance remains partial pending verification against the original university documents. There is no runnable application yet. The workflows and experiments below are proposals.
 
 ## Design walkthrough
 
@@ -37,7 +37,31 @@ The designer would confirm which walls contain each door and window, review room
 
 For 3D review, the plan is to check objects, units, axes and materials in **Blender** and **Unreal Engine** separately. A scene can start from its own object list or link back to plan elements by ID. The [information flow](docs/architecture/Information-Flow.md) describes how an approved wall edit would flag older drawings and renders for review.
 
-## Research questions
+## System architecture
+
+**Current state.** The [repository audit](docs/architecture/Implementation-Audit.md) found specifications, surveys and planning materials. No application code, API schema, database migrations or runtime dependencies are present. None of the candidate algorithms has implementation or test evidence.
+
+**Proposed system.** A browser workspace would send project-scoped commands to a modular monolith. One worker would handle long-running inference and file exchange. The application would check ownership, version and approval before publishing a change. This keeps edits to a wall, its openings and adjacent rooms in one transaction.
+
+| Layer | Candidate technology | What ArchFlow would own |
+| --- | --- | --- |
+| Workspace | TypeScript and Vue | Selection, snapping, overlays and undo history |
+| Application and worker | Python and FastAPI, model and file adapters | Typed operations, model capability checks, retries and validation |
+| Storage | SQLite and private files | Version history, project isolation and reproducible run records |
+
+The stack is under review. See the [system context and ten modules](docs/architecture/Target-Architecture.md), [domain model and CAD exchange](docs/architecture/Spatial-Model.md) and [design and agent workflows](docs/workflows/Design-and-Agent.md). An assistant could propose a typed operation. It would have no direct write access to drawings.
+
+## Research tracks
+
+The three required application extensions are **CAD editing, 3D scene generation and a design learning assistant**. The [three research tracks](docs/research/Research-Roadmap.md) ask how those tools could work together.
+
+1. **Understand space.** Align drawings, model views and words. The proposed Architectural Spatial Graph (ASG) would present geometry, semantics, relationships, constraints, uncertainty and sources as a read-only view of a versioned plan.
+2. **Preserve constraints.** The priority is to match generated structures to the reference, locate violations and test local repair. A model must support the requested edit. Every correction would face the same checks again.
+3. **Keep the design editable.** Convert approved changes into CAD and 3D objects, recompute affected relationships and track human decisions across versions.
+
+[Core algorithm diagrams](docs/architecture/Core-Algorithms.md) · [23 candidate algorithms](docs/research/Algorithm-Specifications.md) · [Six priority packages and prior work](docs/research/Contribution-Matrix.md)
+
+Advanced confidence calibration and adaptive agent optimization remain deferred. The first study planned for Track 2 concerns openings in residential floor plans.
 
 ### Is that gap a door or a broken wall?
 
@@ -45,11 +69,13 @@ The three gaps below have the same width. A rule that joins nearby endpoints cou
 
 ![Illustrative wall fragments of equal gap width. Keep an opening with a door swing, propose a repair when a reference shows a continuous wall, and defer when evidence is missing.](docs/assets/door-or-gap.svg)
 
-The [proposed geometry study](docs/research/Geometry-Study.md) compares the original plan, distance-based snapping and a method that also considers wall direction, opening symbols and connections between rooms. A fourth condition forces the last method to decide every case, testing how much it benefits from deferring uncertain edits.
+The [proposed geometry study](docs/research/Geometry-Study.md) compares the original plan, distance-based snapping and a method that also considers wall direction, opening symbols and connections between rooms. One comparison adds an opening-symbol check to the distance rule. Another removes the option to defer uncertain cases, so the study can distinguish better decisions from fewer decisions.
 
 The key test is whether the method seals fewer real doorways **at comparable repair rates and levels of automation**. The study would also track distorted angled walls, openings attached to the wrong wall and time spent on manual review.
 
-### What else should the platform demonstrate?
+## Evaluation and reproducibility
+
+The [experiment protocol](docs/research/Evaluation-Framework.md) groups derivatives of the same plan together, separates development from held-out samples and records model versions, permissions, failures and manual edits. No project benchmark scores are available.
 
 | Question | Planned test |
 | --- | --- |
@@ -75,6 +101,19 @@ The [Phase 2 draft](docs/management/Phase-02-Plan.md) revisits the original goal
 
 The [acceptance criteria](docs/management/Phase-02-Gates.md) and [risk register](docs/management/Risk-Register.md) track access to licensed software, model capacity, data permissions and study approval. A simulated response cannot satisfy a live integration test.
 
+## Getting started
+
+Open the [requirements and evidence map](docs/requirements/Architecture-Traceability.md) to see which work is required, proposed or deferred. To inspect the merged baseline locally, use Git and a Markdown viewer. Draft documents are available on their respective review branches.
+
+```sh
+git clone https://github.com/flaggielover/ArchFlow.git
+cd ArchFlow
+git status --short --branch
+git ls-files
+```
+
+**Configuration and testing.** Reading the documents requires no API keys, environment variables or model downloads. There is no application setup, test runner or CI pipeline yet. For a documentation change, run `git diff --check`, follow the relative links and render the Mermaid blocks. These checks do not validate a product integration.
+
 ## Repository guide
 
 Start with the [Phase 1 report](docs/management/Phase-01-Report.md) for the project rationale. Most supporting documents are in Simplified Chinese. You can read the Markdown and CSV files directly on GitHub without installing any software.
@@ -88,8 +127,12 @@ Start with the [Phase 1 report](docs/management/Phase-01-Report.md) for the proj
 
 **Try tracing one design decision.** Find `W910-04` in the [weekly plan](docs/requirements/Weekly-Coverage.csv), follow `R18a` in the [requirements matrix](docs/requirements/Requirements-Traceability-Matrix.csv), then read `UC24` in the [use cases](docs/requirements/Use-Cases.md). Together they specify how a reviewer should trace an image back to its Grasshopper parameters and detect a control image from the wrong variant.
 
-## Scope and reuse
+## Third-party dependencies and limits
+
+The [license review](docs/architecture/Implementation-Audit.md) links to candidate source licenses at specific revisions. General geometry operations, DXF codecs, foundation model inference and professional rendering remain external capabilities. Model weights, design assets, data and hosted services each require separate clearance.
 
 ArchFlow targets residential design exploration and teaching. Structural safety checks, construction compliance certification and lossless editing of arbitrary DWG files are outside the current scope.
+
+## License
 
 The repository is public. No open-source license has been granted. Follow the [collaboration rules](AGENTS.md) and use the [evidence review template](.github/ISSUE_TEMPLATE/evidence.md) to report discrepancies. Keep original university records, private drawings, credentials and personal data out of the repository.
