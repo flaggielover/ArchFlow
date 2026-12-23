@@ -267,6 +267,16 @@ def rule_errors(records, as_of):
             same = r["rater"]["code"] == r["participant_code"]
             if same != (r["rater"]["role"] == "self"):
                 bad("ROLE_CONFLICT", i, "/rater/code")
+            work = r["work"]
+            if ("project", work["project_id"]) not in idx:
+                bad("REF_MISSING", i, "/work/project_id")
+            made = idx.get(("result", work["result_id"]))
+            if work["result_id"] is not None and made is None:
+                bad("REF_MISSING", i, "/work/result_id")
+            elif made and made["project_id"] != work["project_id"]:
+                bad("PROJECT_MISMATCH", i, "/work/result_id")
+            elif made and ("asset", made["asset_id"]) in idx and idx["asset", made["asset_id"]]["sha256"] != work["work_sha256"]:
+                bad("DIGEST_MISMATCH", i, "/work/work_sha256")
 
         elif kind == "result":
             run, img = ref("run", r["run_id"], i, "/run_id"), ref("asset", r["asset_id"], i, "/asset_id")
@@ -276,6 +286,8 @@ def rule_errors(records, as_of):
                     bad("REF_MISSING", i, "/attempt_no")
                 elif r["status"] == "valid" and att["status"] != "succeeded":
                     bad("STATE_INCONSISTENT", i, "/attempt_no")
+                elif r["status"] == "valid" and r["attempt_no"] != run["effective_attempt_no"]:
+                    bad("STATE_INCONSISTENT", i, "/attempt_no")  # 整个任务只有胜出的那次可以有有效结果
                 cap = idx.get(("capability", run["request"]["capability_id"]))
                 if cap and r["simulated"] != (cap["mode"] == "simulated"):
                     bad("SIMULATION_MISLABELED", i, "/simulated")

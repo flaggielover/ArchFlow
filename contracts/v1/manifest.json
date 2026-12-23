@@ -1,8 +1,8 @@
 {
   "name": "archflow-contracts",
-  "version": "1.0.0",
-  "status": "frozen",
-  "note": "负责人于 2026-12-23 签收五个前置并批准冻结。A 复验后合入 main 时生效。冻结不等于 GO。",
+  "version": "1.0.1-draft.1",
+  "status": "proposal",
+  "note": "1.0.0 的修订提案，未生效。生效版本仍是 main 上的 1.0.0（65bd28c）。A 复验、负责人确认后才能改为 1.0.1 并冻结。",
   "freeze_after": [
     "R15b",
     "R15c",
@@ -36,8 +36,8 @@
     "schemas/scene.schema.json": "a809f2e5638e20669ebe13541d2c944aa0653267351c32239490271b190cc90c",
     "schemas/source_view.schema.json": "e3cd986111c9064459a02395750e1de8e4faafe6af97d92cff283a3bc51652a8",
     "schemas/variant.schema.json": "0e4d509952a45719e4d91a03e1dc577cf32f2e6fe47589ce5a2288fd32e9415e",
-    "examples/accept.json": "25feec343d6dc3024bbe6d131c656079792fe0d18af9941b38c21ad2434eea80",
-    "examples/invalid.json": "9c9a110714299cbf8210e31d062b5fbb2020c7000683a56791237273d07e4459",
-    "examples/valid.json": "ed1562360b1bb9f698e87aacae4f0828dd51ae9487398d87ec87776daa1ef15e"
+    "examples/accept.json": "4591ebe629f99a015e3b264df11068ab133f01e0f7c5fb861b7dc4b1ee647561",
+    "examples/invalid.json": "e86442f082710874d1ac708780b1d0a58c5e086df73b5ee083a2b0a00460bc4e",
+    "examples/valid.json": "a46a3b4f4e2f7794f31e2214119e1ba6fd7df9701954fceb25bc7c94c5b8908b"
   }
 }
