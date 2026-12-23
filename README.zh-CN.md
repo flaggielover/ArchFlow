@@ -91,12 +91,12 @@ ArchFlow 是一项面向住宅设计与建筑教学的软件工程毕业设计�
 |7–8|模型视图迭代|两种来源分别验证、分支恢复与跨模型比较|
 |9–10|参数变体与控制|GH 追溯、条件对照、材质风格与光影|
 
-[并行计划与甘特图](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Plan.md)预计在 2027 年 1 月 4 日前完成 5 项设计与资料，难以实现此前完成全部十周任务的内部目标。基准情景下，第 3–10 周任务排至 2 月 25 日，必做任务和答辩准备排至 4 月 22 日。全量情景排至 5 月 14 日，比原终点晚 5 天。**上述日期均为待批准的估算。**
+[并行计划与甘特图](docs/management/Phase-02-Plan.md)预计在 2027 年 1 月 4 日前完成 5 项设计与资料，难以实现此前完成全部十周任务的内部目标。基准情景下，第 3–10 周任务排至 2 月 25 日，必做任务和答辩准备排至 4 月 22 日。全量情景排至 5 月 14 日，比原终点晚 5 天。**上述日期均为待批准的估算。**
 
-- **开工前** · [启动条件](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Start.md) · [工作包与分工](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Packages.csv) · [早期可行性试验](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-PoC.md) · [资源与门禁](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Gates.md) · [风险台账](docs/management/Risk-Register.md)
-- **复核排期** · [30 条排期](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Schedule.csv) · [任务依赖](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-DAG.md) · [情景预测](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Forecast.csv) · [容量与复算](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Replay.md) · [复审入口](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/management/Phase-02-Review.md)
+- **开工前** · [启动条件](docs/management/Phase-02-Start.md) · [工作包与分工](docs/management/Phase-02-Packages.csv) · [早期可行性试验](docs/management/Phase-02-PoC.md) · [资源与门禁](docs/management/Phase-02-Gates.md) · [风险台账](docs/management/Risk-Register.md)
+- **复核排期** · [30 条排期](docs/management/Phase-02-Schedule.csv) · [任务依赖](docs/management/Phase-02-DAG.md) · [情景预测](docs/management/Phase-02-Forecast.csv) · [容量与复算](docs/management/Phase-02-Replay.md) · [复审入口](docs/management/Phase-02-Review.md)
 
-正式开发、模型下载、付费调用和教学数据采集仍需另行批准。
+负责人已授权在启动条件满足后开展获准工作包，GO 尚未通过。模型下载、付费调用、数据外发和教学采集须分别获准。
 
 ## 开始阅读
 
@@ -116,7 +116,7 @@ git ls-files
 |目录|入口|
 |---|---|
 |[需求](docs/requirements/)|[72 条需求](docs/requirements/Requirements-Traceability-Matrix.csv)对应[29 个用例](docs/requirements/Use-Cases.md)，包括 59 条必覆盖、9 条待核及 4 条自主候选。另见[业务分析](docs/requirements/Domain-Analysis.md)与[功能规格](docs/requirements/Functional-Requirements.md)|
-|[架构](docs/architecture/)|[架构草案](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/architecture/Phase-02-Architecture.md)、[空间结构](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/architecture/Spatial-Model.md)与[核心算法](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/architecture/Core-Algorithms.md)|
+|[架构](docs/architecture/)|[架构草案](docs/architecture/Phase-02-Architecture.md)、[空间结构](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/architecture/Spatial-Model.md)与[核心算法](https://github.com/flaggielover/ArchFlow/blob/23687e88063cafe8e0750f7a1873c848e0344f19/docs/architecture/Core-Algorithms.md)|
 |[研究](docs/research/)|[文献综述](docs/research/Literature-Review.md)、[36 篇题录](docs/research/Literature-Library.csv)、[BibTeX](docs/research/References.bib)、[28 条技术路线](docs/research/Technology-Survey.md)、[62 个仓库](docs/research/Project-Evaluation-Matrix.csv)及[另列的 7 个商业产品](docs/research/Open-Source-Landscape.md)，参见[证据处置](docs/research/Evidence-Review.md)|
 |[管理](docs/management/)|[来源](docs/management/Source-Register.md)、[执行日志](docs/management/Phase-01-Execution-Log.md)及[验收记录](docs/management/Phase-01-Acceptance.md)|
 
