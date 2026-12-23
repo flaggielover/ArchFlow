@@ -6,7 +6,11 @@ from pathlib import Path
 
 
 def isolate(event, args):
-    if event in {"socket.connect", "socket.getaddrinfo", "socket.sendto", "socket.bind"}:
+    if event.startswith(("socket.gethost", "socket.getname", "socket.send", "os.exec",
+                         "os.spawn")) or event in {
+        "socket.connect", "socket.getaddrinfo", "socket.bind", "subprocess.Popen",
+        "os.system", "os.posix_spawn", "os.fork"
+    }:
         raise PermissionError("离线预检禁止网络访问")
 
 
@@ -35,6 +39,9 @@ if __name__ == "__main__":
         folder = here.parents[1] / "contracts/v1"
         expected = "5ffeb6b9f448af2a93774b736f3c2295aca4a7efe656f8f1a638733bb7561760"
         assert sha256((folder / "manifest.json").read_bytes()).hexdigest() == expected
+        checker = "9ba744afee3ed2b7aa843515e779bf9f226cd67fbc73577f8818c2b534fe48de"
+        assert sha256((folder / "check.py").read_bytes()).hexdigest() == checker, "IF 检查器摘要不一致"
+        sys.argv = ["check.py"]
         try:
             runpy.run_path(str(folder / "check.py"), run_name="__main__")
         except SystemExit as exc:

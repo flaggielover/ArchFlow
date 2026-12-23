@@ -10,6 +10,7 @@ function Invoke-CheckedTool([string]$Tool, [string[]]$Arguments) {
     & $Tool @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Tool 失败 ($LASTEXITCODE)" }
 }
+if ((& node -v) -ne 'v24.18.0' -or (& npm.cmd -v) -ne '12.0.0') { throw '请核对 Node 和 npm 版本' }
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $Target = [IO.Path]::GetFullPath($Target)
 if ($Target.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) { throw '请选择仓库外目录' }
