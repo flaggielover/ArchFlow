@@ -91,7 +91,7 @@ ArchFlow 是一项面向住宅设计与建筑教学的软件工程毕业设计�
 |7–8|模型视图迭代|两种来源分别验证、分支恢复与跨模型比较|
 |9–10|参数变体与控制|GH 追溯、条件对照、材质风格与光影|
 
-[并行计划与甘特图](docs/management/Phase-02-Plan.md)预计在 2027 年 1 月 4 日前完成 5 项设计与资料，难以实现此前完成全部十周任务的内部目标。基准情景下，第 3–10 周任务排至 2 月 25 日，必做任务和答辩准备排至 4 月 22 日。全量情景排至 5 月 14 日，比原终点晚 5 天。**上述日期均为待批准的估算。**
+[并行计划与甘特图](docs/management/Phase-02-Plan.md)预计在 2027 年 1 月 4 日前完成 5 项设计与资料，难以实现此前完成全部十周任务的内部目标。基准情景下，第 3–10 周任务排至 2 月 25 日，必做任务和答辩准备排至 4 月 22 日。本机操作转由 Codex 执行后，全量情景复算至 5 月 3 日。负责人的实际日历仍待核实。**上述日期均为待批准的估算。**
 
 - **开工前** · [启动条件](docs/management/Phase-02-Start.md) · [工作包与分工](docs/management/Phase-02-Packages.csv) · [早期可行性试验](docs/management/Phase-02-PoC.md) · [资源与门禁](docs/management/Phase-02-Gates.md) · [风险台账](docs/management/Risk-Register.md)
 - **复核排期** · [30 条排期](docs/management/Phase-02-Schedule.csv) · [任务依赖](docs/management/Phase-02-DAG.md) · [情景预测](docs/management/Phase-02-Forecast.csv) · [容量与复算](docs/management/Phase-02-Replay.md) · [复审入口](docs/management/Phase-02-Review.md)
