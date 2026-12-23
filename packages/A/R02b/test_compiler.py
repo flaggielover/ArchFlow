@@ -129,3 +129,90 @@ def test_counters(b):
     with pytest.raises(InvalidBrief, match="negative.*78.*77"):
         check_lengths(prompt, LIVE, counters)
     assert len(check_lengths(dict(prompt, negative=None), LIVE, counters)) == 2
+
+
+@pytest.mark.parametrize("status", ["pending", "rejected"])
+def test_verification(status):
+    src = deepcopy(SOURCE)
+    src["verification"].update(status=status, reason="待核")
+    with pytest.raises(InvalidBrief, match="/source/verification/status"):
+        compile_brief(RECORDS[18], CAP, source=src, asset_sha256=src["verification"]["registered_sha256"])
+
+
+@pytest.mark.parametrize("field,value", [("project_id", "prj_house0002"), ("view_type", "plan"),
+                                         ("projection", "orthographic"), ("camera", None)])
+def test_source_paths(field, value):
+    source = {**SOURCE, field: value}
+    if field == "projection":
+        source["camera"] = dict(SOURCE["camera"], vertical_fov_deg=None, parallel_height=3000)
+    with pytest.raises(InvalidBrief, match="/source/" + field):
+        compile_brief(RECORDS[18], CAP, source=source,
+                      asset_sha256=SOURCE["verification"]["registered_sha256"])
+
+
+def test_versions(b):
+    s = compile_brief(b, CAP)
+    with pytest.raises(InvalidBrief, match=digest(CAP)):
+        replay(s, {**CAP, "adapter": dict(CAP["adapter"], version="0.2")})
+    changed = deepcopy(s)
+    changed["versions"]["compiler"]["version"] = "7.42"
+    with pytest.raises(InvalidBrief, match="7.42"):
+        replay(changed, CAP)
+    changed = deepcopy(s)
+    changed["versions"]["template"]["version"] = 914
+    with pytest.raises(InvalidBrief, match="914"):
+        replay(changed, CAP)
+    changed = deepcopy(s)
+    changed["versions"]["brief"][1] = 713
+    with pytest.raises(InvalidBrief, match="713"):
+        replay(changed, CAP)
+    s["snapshot_sha256"] = "0" * 64
+    with pytest.raises(InvalidBrief, match="快照摘要不一致"):
+        replay(s, CAP)
+
+
+def test_unconfirmed(b):
+    rows = compile_brief(b, CAP)["segments"]
+    tr = dict(approved=False, zh_digest=digest(rows), version="en-1",
+              segments={r["key"]: r["key"] for r in rows})
+    with pytest.raises(InvalidBrief, match="人工确认"):
+        compile_brief(b, CAP, translation=tr)
+
+
+def test_both_tokenizers(b):
+    s = compile_brief(b, LIVE)
+    with pytest.raises(InvalidBrief, match="两套"):
+        check_lengths(s["prompt"], dict(LIVE, tokenizers=[]), {})
+
+    def ids(text, **kwargs):
+        return range(79 if "浅灰砖" in text else 60)
+
+    counters = {(r["tokenizer"], r["revision"]): ids for r in LIVE["tokenizers"]}
+    with pytest.raises(InvalidBrief, match="79.*77.*materials,light.*height"):
+        check_lengths(s["prompt"], LIVE, counters, segments=s["segments"])
+
+
+def test_long(b):
+    with pytest.raises(InvalidBrief, match="4000.*site.*height"):
+        compile_brief(dict(b, subject="庭" * 3999), CAP)
+
+
+def test_vocabulary(b):
+    from packages.A.R02b.compiler import VIEWS, PROJECTIONS, LIGHT, WEATHER
+    assert digest([VIEWS, PROJECTIONS, LIGHT, WEATHER]) == "19e86346d156d013ea5d5804c4bbe159315c1bb783cc64c9bad83d503329f5ab"
+    b.update(height={"value": 1.005, "unit": "m"}, light="morning", view="section", projection="orthographic")
+    b["materials"] = [{"part": x, "finish": y} for x, y in (("Z", "红"), ("A", "青"))]
+    b["camera"]["focal35"] = None
+    text = compile_brief(b, CAP)["prompt"]["positive"]
+    assert "剖面，平行投影" in text and "Z红、A青。晨光" in text and "高度 1005 mm。" in text
+
+
+def test_malformed(b):
+    with pytest.raises(InvalidBrief):
+        replay({}, CAP)
+    for bad in ("\ud800", "\u200b"):
+        with pytest.raises(InvalidBrief, match="subject"):
+            compile_brief(dict(b, subject=bad), CAP)
+    with pytest.raises(InvalidBrief, match="/extra"):
+        compile_brief(dict(b, extra=True), CAP)
+    assert compile_brief(dict(b, subject=b["subject"]+"。"), CAP)["prompt"]["positive"] == EXPECTED
