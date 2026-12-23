@@ -1,0 +1,38 @@
+"""使用独立数据库运行项目模块，工作台接入时复用 routes.install。"""
+import argparse
+from pathlib import Path
+from shutil import copytree, which
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+import uvicorn
+from fastapi.staticfiles import StaticFiles
+
+from .routes import local_app
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("data", type=Path)
+    args = parser.parse_args()
+    here = Path(__file__).resolve().parent
+    runtime = Path(sys.prefix).parent / "engineering/ci"
+    if not args.data.is_absolute() or args.data.resolve().is_relative_to(here.parents[2]):
+        parser.error("请使用仓库之外的专用本地绝对路径")
+    if not (runtime / "node_modules").is_dir():
+        parser.error("请使用 CI 虚拟环境")
+    with TemporaryDirectory(dir=runtime) as directory:
+        dest = copytree(here / "ui", Path(directory) / "ui")
+        tools = runtime / "node_modules"
+        tsc = tools / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
+        subprocess.run([str(tsc), "--noEmit"], cwd=dest, check=True)
+        subprocess.run([which("node"), str(tools / "vite/bin/vite.js"), "build"], cwd=dest, check=True)
+        app = local_app(args.data, "local")
+        app.mount("/", StaticFiles(directory=dest / "dist", html=True))
+        uvicorn.run(app, host="127.0.0.1", port=8788, access_log=False)
+
+
+if __name__ == "__main__":
+    main()
