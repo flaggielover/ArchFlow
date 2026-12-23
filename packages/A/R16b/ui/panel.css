@@ -1,0 +1,14 @@
+.desk fieldset{border:0;margin:0;padding:0;min-width:0}
+.desk h3{margin-top:0}
+.desk form{align-items:stretch;flex-direction:column}
+.desk label{display:flex;align-items:center;gap:10px}
+.desk input[type=checkbox]{flex:none}
+.desk select{font:inherit;background:white;color:inherit;border:1px solid #b7c6bd;padding:10px;border-radius:6px}
+.desk .thumb{display:flex;align-items:center;width:100%;text-align:left;gap:14px;margin-top:8px;overflow-wrap:anywhere}
+.thumb img{width:80px;height:60px;object-fit:contain}
+.full{width:100%;max-height:520px;object-fit:contain;background:#eef1ed}
+.job{margin-top:24px;border-top:1px solid #cad4ce;padding-top:18px}
+.job p{margin:5px 0}.job button,.desk a{margin:6px 10px 6px 0}
+.desk a{color:#185947}.desk summary{cursor:pointer;margin:10px 0}
+.snapshot{padding:15px;background:#edf5ee;border-left:3px solid #457d6b}
+.desk [role=alert]{position:sticky;top:8px;padding:14px;background:#fff2db;color:#853e30;z-index:1}

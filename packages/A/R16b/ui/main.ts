@@ -1,5 +1,6 @@
 import {createApp, ref, computed, onMounted} from "vue";
 import "./style.css";
+import Panel from "./panel";
 
 type Project = { name: string; project_id: string; status: "active" | "archived"; updated_at: string };
 const api = "/api/projects";
@@ -14,6 +15,7 @@ async function request<T>(method: string, path = "", data?: object): Promise<T> 
 }
 
 createApp({
+  components: {Panel},
   setup() {
     const list = ref<Project[]>([]);
     const current = ref<Project>();
@@ -72,7 +74,7 @@ createApp({
       });
     }
     onMounted(refresh);
-    return {shown, current, busy, draft, rename, archived, message, refresh, switchTab, open, create, update};
+    return {enabled: import.meta.env.VITE_WORKBENCH==="1", shown, current, busy, draft, rename, archived, message, refresh, switchTab, open, create, update};
   },
   template: `
     <main>
@@ -111,5 +113,6 @@ createApp({
         <article v-else><small>PROJECT  /  ID</small><h2>选择一个项目</h2>
           <p>同名项目按编号区分。选择后可查看详情、修改名称或归档。</p></article>
       </section>
+      <Panel v-if="enabled && current && !archived" :key="current.project_id" :pid="current.project_id"/>
     </main>`
 }).mount("#projects");
