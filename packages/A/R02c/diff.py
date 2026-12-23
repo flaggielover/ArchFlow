@@ -27,6 +27,25 @@ def checked(snapshot, side):
         rows = {r["key"]: r for r in snapshot["segments"]}
         if len(rows) != len(snapshot["segments"]) or not rows:
             raise InvalidSnapshot(f"{side} 分段缺失或重复")
+        if not {"project_id", "contract", "contract_version"} <= b.keys() or "source_digest" not in snapshot:
+            raise InvalidSnapshot(f"{side} 项目、契约或源引用缺失")
+        if any(not isinstance(r["paths"], list) or not all(isinstance(p, str) for p in r["paths"])
+               for r in rows.values()):
+            raise InvalidSnapshot(f"{side} 段落路径有误")
+        prompt = snapshot["prompt"]
+        lang = prompt["language"]
+        ordered = [row for k, row in rows.items() if k != "avoid"]
+        zh = "".join(r["zh"].rstrip("。") + "。" for r in ordered)
+        if lang == "en":
+            positive = " ".join(r["en"] for r in ordered)
+            review = zh
+        elif lang == "zh" and not any("en" in r for r in rows.values()):
+            positive, review = zh, None
+        else:
+            raise InvalidSnapshot(f"{side} 分段语言不匹配")
+        negative = rows["avoid"][lang] if "avoid" in rows else None
+        if (positive, negative, review) != (prompt["positive"], prompt["negative"], prompt["review_text"]):
+            raise InvalidSnapshot(f"{side} 分段与提示不一致")
         return b, rows
     except (KeyError, TypeError, AttributeError, rfc8785.CanonicalizationError) as exc:
         raise InvalidSnapshot(f"{side} 结构或版本缺失") from exc
