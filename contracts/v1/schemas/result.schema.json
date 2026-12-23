@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/result.schema.json",
+  "title": "生成结果",
+  "description": "一次成功尝试的唯一产物。v1 每次尝试只产出一张图",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "result_id",
+    "project_id",
+    "run_id",
+    "attempt_no",
+    "asset_id",
+    "simulated",
+    "status",
+    "quarantine_reason",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "result"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "result_id": {
+      "$ref": "common.schema.json#/$defs/result_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/run_id"
+    },
+    "attempt_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "asset_id": {
+      "$ref": "common.schema.json#/$defs/asset_id"
+    },
+    "simulated": {
+      "description": "须与能力表的 mode 一致",
+      "type": "boolean"
+    },
+    "status": {
+      "description": "图片损坏、尺寸不符或数值异常时隔离，不进入版本和统计",
+      "enum": [
+        "valid",
+        "quarantined"
+      ]
+    },
+    "quarantine_reason": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/error"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "valid"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "quarantine_reason": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "quarantine_reason": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

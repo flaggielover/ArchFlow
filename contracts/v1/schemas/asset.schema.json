@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/asset.schema.json",
+  "title": "文件资产",
+  "description": "不可变文件及其来历。修改内容必须新建资产",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "asset_id",
+    "project_id",
+    "role",
+    "filename",
+    "media_type",
+    "sha256",
+    "byte_length",
+    "pixel_size",
+    "exif_orientation",
+    "origin",
+    "rights",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "asset"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "asset_id": {
+      "$ref": "common.schema.json#/$defs/asset_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "role": {
+      "enum": [
+        "original",
+        "thumbnail",
+        "normalized",
+        "control",
+        "output"
+      ]
+    },
+    "filename": {
+      "description": "上传时的原名，仅供显示。不含路径，不作关联依据",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "media_type": {
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
+    "sha256": {
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "byte_length": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pixel_size": {
+      "description": "解码后的存储栅格尺寸，尚未应用 EXIF 方向",
+      "$ref": "common.schema.json#/$defs/size"
+    },
+    "exif_orientation": {
+      "description": "无该标记时为 null",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 8
+    },
+    "origin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "declared_source"
+          ],
+          "properties": {
+            "type": {
+              "const": "upload"
+            },
+            "declared_source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "parent_asset_id",
+            "tool",
+            "params_sha256"
+          ],
+          "properties": {
+            "type": {
+              "const": "derived"
+            },
+            "parent_asset_id": {
+              "$ref": "common.schema.json#/$defs/asset_id"
+            },
+            "tool": {
+              "$ref": "common.schema.json#/$defs/tool"
+            },
+            "params_sha256": {
+              "$ref": "common.schema.json#/$defs/sha256"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "run_id",
+            "attempt_no"
+          ],
+          "properties": {
+            "type": {
+              "const": "run_output"
+            },
+            "run_id": {
+              "$ref": "common.schema.json#/$defs/run_id"
+            },
+            "attempt_no": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_use",
+        "external_processing",
+        "authorization_ref",
+        "expires_at",
+        "revoked_at"
+      ],
+      "properties": {
+        "local_use": {
+          "enum": [
+            "allowed",
+            "denied",
+            "unknown"
+          ]
+        },
+        "external_processing": {
+          "description": "能否传给外部服务。unknown 按 denied 处理",
+          "enum": [
+            "allowed",
+            "denied",
+            "unknown"
+          ]
+        },
+        "authorization_ref": {
+          "description": "仓库外授权记录的编号，不写个人信息",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "description": "到这一刻起不能再开始新的使用",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/utc_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revoked_at": {
+          "description": "撤回时刻。撤回只写这里，不改上面两项，旧任务才能照当时的许可核对",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/utc_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  }
+}

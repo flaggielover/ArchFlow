@@ -1,0 +1,501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/design_brief.schema.json",
+  "title": "设计简报",
+  "description": "对应 R02a 字段字典 v0.1（PR #6，81edfdd）。Run 只引用编号和版本，不受字段调整影响",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "design_brief_id",
+    "version",
+    "project_id",
+    "template",
+    "subject",
+    "site",
+    "view",
+    "projection",
+    "camera",
+    "source_view_id",
+    "materials",
+    "light",
+    "weather",
+    "style",
+    "preserve",
+    "height",
+    "avoid",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "design_brief"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "design_brief_id": {
+      "$ref": "common.schema.json#/$defs/design_brief_id"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "template_id",
+        "version"
+      ],
+      "properties": {
+        "template_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "site": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "view": {
+      "enum": [
+        "plan",
+        "elevation",
+        "section",
+        "axon",
+        "perspective"
+      ]
+    },
+    "projection": {
+      "enum": [
+        "orthographic",
+        "perspective"
+      ]
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "azimuth",
+        "elevation",
+        "focal35"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "source",
+            "explicit",
+            "unspecified"
+          ]
+        },
+        "azimuth": {
+          "description": "度，视线方向的水平投影，真北为零，顺时针。视线垂直时为 null",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 360
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation": {
+          "description": "度，向上为正",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "focal35": {
+          "description": "35 mm 等效焦距，mm",
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "source_view_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/source_view_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "finish"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "finish": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "light": {
+      "enum": [
+        "diffuse",
+        "morning",
+        "noon",
+        "dusk",
+        "night"
+      ]
+    },
+    "weather": {
+      "enum": [
+        "clear",
+        "overcast",
+        "rain",
+        "fog",
+        "indoor"
+      ]
+    },
+    "style": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "preserve": {
+      "description": "空数组表示明确选择“无”",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 30
+    },
+    "height": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "enum": [
+                "m",
+                "mm"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "avoid": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "view": {
+            "const": "perspective"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "projection": {
+            "const": "perspective"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "projection": {
+            "const": "orthographic"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "elevation": {
+                "type": "number"
+              }
+            },
+            "if": {
+              "properties": {
+                "elevation": {
+                  "enum": [
+                    -90,
+                    90
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "azimuth": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "azimuth": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "azimuth": {
+                "type": "null"
+              },
+              "elevation": {
+                "type": "null"
+              },
+              "focal35": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "view": {
+            "const": "perspective"
+          },
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "focal35": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "focal35": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "source"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_view_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "view": {
+            "enum": [
+              "plan"
+            ]
+          },
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "elevation": {
+                "const": -90
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "view": {
+            "enum": [
+              "elevation",
+              "section"
+            ]
+          },
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "elevation": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "view": {
+            "enum": [
+              "axon"
+            ]
+          },
+          "camera": {
+            "properties": {
+              "mode": {
+                "const": "explicit"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "elevation": {
+                "not": {
+                  "enum": [
+                    -90,
+                    0,
+                    90
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/lesson_evidence.schema.json",
+  "title": "教学证据",
+  "description": "一次自评、互评或教师评价。只存匿名编号",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "lesson_evidence_id",
+    "synthetic",
+    "protocol",
+    "task_ref",
+    "participant_code",
+    "work",
+    "rater",
+    "rubric",
+    "status",
+    "scores",
+    "assistant_run_refs",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "lesson_evidence"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "lesson_evidence_id": {
+      "$ref": "common.schema.json#/$defs/lesson_evidence_id"
+    },
+    "synthetic": {
+      "description": "演练数据为 true，不得计入实证",
+      "type": "boolean"
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "version",
+        "approval_ref"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "approval_ref": {
+          "description": "学校审批编号。没有批准只能存演练数据",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "task_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "participant_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{1,3}-[0-9]{3,6}$"
+    },
+    "work": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "result_id",
+        "work_sha256"
+      ],
+      "properties": {
+        "project_id": {
+          "$ref": "common.schema.json#/$defs/project_id"
+        },
+        "result_id": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/result_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "work_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        }
+      }
+    },
+    "rater": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "code"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "self",
+            "peer",
+            "teacher"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z]{1,3}-[0-9]{3,6}$"
+        }
+      }
+    },
+    "rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "version"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "status": {
+      "description": "拒评、缺评和撤回分开，不补零",
+      "enum": [
+        "submitted",
+        "declined",
+        "missing",
+        "withdrawn"
+      ]
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "score",
+          "evidence"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "assistant_run_refs": {
+      "description": "学习助手建议的回执编号，仅作参考，助手不能当评分人",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "recorded_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "synthetic": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "protocol": {
+            "properties": {
+              "approval_ref": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "submitted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scores": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "scores": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/variant.schema.json",
+  "title": "参数变体",
+  "description": "一次 GH 求解所用的定义与参数快照",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "variant_id",
+    "project_id",
+    "definition",
+    "parameters",
+    "parameters_sha256",
+    "base_variant_id",
+    "changed_parameters",
+    "solve",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "variant"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "variant_id": {
+      "$ref": "common.schema.json#/$defs/variant_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "rhino_version",
+        "grasshopper_version",
+        "components"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "rhino_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "grasshopper_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/tool"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "description": "name 不得重复",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "unit",
+              "value",
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "const": "length"
+              },
+              "unit": {
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minimum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maximum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          {
+            "description": "例如各跨轴距",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "unit",
+              "value",
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "const": "length_list"
+              },
+              "unit": {
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m"
+                ]
+              },
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 1,
+                "maxItems": 100
+              },
+              "minimum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maximum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          {
+            "description": "例如层数",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "unit",
+              "value",
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "const": "count"
+              },
+              "unit": {
+                "type": "null"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minimum": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maximum": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "unit",
+              "value",
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "const": "angle"
+              },
+              "unit": {
+                "const": "deg"
+              },
+              "value": {
+                "type": "number"
+              },
+              "minimum": {
+                "type": "number"
+              },
+              "maximum": {
+                "type": "number"
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "parameters_sha256": {
+      "description": "parameters 数组的规范化摘要",
+      "$ref": "common.schema.json#/$defs/sha256"
+    },
+    "base_variant_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/variant_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changed_parameters": {
+      "description": "相对基准真正变化的参数名，须与实际差异一致",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "uniqueItems": true
+    },
+    "solve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "error",
+        "solved_at"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "succeeded",
+            "failed"
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "solved_at": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/utc_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "succeeded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "solved_at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  }
+}

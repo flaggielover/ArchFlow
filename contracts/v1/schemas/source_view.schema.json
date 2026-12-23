@@ -1,0 +1,495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/source_view.schema.json",
+  "title": "源视图",
+  "description": "一张宿主导图及其相机、归一变换和核验状态",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "source_view_id",
+    "project_id",
+    "asset_id",
+    "view_type",
+    "projection",
+    "host",
+    "variant_id",
+    "camera",
+    "normalization",
+    "anchors",
+    "verification",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "source_view"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "source_view_id": {
+      "$ref": "common.schema.json#/$defs/source_view_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "asset_id": {
+      "description": "原件",
+      "$ref": "common.schema.json#/$defs/asset_id"
+    },
+    "view_type": {
+      "enum": [
+        "plan",
+        "elevation",
+        "section",
+        "axon",
+        "perspective",
+        "unknown"
+      ]
+    },
+    "projection": {
+      "description": "orthographic 指全部平行投影，含斜轴测",
+      "enum": [
+        "orthographic",
+        "perspective",
+        "unknown"
+      ]
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "exporter",
+        "view_name",
+        "source_model_sha256",
+        "export_batch"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "rhino",
+            "sketchup",
+            "other",
+            "unknown"
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exporter": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/tool"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "view_name": {
+          "description": "Rhino 视口名或 SketchUp 场景名",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_model_sha256": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "export_batch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "variant_id": {
+      "description": "仅 Rhino 导图可填。其他来源必须为 null",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/variant_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "camera": {
+      "description": "右手坐标系，Z 轴向上。未知时整体为 null，不得推定",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unit",
+            "position",
+            "target",
+            "up",
+            "vertical_fov_deg",
+            "parallel_height"
+          ],
+          "properties": {
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "m",
+                "in",
+                "ft"
+              ]
+            },
+            "position": {
+              "$ref": "common.schema.json#/$defs/vec3"
+            },
+            "target": {
+              "$ref": "common.schema.json#/$defs/vec3"
+            },
+            "up": {
+              "$ref": "common.schema.json#/$defs/vec3"
+            },
+            "vertical_fov_deg": {
+              "description": "透视相机填写",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 180
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "parallel_height": {
+              "description": "平行投影填写，单位同 unit",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "normalization": {
+      "description": "正变换 x' = (x - crop.x) * scaled.width / crop.width + offset.x，y 同理。逆变换由此唯一确定，不另存浮点矩阵",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asset_id",
+            "crop",
+            "scaled_size",
+            "offset",
+            "target_size"
+          ],
+          "properties": {
+            "asset_id": {
+              "$ref": "common.schema.json#/$defs/asset_id"
+            },
+            "crop": {
+              "description": "已应用 EXIF 方向后的源图像素",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "scaled_size": {
+              "$ref": "common.schema.json#/$defs/size"
+            },
+            "offset": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "target_size": {
+              "$ref": "common.schema.json#/$defs/size"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "anchors": {
+      "description": "人工定位点。已核验的视图至少 4 个，且不能只在一条水平或竖直线上",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "source",
+          "normalized"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source": {
+            "$ref": "common.schema.json#/$defs/point2"
+          },
+          "normalized": {
+            "$ref": "common.schema.json#/$defs/point2"
+          }
+        }
+      },
+      "maxItems": 32
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "registered_sha256",
+        "registration_ref",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "description": "只有 verified 可以进入生成与配对统计",
+          "enum": [
+            "verified",
+            "pending",
+            "rejected"
+          ]
+        },
+        "registered_sha256": {
+          "description": "导出时在独立台账登记的原件摘要，不得在导入后反填",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registration_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "host": {
+            "properties": {
+              "kind": {
+                "const": "rhino"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "variant_id": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "registered_sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              },
+              "registration_ref": {
+                "type": "string"
+              }
+            }
+          },
+          "normalization": {
+            "type": "object"
+          },
+          "anchors": {
+            "minItems": 4
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "projection": {
+            "const": "perspective"
+          },
+          "camera": {
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "vertical_fov_deg": {
+                "type": "number"
+              },
+              "parallel_height": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "projection": {
+            "const": "orthographic"
+          },
+          "camera": {
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "camera": {
+            "properties": {
+              "vertical_fov_deg": {
+                "type": "null"
+              },
+              "parallel_height": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/project.schema.json",
+  "title": "项目",
+  "description": "归属边界。名称可重复，不作主键",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "project_id",
+    "name",
+    "status",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "project"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "status": {
+      "enum": [
+        "active",
+        "archived"
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/control.schema.json",
+  "title": "条件图",
+  "description": "从某个源视图得到的边缘图或深度图。无控制组不建此记录",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "control_id",
+    "project_id",
+    "source_view_id",
+    "kind",
+    "asset_id",
+    "input_asset_id",
+    "processor",
+    "canny",
+    "depth",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "control"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "control_id": {
+      "$ref": "common.schema.json#/$defs/control_id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "source_view_id": {
+      "$ref": "common.schema.json#/$defs/source_view_id"
+    },
+    "kind": {
+      "enum": [
+        "canny",
+        "depth"
+      ]
+    },
+    "asset_id": {
+      "description": "条件图本身，尺寸须与归一图相同",
+      "$ref": "common.schema.json#/$defs/asset_id"
+    },
+    "input_asset_id": {
+      "description": "计算所用输入。边缘和估计深度用归一图，宿主深度用深度通道原件",
+      "$ref": "common.schema.json#/$defs/asset_id"
+    },
+    "processor": {
+      "$ref": "common.schema.json#/$defs/tool"
+    },
+    "canny": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "low_threshold",
+            "high_threshold",
+            "aperture",
+            "l2_gradient"
+          ],
+          "properties": {
+            "low_threshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "high_threshold": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "aperture": {
+              "enum": [
+                3,
+                5,
+                7
+              ]
+            },
+            "l2_gradient": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "depth": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "scale",
+            "unit",
+            "near_is",
+            "near",
+            "far",
+            "export_batch",
+            "estimator_weight"
+          ],
+          "properties": {
+            "origin": {
+              "enum": [
+                "host_channel",
+                "estimated"
+              ]
+            },
+            "scale": {
+              "enum": [
+                "relative",
+                "metric"
+              ]
+            },
+            "unit": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mm",
+                    "cm",
+                    "m",
+                    "in",
+                    "ft"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "near_is": {
+              "description": "近处的颜色",
+              "enum": [
+                "white",
+                "black"
+              ]
+            },
+            "near": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "far": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "export_batch": {
+              "description": "宿主深度须与源视图同批导出",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estimator_weight": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/weight"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "scale": {
+                    "const": "relative"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unit": {
+                    "type": "null"
+                  },
+                  "near": {
+                    "type": "null"
+                  },
+                  "far": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unit": {
+                    "type": "string"
+                  },
+                  "near": {
+                    "type": "number"
+                  },
+                  "far": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "origin": {
+                    "const": "estimated"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "scale": {
+                    "const": "relative"
+                  },
+                  "estimator_weight": {
+                    "type": "object"
+                  },
+                  "export_batch": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "estimator_weight": {
+                    "type": "null"
+                  },
+                  "export_batch": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "canny"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "canny": {
+            "type": "object"
+          },
+          "depth": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "canny": {
+            "type": "null"
+          },
+          "depth": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

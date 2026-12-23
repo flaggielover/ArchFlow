@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archflow.invalid/contracts/v1/plan.schema.json",
+  "title": "平面快照",
+  "description": "一个版本的墙、开口、房间和关系。修改须产生新版本",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "plan_id",
+    "version",
+    "parent_version",
+    "project_id",
+    "source_view_id",
+    "unit",
+    "calibration",
+    "metric_source",
+    "state",
+    "walls",
+    "openings",
+    "rooms",
+    "relations",
+    "created_at"
+  ],
+  "properties": {
+    "contract": {
+      "const": "plan"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "plan_id": {
+      "$ref": "common.schema.json#/$defs/plan_id"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parent_version": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/project_id"
+    },
+    "source_view_id": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/source_view_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "description": "没有可靠尺度时只能用 px",
+      "enum": [
+        "px",
+        "mm"
+      ]
+    },
+    "calibration": {
+      "description": "从图像标定时填写。矢量或手工实长输入可为 null",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start_px",
+            "end_px",
+            "length_mm",
+            "mm_per_px",
+            "origin_px",
+            "check"
+          ],
+          "properties": {
+            "start_px": {
+              "$ref": "common.schema.json#/$defs/point2"
+            },
+            "end_px": {
+              "$ref": "common.schema.json#/$defs/point2"
+            },
+            "length_mm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "mm_per_px": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "origin_px": {
+              "$ref": "common.schema.json#/$defs/point2"
+            },
+            "check": {
+              "description": "第二条独立尺寸",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "start_px",
+                    "end_px",
+                    "expected_mm",
+                    "measured_mm"
+                  ],
+                  "properties": {
+                    "start_px": {
+                      "$ref": "common.schema.json#/$defs/point2"
+                    },
+                    "end_px": {
+                      "$ref": "common.schema.json#/$defs/point2"
+                    },
+                    "expected_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "measured_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metric_source": {
+      "description": "unit 为 mm 时必填",
+      "anyOf": [
+        {
+          "enum": [
+            "calibration",
+            "vector_file",
+            "manual_dimension"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "draft",
+        "confirmed"
+      ]
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/wall"
+      }
+    },
+    "openings": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/opening"
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/room"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/relation"
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/utc_time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "unit": {
+            "const": "mm"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "metric_source": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "metric_source": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metric_source": {
+            "const": "calibration"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "calibration": {
+            "type": "object"
+          },
+          "source_view_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

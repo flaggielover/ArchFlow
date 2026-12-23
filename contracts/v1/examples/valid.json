@@ -1,0 +1,3258 @@
+{
+ "note": "全部为虚构示例。提示的 token 计数也是虚构的，没有运行分词器。没有运行模型，没有真实图纸。图片摘要由示例文字计算，不对应任何文件。权重修订号和摘要抄自 PR #5，未下载核对。",
+ "as_of": "2026-12-23T09:00:00Z",
+ "index": {
+  "pa": 0,
+  "pb": 1,
+  "rhinoone": 2,
+  "rhinotwo": 3,
+  "sketchup": 4,
+  "depthraw": 5,
+  "otherfile": 6,
+  "normrhinoone": 7,
+  "normrhinotwo": 8,
+  "normsketchup": 9,
+  "edgeone": 10,
+  "edgetwo": 11,
+  "depthone": 24,
+  "v1": 13,
+  "v2": 14,
+  "viewone": 15,
+  "viewtwo": 16,
+  "viewsku": 17,
+  "brief": 18,
+  "simsdxl": 19,
+  "livesdxl": 20,
+  "hosted": 36,
+  "cannyone": 22,
+  "cannytwo": 23,
+  "armnone": 25,
+  "outarmnone": 26,
+  "resarmnone": 27,
+  "armcanny": 28,
+  "outarmcanny": 29,
+  "resarmcanny": 30,
+  "armdepth": 31,
+  "outarmdepth": 32,
+  "resarmdepth": 33,
+  "iterate": 34,
+  "livequeue": 35,
+  "plan1": 37,
+  "plan2": 38,
+  "moved": 39,
+  "next": 40,
+  "scene": 41,
+  "self": 42,
+  "peer": 43,
+  "samp": 44,
+  "samptwo": 45,
+  "batch": 46,
+  "xnone": 47,
+  "xcannyfail": 48,
+  "xcanny": 49,
+  "xdepth": 50,
+  "briefsku": 51,
+  "simedit": 53,
+  "outsimedit": 54,
+  "ressimedit": 55,
+  "rebatch": 56
+ },
+ "records": [
+  {
+   "contract": "project",
+   "contract_version": "1.0",
+   "project_id": "prj_house0001",
+   "name": "庭院住宅",
+   "status": "active",
+   "created_at": "2026-12-23T08:00:00Z",
+   "updated_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "project",
+   "contract_version": "1.0",
+   "project_id": "prj_house0002",
+   "name": "庭院住宅",
+   "status": "active",
+   "created_at": "2026-12-23T08:00:00Z",
+   "updated_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_rhinoone0001",
+   "project_id": "prj_house0001",
+   "role": "original",
+   "filename": "view.png",
+   "media_type": "image/png",
+   "sha256": "df49454f331746e39b5be5287e8f4e492a06586b6f895872ea9f5604011271b0",
+   "byte_length": 1026,
+   "pixel_size": {
+    "width": 1600,
+    "height": 1200
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "upload",
+    "declared_source": "Rhino 视口"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_rhinotwo0001",
+   "project_id": "prj_house0001",
+   "role": "original",
+   "filename": "view.png",
+   "media_type": "image/png",
+   "sha256": "7663f8e252e098efa78b5ef98f954b3e1e9f528d26912f1c36d0adc6c2dd7481",
+   "byte_length": 1027,
+   "pixel_size": {
+    "width": 1600,
+    "height": 1200
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "upload",
+    "declared_source": "Rhino 视口"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_sketchup0001",
+   "project_id": "prj_house0001",
+   "role": "original",
+   "filename": "sketchup.png",
+   "media_type": "image/png",
+   "sha256": "4dff1c9c44dbd43042049178507407c4e6b61ea781bdc9f1a001398a034cf478",
+   "byte_length": 1028,
+   "pixel_size": {
+    "width": 1600,
+    "height": 1200
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "upload",
+    "declared_source": "SketchUp 场景"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "allowed",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_depthraw0001",
+   "project_id": "prj_house0001",
+   "role": "original",
+   "filename": "depthraw.png",
+   "media_type": "image/png",
+   "sha256": "1cbf74833286821b9712e3297b76ad3133fdee1ff7d2bc6975b4807766a56eb4",
+   "byte_length": 1029,
+   "pixel_size": {
+    "width": 1600,
+    "height": 1200
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "upload",
+    "declared_source": "Rhino 深度通道"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_otherfile0001",
+   "project_id": "prj_house0002",
+   "role": "original",
+   "filename": "view.png",
+   "media_type": "image/png",
+   "sha256": "dab7e61c47dfc891d88ad1aff99047550b0553ac279d5e707ac0d976d1963d1b",
+   "byte_length": 1030,
+   "pixel_size": {
+    "width": 800,
+    "height": 600
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "upload",
+    "declared_source": "手绘"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_normrhinoone0001",
+   "project_id": "prj_house0001",
+   "role": "normalized",
+   "filename": "normrhinoone.png",
+   "media_type": "image/png",
+   "sha256": "994f74fd74d2117ca0084f890ce4219f5f5f4b49125abd8c6b1be4fb68e5c32f",
+   "byte_length": 1031,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_rhinoone0001",
+    "tool": {
+     "name": "normalize",
+     "version": "0.1"
+    },
+    "params_sha256": "138a0cfe0266b30c250c47cb824fd81cc1d019d1f66b1e00c7b5155cad778733"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_normrhinotwo0001",
+   "project_id": "prj_house0001",
+   "role": "normalized",
+   "filename": "normrhinotwo.png",
+   "media_type": "image/png",
+   "sha256": "f69384c51a3889ba2bd2d571e453334662c9f7083329cae905e5fe32a54143fd",
+   "byte_length": 1032,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_rhinotwo0001",
+    "tool": {
+     "name": "normalize",
+     "version": "0.1"
+    },
+    "params_sha256": "138a0cfe0266b30c250c47cb824fd81cc1d019d1f66b1e00c7b5155cad778733"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_normsketchup0001",
+   "project_id": "prj_house0001",
+   "role": "normalized",
+   "filename": "normsketchup.png",
+   "media_type": "image/png",
+   "sha256": "873ee79033b2cc01c3de6558ede84451c76ba61ddb498e79eff41e7015a2a914",
+   "byte_length": 1033,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_sketchup0001",
+    "tool": {
+     "name": "normalize",
+     "version": "0.1"
+    },
+    "params_sha256": "138a0cfe0266b30c250c47cb824fd81cc1d019d1f66b1e00c7b5155cad778733"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "allowed",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_edgeone0001",
+   "project_id": "prj_house0001",
+   "role": "control",
+   "filename": "edgeone.png",
+   "media_type": "image/png",
+   "sha256": "e561ca13b83b031ee96e9f2523189827a16f0cc77e4445093b0410cf1ff0d884",
+   "byte_length": 1034,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_normrhinoone0001",
+    "tool": {
+     "name": "canny",
+     "version": "0.1"
+    },
+    "params_sha256": "74a6a32f20a0d553b92f15d2944fd501c7acb8c1f4ae5eb1c683682ddea2e18c"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_edgetwo0001",
+   "project_id": "prj_house0001",
+   "role": "control",
+   "filename": "edgetwo.png",
+   "media_type": "image/png",
+   "sha256": "27958fae2bcc8fd373ffdb8f9c59ee688b2f34743e250217480ea3b6ad862abd",
+   "byte_length": 1035,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_normrhinotwo0001",
+    "tool": {
+     "name": "canny",
+     "version": "0.1"
+    },
+    "params_sha256": "74a6a32f20a0d553b92f15d2944fd501c7acb8c1f4ae5eb1c683682ddea2e18c"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_depthone0001",
+   "project_id": "prj_house0001",
+   "role": "control",
+   "filename": "depthone.png",
+   "media_type": "image/png",
+   "sha256": "8b2687ebbf2c300e04c3e7dd50de4383c9c6ad7661c1cc52b672cb4b64647faa",
+   "byte_length": 1036,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "derived",
+    "parent_asset_id": "ast_depthraw0001",
+    "tool": {
+     "name": "depth",
+     "version": "0.1"
+    },
+    "params_sha256": "3cada764e7f3c25f01aa109cb67794baf5726073630be00f3b838a1f68d07a41"
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "variant",
+   "contract_version": "1.0",
+   "variant_id": "var_house0v1",
+   "project_id": "prj_house0001",
+   "definition": {
+    "name": "house.gh",
+    "sha256": "c8986d975cef195666f6716b4fe32f04befd5a97f7eb0bc2dcba34c4a5629eeb",
+    "rhino_version": "示例",
+    "grasshopper_version": "示例",
+    "components": []
+   },
+   "parameters": [
+    {
+     "name": "轴距",
+     "kind": "length_list",
+     "unit": "mm",
+     "value": [
+      3600,
+      3600,
+      4200
+     ],
+     "minimum": 2400,
+     "maximum": 6000
+    },
+    {
+     "name": "层高",
+     "kind": "length",
+     "unit": "mm",
+     "value": 3000,
+     "minimum": 2700,
+     "maximum": 4500
+    },
+    {
+     "name": "层数",
+     "kind": "count",
+     "unit": null,
+     "value": 2,
+     "minimum": 1,
+     "maximum": 4
+    }
+   ],
+   "parameters_sha256": "ec8012f1feae38cad5cd5a328e648f6356baad9e225229a3c109351f8f282b7d",
+   "base_variant_id": null,
+   "changed_parameters": [],
+   "solve": {
+    "status": "succeeded",
+    "error": null,
+    "solved_at": "2026-12-23T08:00:00Z"
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "variant",
+   "contract_version": "1.0",
+   "variant_id": "var_house0v2",
+   "project_id": "prj_house0001",
+   "definition": {
+    "name": "house.gh",
+    "sha256": "c8986d975cef195666f6716b4fe32f04befd5a97f7eb0bc2dcba34c4a5629eeb",
+    "rhino_version": "示例",
+    "grasshopper_version": "示例",
+    "components": []
+   },
+   "parameters": [
+    {
+     "name": "轴距",
+     "kind": "length_list",
+     "unit": "mm",
+     "value": [
+      3600,
+      3600,
+      4200
+     ],
+     "minimum": 2400,
+     "maximum": 6000
+    },
+    {
+     "name": "层高",
+     "kind": "length",
+     "unit": "mm",
+     "value": 3300,
+     "minimum": 2700,
+     "maximum": 4500
+    },
+    {
+     "name": "层数",
+     "kind": "count",
+     "unit": null,
+     "value": 2,
+     "minimum": 1,
+     "maximum": 4
+    }
+   ],
+   "parameters_sha256": "1c45e4f3815ab6368c371d4110a1f0294490074ebf0edb47ace855c0a7840681",
+   "base_variant_id": "var_house0v1",
+   "changed_parameters": [
+    "层高"
+   ],
+   "solve": {
+    "status": "succeeded",
+    "error": null,
+    "solved_at": "2026-12-23T08:00:00Z"
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "source_view",
+   "contract_version": "1.0",
+   "source_view_id": "viw_viewone0001",
+   "project_id": "prj_house0001",
+   "asset_id": "ast_rhinoone0001",
+   "view_type": "perspective",
+   "projection": "perspective",
+   "host": {
+    "kind": "rhino",
+    "version": null,
+    "exporter": null,
+    "view_name": "南侧人视",
+    "source_model_sha256": null,
+    "export_batch": "EXP-1"
+   },
+   "variant_id": "var_house0v1",
+   "camera": {
+    "unit": "mm",
+    "position": [
+     9000,
+     -12000,
+     1600
+    ],
+    "target": [
+     5700,
+     0,
+     3000
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "vertical_fov_deg": 45,
+    "parallel_height": null
+   },
+   "normalization": {
+    "asset_id": "ast_normrhinoone0001",
+    "crop": {
+     "x": 0,
+     "y": 0,
+     "width": 1600,
+     "height": 1200
+    },
+    "scaled_size": {
+     "width": 512,
+     "height": 384
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "target_size": {
+     "width": 512,
+     "height": 512
+    }
+   },
+   "anchors": [
+    {
+     "label": "左窗角",
+     "source": [
+      400,
+      500
+     ],
+     "normalized": [
+      128.0,
+      224.0
+     ]
+    },
+    {
+     "label": "右窗角",
+     "source": [
+      1200,
+      500
+     ],
+     "normalized": [
+      384.0,
+      224.0
+     ]
+    },
+    {
+     "label": "门洞下角",
+     "source": [
+      800,
+      1100
+     ],
+     "normalized": [
+      256.0,
+      416.0
+     ]
+    },
+    {
+     "label": "屋檐角",
+     "source": [
+      200,
+      200
+     ],
+     "normalized": [
+      64.0,
+      128.0
+     ]
+    }
+   ],
+   "verification": {
+    "status": "verified",
+    "registered_sha256": "df49454f331746e39b5be5287e8f4e492a06586b6f895872ea9f5604011271b0",
+    "registration_ref": "REG-DEMO-viewone",
+    "reason": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "source_view",
+   "contract_version": "1.0",
+   "source_view_id": "viw_viewtwo0001",
+   "project_id": "prj_house0001",
+   "asset_id": "ast_rhinotwo0001",
+   "view_type": "perspective",
+   "projection": "perspective",
+   "host": {
+    "kind": "rhino",
+    "version": null,
+    "exporter": null,
+    "view_name": "南侧人视",
+    "source_model_sha256": null,
+    "export_batch": "EXP-2"
+   },
+   "variant_id": "var_house0v2",
+   "camera": {
+    "unit": "mm",
+    "position": [
+     9000,
+     -12000,
+     1600
+    ],
+    "target": [
+     5700,
+     0,
+     3000
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "vertical_fov_deg": 45,
+    "parallel_height": null
+   },
+   "normalization": {
+    "asset_id": "ast_normrhinotwo0001",
+    "crop": {
+     "x": 0,
+     "y": 0,
+     "width": 1600,
+     "height": 1200
+    },
+    "scaled_size": {
+     "width": 512,
+     "height": 384
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "target_size": {
+     "width": 512,
+     "height": 512
+    }
+   },
+   "anchors": [
+    {
+     "label": "左窗角",
+     "source": [
+      400,
+      500
+     ],
+     "normalized": [
+      128.0,
+      224.0
+     ]
+    },
+    {
+     "label": "右窗角",
+     "source": [
+      1200,
+      500
+     ],
+     "normalized": [
+      384.0,
+      224.0
+     ]
+    },
+    {
+     "label": "门洞下角",
+     "source": [
+      800,
+      1100
+     ],
+     "normalized": [
+      256.0,
+      416.0
+     ]
+    },
+    {
+     "label": "屋檐角",
+     "source": [
+      200,
+      200
+     ],
+     "normalized": [
+      64.0,
+      128.0
+     ]
+    }
+   ],
+   "verification": {
+    "status": "verified",
+    "registered_sha256": "7663f8e252e098efa78b5ef98f954b3e1e9f528d26912f1c36d0adc6c2dd7481",
+    "registration_ref": "REG-DEMO-viewtwo",
+    "reason": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "source_view",
+   "contract_version": "1.0",
+   "source_view_id": "viw_viewsku0001",
+   "project_id": "prj_house0001",
+   "asset_id": "ast_sketchup0001",
+   "view_type": "perspective",
+   "projection": "perspective",
+   "host": {
+    "kind": "sketchup",
+    "version": null,
+    "exporter": null,
+    "view_name": "南侧人视",
+    "source_model_sha256": null,
+    "export_batch": "EXP-3"
+   },
+   "variant_id": null,
+   "camera": null,
+   "normalization": {
+    "asset_id": "ast_normsketchup0001",
+    "crop": {
+     "x": 0,
+     "y": 0,
+     "width": 1600,
+     "height": 1200
+    },
+    "scaled_size": {
+     "width": 512,
+     "height": 384
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "target_size": {
+     "width": 512,
+     "height": 512
+    }
+   },
+   "anchors": [
+    {
+     "label": "左窗角",
+     "source": [
+      400,
+      500
+     ],
+     "normalized": [
+      128.0,
+      224.0
+     ]
+    },
+    {
+     "label": "右窗角",
+     "source": [
+      1200,
+      500
+     ],
+     "normalized": [
+      384.0,
+      224.0
+     ]
+    },
+    {
+     "label": "门洞下角",
+     "source": [
+      800,
+      1100
+     ],
+     "normalized": [
+      256.0,
+      416.0
+     ]
+    },
+    {
+     "label": "屋檐角",
+     "source": [
+      200,
+      200
+     ],
+     "normalized": [
+      64.0,
+      128.0
+     ]
+    }
+   ],
+   "verification": {
+    "status": "verified",
+    "registered_sha256": "4dff1c9c44dbd43042049178507407c4e6b61ea781bdc9f1a001398a034cf478",
+    "registration_ref": "REG-DEMO-viewsku",
+    "reason": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "design_brief",
+   "contract_version": "1.0",
+   "design_brief_id": "brf_house0001",
+   "version": 1,
+   "project_id": "prj_house0001",
+   "template": {
+    "template_id": "residential",
+    "version": 1
+   },
+   "subject": "两层庭院住宅",
+   "site": "南侧临街",
+   "view": "perspective",
+   "projection": "perspective",
+   "camera": {
+    "mode": "source",
+    "azimuth": null,
+    "elevation": null,
+    "focal35": null
+   },
+   "source_view_id": "viw_viewone0001",
+   "materials": [
+    {
+     "part": "外墙",
+     "finish": "浅灰砖"
+    }
+   ],
+   "light": "diffuse",
+   "weather": "overcast",
+   "style": "建筑写实",
+   "preserve": [
+    "门窗位置",
+    "屋顶轮廓"
+   ],
+   "height": {
+    "value": 6,
+    "unit": "m"
+   },
+   "avoid": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "capability",
+   "contract_version": "1.0",
+   "capability_id": "cap_simsdxl0001",
+   "adapter": {
+    "name": "simsdxl",
+    "version": "0.1"
+   },
+   "provider": "local",
+   "mode": "simulated",
+   "model": {
+    "model_id": "simulated-sdxl",
+    "revision": null
+   },
+   "base_weights": [],
+   "tasks": [
+    "image_to_image",
+    "controlled_image_to_image"
+   ],
+   "prompt_style": "description",
+   "tokenizers": [],
+   "control_kinds": [
+    "canny",
+    "depth"
+   ],
+   "fields": [
+    {
+     "name": "seed",
+     "support": "supported",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "steps",
+     "support": "supported",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "allowed": null,
+     "default": 20
+    },
+    {
+     "name": "strength",
+     "support": "supported",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "guidance_scale",
+     "support": "supported",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 20,
+     "allowed": null,
+     "default": 5.0
+    },
+    {
+     "name": "negative_prompt",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "x_offload",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": [
+      "model",
+      "layer"
+     ],
+     "default": "model"
+    }
+   ],
+   "data_egress": "none",
+   "billing": "free",
+   "evidence": {
+    "level": "documented",
+    "ref": "示例，未实测",
+    "checked_at": "2026-12-23T08:00:00Z"
+   }
+  },
+  {
+   "contract": "capability",
+   "contract_version": "1.0",
+   "capability_id": "cap_livesdxl0001",
+   "adapter": {
+    "name": "livesdxl",
+    "version": "0.1"
+   },
+   "provider": "local",
+   "mode": "live",
+   "model": {
+    "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+    "revision": "462165984030d82259a11f4367a4eed129e94a7b"
+   },
+   "base_weights": [
+    {
+     "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+     "sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"
+    },
+    {
+     "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "file": "text_encoder_2/model.fp16.safetensors",
+     "sha256": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4"
+    },
+    {
+     "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "file": "text_encoder/model.fp16.safetensors",
+     "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
+    },
+    {
+     "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "file": "vae/diffusion_pytorch_model.fp16.safetensors",
+     "sha256": "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68"
+    }
+   ],
+   "tasks": [
+    "image_to_image",
+    "controlled_image_to_image"
+   ],
+   "prompt_style": "description",
+   "tokenizers": [
+    {
+     "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "limit": 77
+    },
+    {
+     "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer_2",
+     "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+     "limit": 77
+    }
+   ],
+   "control_kinds": [
+    "canny",
+    "depth"
+   ],
+   "fields": [
+    {
+     "name": "seed",
+     "support": "supported",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "steps",
+     "support": "supported",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "allowed": null,
+     "default": 20
+    },
+    {
+     "name": "strength",
+     "support": "supported",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "guidance_scale",
+     "support": "supported",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 20,
+     "allowed": null,
+     "default": 5.0
+    },
+    {
+     "name": "negative_prompt",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "x_offload",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": [
+      "model",
+      "layer"
+     ],
+     "default": "model"
+    }
+   ],
+   "data_egress": "none",
+   "billing": "free",
+   "evidence": {
+    "level": "documented",
+    "ref": "示例，未实测",
+    "checked_at": "2026-12-23T08:00:00Z"
+   }
+  },
+  {
+   "contract": "capability",
+   "contract_version": "1.0",
+   "capability_id": "cap_hosted0001",
+   "adapter": {
+    "name": "hosted",
+    "version": "0.1"
+   },
+   "provider": "示例外部服务",
+   "mode": "live",
+   "model": {
+    "model_id": "example-hosted-model",
+    "revision": null
+   },
+   "base_weights": [],
+   "tasks": [
+    "image_to_image"
+   ],
+   "prompt_style": "instruction",
+   "tokenizers": [],
+   "control_kinds": [],
+   "fields": [
+    {
+     "name": "quality",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": [
+      "low",
+      "high"
+     ],
+     "default": "low"
+    },
+    {
+     "name": "seed",
+     "support": "undisclosed",
+     "type": "integer",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "strength",
+     "support": "unsupported",
+     "type": "number",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    }
+   ],
+   "data_egress": "external",
+   "billing": "metered",
+   "evidence": {
+    "level": "documented",
+    "ref": "示例，未实测",
+    "checked_at": "2026-12-23T08:00:00Z"
+   }
+  },
+  {
+   "contract": "control",
+   "contract_version": "1.0",
+   "control_id": "ctl_cannyone0001",
+   "project_id": "prj_house0001",
+   "source_view_id": "viw_viewone0001",
+   "kind": "canny",
+   "asset_id": "ast_edgeone0001",
+   "input_asset_id": "ast_normrhinoone0001",
+   "processor": {
+    "name": "canny",
+    "version": "0.1"
+   },
+   "canny": {
+    "low_threshold": 100,
+    "high_threshold": 200,
+    "aperture": 3,
+    "l2_gradient": false
+   },
+   "depth": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "control",
+   "contract_version": "1.0",
+   "control_id": "ctl_cannytwo0001",
+   "project_id": "prj_house0001",
+   "source_view_id": "viw_viewtwo0001",
+   "kind": "canny",
+   "asset_id": "ast_edgetwo0001",
+   "input_asset_id": "ast_normrhinotwo0001",
+   "processor": {
+    "name": "canny",
+    "version": "0.1"
+   },
+   "canny": {
+    "low_threshold": 100,
+    "high_threshold": 200,
+    "aperture": 3,
+    "l2_gradient": false
+   },
+   "depth": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "control",
+   "contract_version": "1.0",
+   "control_id": "ctl_depthone0001",
+   "project_id": "prj_house0001",
+   "source_view_id": "viw_viewone0001",
+   "kind": "depth",
+   "asset_id": "ast_depthone0001",
+   "input_asset_id": "ast_depthraw0001",
+   "processor": {
+    "name": "depth",
+    "version": "0.1"
+   },
+   "canny": null,
+   "depth": {
+    "origin": "host_channel",
+    "scale": "relative",
+    "unit": null,
+    "near_is": "white",
+    "near": null,
+    "far": null,
+    "export_batch": "EXP-1",
+    "estimator_weight": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_armnone0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-armnone",
+   "request": {
+    "task": "image_to_image",
+    "capability_id": "cap_simsdxl0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "seed",
+      "value": 42,
+      "source": "explicit"
+     },
+     {
+      "name": "steps",
+      "value": 20,
+      "source": "default"
+     },
+     {
+      "name": "strength",
+      "value": 0.6,
+      "source": "explicit"
+     },
+     {
+      "name": "guidance_scale",
+      "value": 5.0,
+      "source": "default"
+     },
+     {
+      "name": "x_offload",
+      "value": "model",
+      "source": "default"
+     }
+    ],
+    "controls": []
+   },
+   "request_sha256": "23026968595c56ec772eba8d61baae13356fcb4552d800da62455ea177be25f2",
+   "budget": null,
+   "status": "succeeded",
+   "attempts": [
+    {
+     "attempt_id": "att_armnone0001",
+     "attempt_no": 1,
+     "status": "succeeded",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": "sim-1",
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": null
+    }
+   ],
+   "effective_attempt_no": 1,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_outarmnone0001",
+   "project_id": "prj_house0001",
+   "role": "output",
+   "filename": "outarmnone.png",
+   "media_type": "image/png",
+   "sha256": "86201a2011987baa2b62e9962c8204776a66feb558a3bf1e9be7c976fc69a4af",
+   "byte_length": 1050,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "run_output",
+    "run_id": "run_armnone0001",
+    "attempt_no": 1
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "result",
+   "contract_version": "1.0",
+   "result_id": "res_armnone0001",
+   "project_id": "prj_house0001",
+   "run_id": "run_armnone0001",
+   "attempt_no": 1,
+   "asset_id": "ast_outarmnone0001",
+   "simulated": true,
+   "status": "valid",
+   "quarantine_reason": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_armcanny0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-armcanny",
+   "request": {
+    "task": "controlled_image_to_image",
+    "capability_id": "cap_simsdxl0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "seed",
+      "value": 42,
+      "source": "explicit"
+     },
+     {
+      "name": "steps",
+      "value": 20,
+      "source": "default"
+     },
+     {
+      "name": "strength",
+      "value": 0.6,
+      "source": "explicit"
+     },
+     {
+      "name": "guidance_scale",
+      "value": 5.0,
+      "source": "default"
+     },
+     {
+      "name": "x_offload",
+      "value": "model",
+      "source": "default"
+     }
+    ],
+    "controls": [
+     {
+      "control_id": "ctl_cannyone0001",
+      "weight": null,
+      "scale": 0.8,
+      "start": 0,
+      "end": 1
+     }
+    ]
+   },
+   "request_sha256": "fc0f038b29ee0a6c24d461b53bb077f8ef4e723c8d97fe879d345e7f88dbe24c",
+   "budget": null,
+   "status": "succeeded",
+   "attempts": [
+    {
+     "attempt_id": "att_armcanny0001",
+     "attempt_no": 1,
+     "status": "failed",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": null,
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": {
+      "code": "OUT_OF_MEMORY",
+      "field": null,
+      "message": "模拟的显存不足",
+      "stage": "inference",
+      "retryable": true
+     }
+    },
+    {
+     "attempt_id": "att_armcanny0002",
+     "attempt_no": 2,
+     "status": "succeeded",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": "sim-2",
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": null
+    }
+   ],
+   "effective_attempt_no": 2,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_outarmcanny0001",
+   "project_id": "prj_house0001",
+   "role": "output",
+   "filename": "outarmcanny.png",
+   "media_type": "image/png",
+   "sha256": "ab87dd4586ba78259e0088484ee4b1fd8f09b8c7cf8afa3b617b408c24d05b63",
+   "byte_length": 1053,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "run_output",
+    "run_id": "run_armcanny0001",
+    "attempt_no": 2
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "result",
+   "contract_version": "1.0",
+   "result_id": "res_armcanny0001",
+   "project_id": "prj_house0001",
+   "run_id": "run_armcanny0001",
+   "attempt_no": 2,
+   "asset_id": "ast_outarmcanny0001",
+   "simulated": true,
+   "status": "valid",
+   "quarantine_reason": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_armdepth0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-armdepth",
+   "request": {
+    "task": "controlled_image_to_image",
+    "capability_id": "cap_simsdxl0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "seed",
+      "value": 42,
+      "source": "explicit"
+     },
+     {
+      "name": "steps",
+      "value": 20,
+      "source": "default"
+     },
+     {
+      "name": "strength",
+      "value": 0.6,
+      "source": "explicit"
+     },
+     {
+      "name": "guidance_scale",
+      "value": 5.0,
+      "source": "default"
+     },
+     {
+      "name": "x_offload",
+      "value": "model",
+      "source": "default"
+     }
+    ],
+    "controls": [
+     {
+      "control_id": "ctl_depthone0001",
+      "weight": null,
+      "scale": 0.8,
+      "start": 0,
+      "end": 1
+     }
+    ]
+   },
+   "request_sha256": "2fff567e638605fc588f7694e8e1a08379f7d5ad591f785247f7711f4167cd98",
+   "budget": null,
+   "status": "succeeded",
+   "attempts": [
+    {
+     "attempt_id": "att_armdepth0001",
+     "attempt_no": 1,
+     "status": "succeeded",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": "sim-3",
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": null
+    }
+   ],
+   "effective_attempt_no": 1,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_outarmdepth0001",
+   "project_id": "prj_house0001",
+   "role": "output",
+   "filename": "outarmdepth.png",
+   "media_type": "image/png",
+   "sha256": "c470d10662780f1f590d216e21ef0d8150c0926292c456cce87c7ea46faa6dd9",
+   "byte_length": 1056,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "run_output",
+    "run_id": "run_armdepth0001",
+    "attempt_no": 1
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "result",
+   "contract_version": "1.0",
+   "result_id": "res_armdepth0001",
+   "project_id": "prj_house0001",
+   "run_id": "run_armdepth0001",
+   "attempt_no": 1,
+   "asset_id": "ast_outarmdepth0001",
+   "simulated": true,
+   "status": "valid",
+   "quarantine_reason": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_iterate0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-iterate",
+   "request": {
+    "task": "image_to_image",
+    "capability_id": "cap_simsdxl0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_outarmcanny0001",
+    "parent_result_id": "res_armcanny0001",
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "seed",
+      "value": 42,
+      "source": "explicit"
+     },
+     {
+      "name": "steps",
+      "value": 20,
+      "source": "default"
+     },
+     {
+      "name": "strength",
+      "value": 0.6,
+      "source": "explicit"
+     },
+     {
+      "name": "guidance_scale",
+      "value": 5.0,
+      "source": "default"
+     },
+     {
+      "name": "x_offload",
+      "value": "model",
+      "source": "default"
+     }
+    ],
+    "controls": []
+   },
+   "request_sha256": "5010f970219bb105c50dff6f53f3bf3cd55141e30e9eb9c3b7d0db81062dd2fa",
+   "budget": null,
+   "status": "queued",
+   "attempts": [],
+   "effective_attempt_no": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_livequeue0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-livequeue",
+   "request": {
+    "task": "controlled_image_to_image",
+    "capability_id": "cap_livesdxl0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "Two-storey courtyard house. Street to the south. Light grey brick exterior walls. Diffuse light. Overcast. Architectural realism. Keep openings and roof outline.",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "en",
+     "review_text": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "vocabulary_version": "en-1",
+     "token_checks": [
+      {
+       "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer",
+       "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+       "limit": 77,
+       "positive": 40,
+       "negative": null
+      },
+      {
+       "tokenizer": "stabilityai/stable-diffusion-xl-base-1.0/tokenizer_2",
+       "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+       "limit": 77,
+       "positive": 40,
+       "negative": null
+      }
+     ]
+    },
+    "settings": [
+     {
+      "name": "seed",
+      "value": 42,
+      "source": "explicit"
+     },
+     {
+      "name": "steps",
+      "value": 20,
+      "source": "default"
+     },
+     {
+      "name": "strength",
+      "value": 0.6,
+      "source": "explicit"
+     },
+     {
+      "name": "guidance_scale",
+      "value": 5.0,
+      "source": "default"
+     },
+     {
+      "name": "x_offload",
+      "value": "model",
+      "source": "default"
+     }
+    ],
+    "controls": [
+     {
+      "control_id": "ctl_cannyone0001",
+      "weight": {
+       "model_id": "diffusers/controlnet-canny-sdxl-1.0",
+       "revision": "eb115a19a10d14909256db740ed109532ab1483c",
+       "file": "diffusion_pytorch_model.fp16.safetensors",
+       "sha256": "b2e7d3921058a442cc80430d1ec8847f42599c705e2451c95e77cf4dcf8d6c25"
+      },
+      "scale": 0.8,
+      "start": 0,
+      "end": 1
+     }
+    ]
+   },
+   "request_sha256": "373c7619afee37f83f6c0803ef9eb48a802e34b3466684740bef10025c01e8b0",
+   "budget": null,
+   "status": "queued",
+   "attempts": [],
+   "effective_attempt_no": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_hosted0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-hosted",
+   "request": {
+    "task": "image_to_image",
+    "capability_id": "cap_hosted0001",
+    "source_view_id": "viw_viewsku0001",
+    "input_asset_id": "ast_normsketchup0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0002",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "quality",
+      "value": "low",
+      "source": "default"
+     }
+    ],
+    "controls": []
+   },
+   "request_sha256": "f1b39899d946997e0b50bf468efd83e140dc70e9dc9e94470c9fe7a7cfaca0cc",
+   "budget": {
+    "per_attempt": {
+     "currency": "USD",
+     "amount": "0.10"
+    },
+    "total": {
+     "currency": "USD",
+     "amount": "0.20"
+    },
+    "approval_ref": "示例，未获批"
+   },
+   "status": "pending_review",
+   "attempts": [
+    {
+     "attempt_id": "att_hosted0001",
+     "attempt_no": 1,
+     "status": "pending_review",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": null,
+     "receipt_id": null,
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": null,
+     "error": {
+      "code": "OUTCOME_UNKNOWN",
+      "field": null,
+      "message": "请求超时，尚未确认对方是否受理",
+      "stage": "provider",
+      "retryable": false
+     }
+    }
+   ],
+   "effective_attempt_no": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "plan",
+   "contract_version": "1.0",
+   "plan_id": "pln_house0001",
+   "version": 1,
+   "parent_version": null,
+   "project_id": "prj_house0001",
+   "source_view_id": null,
+   "unit": "mm",
+   "calibration": null,
+   "metric_source": "manual_dimension",
+   "state": "confirmed",
+   "walls": [
+    {
+     "wall_id": "wal_south0001",
+     "start": [
+      0,
+      0
+     ],
+     "end": [
+      9000,
+      0
+     ],
+     "thickness": 240,
+     "locked": true,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_east00001",
+     "start": [
+      9000,
+      0
+     ],
+     "end": [
+      9000,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_north0001",
+     "start": [
+      9000,
+      6000
+     ],
+     "end": [
+      0,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_west00001",
+     "start": [
+      0,
+      6000
+     ],
+     "end": [
+      0,
+      0
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_inner0001",
+     "start": [
+      4000,
+      0
+     ],
+     "end": [
+      4000,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "openings": [
+    {
+     "opening_id": "opn_window001",
+     "kind": "window",
+     "host_wall_id": "wal_south0001",
+     "interval": {
+      "from": 1000,
+      "to": 2800
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "opening_id": "opn_entry0001",
+     "kind": "door",
+     "host_wall_id": "wal_south0001",
+     "interval": {
+      "from": 6000,
+      "to": 7000
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "opening_id": "opn_kitchen01",
+     "kind": "door",
+     "host_wall_id": "wal_inner0001",
+     "interval": {
+      "from": 2000,
+      "to": 2900
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "rooms": [
+    {
+     "room_id": "rom_kitchen01",
+     "name": "厨房",
+     "outer": [
+      {
+       "start": [
+        0,
+        0
+       ],
+       "end": [
+        4000,
+        0
+       ],
+       "wall_id": "wal_south0001"
+      },
+      {
+       "start": [
+        4000,
+        0
+       ],
+       "end": [
+        4000,
+        6000
+       ],
+       "wall_id": "wal_inner0001"
+      },
+      {
+       "start": [
+        4000,
+        6000
+       ],
+       "end": [
+        0,
+        6000
+       ],
+       "wall_id": "wal_north0001"
+      },
+      {
+       "start": [
+        0,
+        6000
+       ],
+       "end": [
+        0,
+        0
+       ],
+       "wall_id": "wal_west00001"
+      }
+     ],
+     "holes": [],
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "room_id": "rom_dining001",
+     "name": "餐厅",
+     "outer": [
+      {
+       "start": [
+        4000,
+        0
+       ],
+       "end": [
+        9000,
+        0
+       ],
+       "wall_id": "wal_south0001"
+      },
+      {
+       "start": [
+        9000,
+        0
+       ],
+       "end": [
+        9000,
+        6000
+       ],
+       "wall_id": "wal_east00001"
+      },
+      {
+       "start": [
+        9000,
+        6000
+       ],
+       "end": [
+        4000,
+        6000
+       ],
+       "wall_id": "wal_north0001"
+      },
+      {
+       "start": [
+        4000,
+        6000
+       ],
+       "end": [
+        4000,
+        0
+       ],
+       "wall_id": "wal_inner0001"
+      }
+     ],
+     "holes": [],
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "relations": [
+    {
+     "relation_id": "rel_wallshare1",
+     "a": "rom_kitchen01",
+     "b": "rom_dining001",
+     "kind": "adjacent",
+     "via": "wal_inner0001",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "relation_id": "rel_passage01",
+     "a": "rom_kitchen01",
+     "b": "rom_dining001",
+     "kind": "passage",
+     "via": "opn_kitchen01",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "relation_id": "rel_entrance1",
+     "a": "rom_dining001",
+     "b": "exterior",
+     "kind": "passage",
+     "via": "opn_entry0001",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "plan",
+   "contract_version": "1.0",
+   "plan_id": "pln_house0001",
+   "version": 2,
+   "parent_version": 1,
+   "project_id": "prj_house0001",
+   "source_view_id": null,
+   "unit": "mm",
+   "calibration": null,
+   "metric_source": "manual_dimension",
+   "state": "confirmed",
+   "walls": [
+    {
+     "wall_id": "wal_south0001",
+     "start": [
+      0,
+      0
+     ],
+     "end": [
+      9000,
+      0
+     ],
+     "thickness": 240,
+     "locked": true,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_east00001",
+     "start": [
+      9000,
+      0
+     ],
+     "end": [
+      9000,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_north0001",
+     "start": [
+      9000,
+      6000
+     ],
+     "end": [
+      0,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_west00001",
+     "start": [
+      0,
+      6000
+     ],
+     "end": [
+      0,
+      0
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "wall_id": "wal_inner0001",
+     "start": [
+      4000,
+      0
+     ],
+     "end": [
+      4000,
+      6000
+     ],
+     "thickness": 240,
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "openings": [
+    {
+     "opening_id": "opn_window001",
+     "kind": "window",
+     "host_wall_id": "wal_south0001",
+     "interval": {
+      "from": 1000,
+      "to": 2800
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "opening_id": "opn_entry0001",
+     "kind": "door",
+     "host_wall_id": "wal_south0001",
+     "interval": {
+      "from": 6000,
+      "to": 7000
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "opening_id": "opn_kitchen01",
+     "kind": "door",
+     "host_wall_id": "wal_inner0001",
+     "interval": {
+      "from": 2400,
+      "to": 3300
+     },
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "rooms": [
+    {
+     "room_id": "rom_kitchen01",
+     "name": "厨房",
+     "outer": [
+      {
+       "start": [
+        0,
+        0
+       ],
+       "end": [
+        4000,
+        0
+       ],
+       "wall_id": "wal_south0001"
+      },
+      {
+       "start": [
+        4000,
+        0
+       ],
+       "end": [
+        4000,
+        6000
+       ],
+       "wall_id": "wal_inner0001"
+      },
+      {
+       "start": [
+        4000,
+        6000
+       ],
+       "end": [
+        0,
+        6000
+       ],
+       "wall_id": "wal_north0001"
+      },
+      {
+       "start": [
+        0,
+        6000
+       ],
+       "end": [
+        0,
+        0
+       ],
+       "wall_id": "wal_west00001"
+      }
+     ],
+     "holes": [],
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "room_id": "rom_dining001",
+     "name": "餐厅",
+     "outer": [
+      {
+       "start": [
+        4000,
+        0
+       ],
+       "end": [
+        9000,
+        0
+       ],
+       "wall_id": "wal_south0001"
+      },
+      {
+       "start": [
+        9000,
+        0
+       ],
+       "end": [
+        9000,
+        6000
+       ],
+       "wall_id": "wal_east00001"
+      },
+      {
+       "start": [
+        9000,
+        6000
+       ],
+       "end": [
+        4000,
+        6000
+       ],
+       "wall_id": "wal_north0001"
+      },
+      {
+       "start": [
+        4000,
+        6000
+       ],
+       "end": [
+        4000,
+        0
+       ],
+       "wall_id": "wal_inner0001"
+      }
+     ],
+     "holes": [],
+     "locked": false,
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "relations": [
+    {
+     "relation_id": "rel_wallshare1",
+     "a": "rom_kitchen01",
+     "b": "rom_dining001",
+     "kind": "adjacent",
+     "via": "wal_inner0001",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "relation_id": "rel_passage01",
+     "a": "rom_kitchen01",
+     "b": "rom_dining001",
+     "kind": "passage",
+     "via": "opn_kitchen01",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    },
+    {
+     "relation_id": "rel_entrance1",
+     "a": "rom_dining001",
+     "b": "exterior",
+     "kind": "passage",
+     "via": "opn_entry0001",
+     "provenance": {
+      "method": "manual",
+      "ref": null,
+      "confidence": null
+     },
+     "review": "confirmed"
+    }
+   ],
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "change_set",
+   "contract_version": "1.0",
+   "change_set_id": "chg_moved0001",
+   "project_id": "prj_house0001",
+   "plan_id": "pln_house0001",
+   "base_version": 1,
+   "base_sha256": "79ad7f81c47df43062f3b433f18e80da0d359ce68f36a6c1392dfb325cabd260",
+   "changes": [
+    {
+     "kind": "opening",
+     "target_id": "opn_kitchen01",
+     "before": {
+      "opening_id": "opn_kitchen01",
+      "kind": "door",
+      "host_wall_id": "wal_inner0001",
+      "interval": {
+       "from": 2000,
+       "to": 2900
+      },
+      "locked": false,
+      "provenance": {
+       "method": "manual",
+       "ref": null,
+       "confidence": null
+      },
+      "review": "confirmed"
+     },
+     "after": {
+      "opening_id": "opn_kitchen01",
+      "kind": "door",
+      "host_wall_id": "wal_inner0001",
+      "interval": {
+       "from": 2400,
+       "to": 3300
+      },
+      "locked": false,
+      "provenance": {
+       "method": "manual",
+       "ref": null,
+       "confidence": null
+      },
+      "review": "confirmed"
+     },
+     "reason": "示例：门洞北移"
+    }
+   ],
+   "protected_ids": [
+    "wal_south0001"
+   ],
+   "checks": [
+    {
+     "rule": "宿主与区间",
+     "rule_version": "0.1",
+     "outcome": "pass",
+     "detail": null
+    }
+   ],
+   "status": "applied",
+   "approval": {
+    "changes_sha256": "fe7950ed4106437bf4b40b4ad6507665183aefe75272a176675265c97ab2b9b8",
+    "role": "designer",
+    "at": "2026-12-23T08:00:00Z"
+   },
+   "result_version": 2,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "change_set",
+   "contract_version": "1.0",
+   "change_set_id": "chg_next0001",
+   "project_id": "prj_house0001",
+   "plan_id": "pln_house0001",
+   "base_version": 2,
+   "base_sha256": "c3e5d6f4044d4c9757b59dba369f879e32fd1ecd7438eb32db16a3bd15cf3567",
+   "changes": [
+    {
+     "kind": "opening",
+     "target_id": "opn_kitchen01",
+     "before": {
+      "opening_id": "opn_kitchen01",
+      "kind": "door",
+      "host_wall_id": "wal_inner0001",
+      "interval": {
+       "from": 2400,
+       "to": 3300
+      },
+      "locked": false,
+      "provenance": {
+       "method": "manual",
+       "ref": null,
+       "confidence": null
+      },
+      "review": "confirmed"
+     },
+     "after": {
+      "opening_id": "opn_kitchen01",
+      "kind": "door",
+      "host_wall_id": "wal_inner0001",
+      "interval": {
+       "from": 2700,
+       "to": 3600
+      },
+      "locked": false,
+      "provenance": {
+       "method": "manual",
+       "ref": null,
+       "confidence": null
+      },
+      "review": "confirmed"
+     },
+     "reason": "示例：门洞北移"
+    }
+   ],
+   "protected_ids": [
+    "wal_south0001"
+   ],
+   "checks": [
+    {
+     "rule": "宿主与区间",
+     "rule_version": "0.1",
+     "outcome": "pass",
+     "detail": null
+    }
+   ],
+   "status": "proposed",
+   "approval": null,
+   "result_version": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "scene",
+   "contract_version": "1.0",
+   "scene_id": "scn_house0001",
+   "version": 1,
+   "project_id": "prj_house0001",
+   "plan": {
+    "plan_id": "pln_house0001",
+    "version": 2
+   },
+   "unit": "m",
+   "axes": "right_handed_z_up",
+   "status": "ready",
+   "objects": [
+    {
+     "object_id": "obj_innerwall1",
+     "name": "内墙",
+     "source": {
+      "type": "plan",
+      "id": "wal_inner0001"
+     },
+     "resource": {
+      "ref": "示例墙体",
+      "sha256": "b1814b99abf6a415c51d54395ce4cc5599472175c73e7557aecfdd12f6982c8e",
+      "license_ref": "AUTH-DEMO-01"
+     },
+     "position": [
+      4,
+      3,
+      1.5
+     ],
+     "rotation_quaternion": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "height_source": "parameter",
+     "material": "浅灰砖",
+     "review": "confirmed"
+    }
+   ],
+   "handoffs": [],
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "lesson_evidence",
+   "contract_version": "1.0",
+   "lesson_evidence_id": "evd_self0001",
+   "synthetic": true,
+   "protocol": {
+    "ref": "示例协议",
+    "version": "0.1",
+    "approval_ref": null
+   },
+   "task_ref": "示例任务",
+   "participant_code": "P-001",
+   "work": {
+    "project_id": "prj_house0001",
+    "result_id": "res_armnone0001",
+    "work_sha256": "f84ea47cd39044edc4b9b03e67cb08f49e99c2cb11c6ec8cfe3f5c9779988b5e"
+   },
+   "rater": {
+    "role": "self",
+    "code": "P-001"
+   },
+   "rubric": {
+    "ref": "示例量规",
+    "version": "0.1"
+   },
+   "status": "submitted",
+   "scores": [
+    {
+     "criterion": "空间关系",
+     "score": 3,
+     "evidence": "示例依据"
+    }
+   ],
+   "assistant_run_refs": [],
+   "recorded_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "lesson_evidence",
+   "contract_version": "1.0",
+   "lesson_evidence_id": "evd_peer0001",
+   "synthetic": true,
+   "protocol": {
+    "ref": "示例协议",
+    "version": "0.1",
+    "approval_ref": null
+   },
+   "task_ref": "示例任务",
+   "participant_code": "P-001",
+   "work": {
+    "project_id": "prj_house0001",
+    "result_id": "res_armnone0001",
+    "work_sha256": "f84ea47cd39044edc4b9b03e67cb08f49e99c2cb11c6ec8cfe3f5c9779988b5e"
+   },
+   "rater": {
+    "role": "peer",
+    "code": "P-002"
+   },
+   "rubric": {
+    "ref": "示例量规",
+    "version": "0.1"
+   },
+   "status": "submitted",
+   "scores": [
+    {
+     "criterion": "空间关系",
+     "score": 3,
+     "evidence": "示例依据"
+    }
+   ],
+   "assistant_run_refs": [],
+   "recorded_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "experiment_sample",
+   "contract_version": "1.0",
+   "sample_id": "S-001",
+   "family_id": "F-001",
+   "split": "development",
+   "source_sha256": "df49454f331746e39b5be5287e8f4e492a06586b6f895872ea9f5604011271b0",
+   "standard_sha256": "994f74fd74d2117ca0084f890ce4219f5f5f4b49125abd8c6b1be4fb68e5c32f",
+   "source_view_ref": "viw_viewone0001",
+   "rights_ref": "AUTH-DEMO-01",
+   "external_allowed": false,
+   "expires_at": null,
+   "withdrawn_at": null
+  },
+  {
+   "contract": "experiment_sample",
+   "contract_version": "1.0",
+   "sample_id": "S-002",
+   "family_id": "F-001",
+   "split": "development",
+   "source_sha256": "7663f8e252e098efa78b5ef98f954b3e1e9f528d26912f1c36d0adc6c2dd7481",
+   "standard_sha256": "f69384c51a3889ba2bd2d571e453334662c9f7083329cae905e5fe32a54143fd",
+   "source_view_ref": "viw_viewtwo0001",
+   "rights_ref": "AUTH-DEMO-01",
+   "external_allowed": false,
+   "expires_at": null,
+   "withdrawn_at": null
+  },
+  {
+   "contract": "experiment_batch",
+   "contract_version": "1.0",
+   "batch_id": "B-001",
+   "batch_kind": "controlled",
+   "repeat_of": null,
+   "protocol_ref": "示例协议 0.1",
+   "sample_id": "S-001",
+   "brief_ref": {
+    "design_brief_id": "brf_house0001",
+    "version": 1
+   },
+   "env_ref": "ENV-DEMO",
+   "config_ref": "CFG-DEMO",
+   "planned_tasks": 3,
+   "frozen_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "experiment_attempt",
+   "contract_version": "1.0",
+   "attempt_id": "att_armnone0001",
+   "event_no": 1,
+   "event_at": "2026-12-23T08:00:00Z",
+   "run_id": "run_armnone0001",
+   "retry_of": null,
+   "batch_id": "B-001",
+   "mode": "simulation",
+   "arm": "none",
+   "env_ref": "ENV-DEMO",
+   "run_phase": "unobserved",
+   "output_valid": true,
+   "validity_reason": "示例：可解码且尺寸相符",
+   "model_ref": "cap_simsdxl0001",
+   "control_ref": null,
+   "params_ref": "23026968595c56ec772eba8d61baae13356fcb4552d800da62455ea177be25f2",
+   "seed": 42,
+   "status": "succeeded",
+   "failure_stage": null,
+   "reason": null,
+   "missing_reason": "模拟运行，未测资源",
+   "elapsed_ms": 0,
+   "free_mib": null,
+   "peak_allocated_mib": null,
+   "peak_reserved_mib": null,
+   "peak_device_mib": null,
+   "currency": null,
+   "reserved_cost": null,
+   "actual_cost": null,
+   "output_sha256": "86201a2011987baa2b62e9962c8204776a66feb558a3bf1e9be7c976fc69a4af",
+   "evidence_ref": null,
+   "operator": "OP-001",
+   "reviewer": "RV-001"
+  },
+  {
+   "contract": "experiment_attempt",
+   "contract_version": "1.0",
+   "attempt_id": "att_armcanny0001",
+   "event_no": 1,
+   "event_at": "2026-12-23T08:00:00Z",
+   "run_id": "run_armcanny0001",
+   "retry_of": null,
+   "batch_id": "B-001",
+   "mode": "simulation",
+   "arm": "canny",
+   "env_ref": "ENV-DEMO",
+   "run_phase": "unobserved",
+   "output_valid": null,
+   "validity_reason": null,
+   "model_ref": "cap_simsdxl0001",
+   "control_ref": "ctl_cannyone0001",
+   "params_ref": "fc0f038b29ee0a6c24d461b53bb077f8ef4e723c8d97fe879d345e7f88dbe24c",
+   "seed": 42,
+   "status": "failed",
+   "failure_stage": "inference",
+   "reason": "模拟的显存不足",
+   "missing_reason": "模拟运行，未测资源",
+   "elapsed_ms": null,
+   "free_mib": null,
+   "peak_allocated_mib": null,
+   "peak_reserved_mib": null,
+   "peak_device_mib": null,
+   "currency": null,
+   "reserved_cost": null,
+   "actual_cost": null,
+   "output_sha256": null,
+   "evidence_ref": null,
+   "operator": "OP-001",
+   "reviewer": "RV-001"
+  },
+  {
+   "contract": "experiment_attempt",
+   "contract_version": "1.0",
+   "attempt_id": "att_armcanny0002",
+   "event_no": 1,
+   "event_at": "2026-12-23T08:00:00Z",
+   "run_id": "run_armcanny0001",
+   "retry_of": "att_armcanny0001",
+   "batch_id": "B-001",
+   "mode": "simulation",
+   "arm": "canny",
+   "env_ref": "ENV-DEMO",
+   "run_phase": "unobserved",
+   "output_valid": true,
+   "validity_reason": "示例：可解码且尺寸相符",
+   "model_ref": "cap_simsdxl0001",
+   "control_ref": "ctl_cannyone0001",
+   "params_ref": "fc0f038b29ee0a6c24d461b53bb077f8ef4e723c8d97fe879d345e7f88dbe24c",
+   "seed": 42,
+   "status": "succeeded",
+   "failure_stage": null,
+   "reason": null,
+   "missing_reason": "模拟运行，未测资源",
+   "elapsed_ms": 0,
+   "free_mib": null,
+   "peak_allocated_mib": null,
+   "peak_reserved_mib": null,
+   "peak_device_mib": null,
+   "currency": null,
+   "reserved_cost": null,
+   "actual_cost": null,
+   "output_sha256": "ab87dd4586ba78259e0088484ee4b1fd8f09b8c7cf8afa3b617b408c24d05b63",
+   "evidence_ref": null,
+   "operator": "OP-001",
+   "reviewer": "RV-001"
+  },
+  {
+   "contract": "experiment_attempt",
+   "contract_version": "1.0",
+   "attempt_id": "att_armdepth0001",
+   "event_no": 1,
+   "event_at": "2026-12-23T08:00:00Z",
+   "run_id": "run_armdepth0001",
+   "retry_of": null,
+   "batch_id": "B-001",
+   "mode": "simulation",
+   "arm": "depth",
+   "env_ref": "ENV-DEMO",
+   "run_phase": "unobserved",
+   "output_valid": true,
+   "validity_reason": "示例：可解码且尺寸相符",
+   "model_ref": "cap_simsdxl0001",
+   "control_ref": "ctl_depthone0001",
+   "params_ref": "2fff567e638605fc588f7694e8e1a08379f7d5ad591f785247f7711f4167cd98",
+   "seed": 42,
+   "status": "succeeded",
+   "failure_stage": null,
+   "reason": null,
+   "missing_reason": "模拟运行，未测资源",
+   "elapsed_ms": 0,
+   "free_mib": null,
+   "peak_allocated_mib": null,
+   "peak_reserved_mib": null,
+   "peak_device_mib": null,
+   "currency": null,
+   "reserved_cost": null,
+   "actual_cost": null,
+   "output_sha256": "c470d10662780f1f590d216e21ef0d8150c0926292c456cce87c7ea46faa6dd9",
+   "evidence_ref": null,
+   "operator": "OP-001",
+   "reviewer": "RV-001"
+  },
+  {
+   "contract": "design_brief",
+   "contract_version": "1.0",
+   "design_brief_id": "brf_house0002",
+   "version": 1,
+   "project_id": "prj_house0001",
+   "template": {
+    "template_id": "residential",
+    "version": 1
+   },
+   "subject": "两层庭院住宅",
+   "site": "南侧临街",
+   "view": "perspective",
+   "projection": "perspective",
+   "camera": {
+    "mode": "source",
+    "azimuth": null,
+    "elevation": null,
+    "focal35": null
+   },
+   "source_view_id": "viw_viewsku0001",
+   "materials": [
+    {
+     "part": "外墙",
+     "finish": "浅灰砖"
+    }
+   ],
+   "light": "diffuse",
+   "weather": "overcast",
+   "style": "建筑写实",
+   "preserve": [
+    "门窗位置",
+    "屋顶轮廓"
+   ],
+   "height": {
+    "value": 6,
+    "unit": "m"
+   },
+   "avoid": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "capability",
+   "contract_version": "1.0",
+   "capability_id": "cap_simedit0001",
+   "adapter": {
+    "name": "simedit",
+    "version": "0.1"
+   },
+   "provider": "local",
+   "mode": "simulated",
+   "model": {
+    "model_id": "simulated-instruction-edit",
+    "revision": null
+   },
+   "base_weights": [],
+   "tasks": [
+    "image_to_image"
+   ],
+   "prompt_style": "instruction",
+   "tokenizers": [],
+   "control_kinds": [],
+   "fields": [
+    {
+     "name": "quality",
+     "support": "supported",
+     "type": "string",
+     "minimum": null,
+     "maximum": null,
+     "allowed": [
+      "low",
+      "high"
+     ],
+     "default": "low"
+    },
+    {
+     "name": "seed",
+     "support": "undisclosed",
+     "type": "integer",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    },
+    {
+     "name": "strength",
+     "support": "unsupported",
+     "type": "number",
+     "minimum": null,
+     "maximum": null,
+     "allowed": null,
+     "default": null
+    }
+   ],
+   "data_egress": "none",
+   "billing": "free",
+   "evidence": {
+    "level": "documented",
+    "ref": "示例，未实测",
+    "checked_at": "2026-12-23T08:00:00Z"
+   }
+  },
+  {
+   "contract": "run",
+   "contract_version": "1.0",
+   "run_id": "run_simedit0001",
+   "project_id": "prj_house0001",
+   "idempotency_key": "demo-simedit",
+   "request": {
+    "task": "image_to_image",
+    "capability_id": "cap_simedit0001",
+    "source_view_id": "viw_viewone0001",
+    "input_asset_id": "ast_normrhinoone0001",
+    "parent_result_id": null,
+    "brief": {
+     "design_brief_id": "brf_house0001",
+     "version": 1
+    },
+    "prompt": {
+     "positive": "两层庭院住宅。南侧临街。外墙浅灰砖。漫射光。阴天。建筑写实。保留门窗位置、屋顶轮廓。",
+     "negative": null,
+     "compiler": {
+      "name": "prompt-compiler",
+      "version": "0.1"
+     },
+     "language": "zh",
+     "review_text": null,
+     "vocabulary_version": null,
+     "token_checks": []
+    },
+    "settings": [
+     {
+      "name": "quality",
+      "value": "low",
+      "source": "default"
+     }
+    ],
+    "controls": []
+   },
+   "request_sha256": "62089c869e28564d7c6200847a615d042e07adae344633966fd2b27b06d6ecf6",
+   "budget": null,
+   "status": "succeeded",
+   "attempts": [
+    {
+     "attempt_id": "att_simedit0001",
+     "attempt_no": 1,
+     "status": "failed",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": null,
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": {
+      "code": "PROVIDER_REJECTED",
+      "field": null,
+      "message": "模拟的服务方拒绝",
+      "stage": "provider",
+      "retryable": true
+     }
+    },
+    {
+     "attempt_id": "att_simedit0002",
+     "attempt_no": 2,
+     "status": "succeeded",
+     "started_at": "2026-12-23T08:00:00Z",
+     "ended_at": "2026-12-23T08:00:00Z",
+     "receipt_id": "sim-4",
+     "late_receipt_ids": [],
+     "environment_ref": "ENV-DEMO",
+     "effective_settings": [],
+     "timing_ms": {
+      "queue": null,
+      "load": null,
+      "preprocess": null,
+      "inference": null,
+      "decode": null,
+      "store": null
+     },
+     "peak_vram_mib": null,
+     "cost": {
+      "currency": "USD",
+      "amount": "0"
+     },
+     "error": null
+    }
+   ],
+   "effective_attempt_no": 2,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "asset",
+   "contract_version": "1.0",
+   "asset_id": "ast_outsimedit0001",
+   "project_id": "prj_house0001",
+   "role": "output",
+   "filename": "outsimedit.png",
+   "media_type": "image/png",
+   "sha256": "5c96ae5c722a45540b2a08b52aef4245c992f835371b937ba107dd7946bd5716",
+   "byte_length": 1078,
+   "pixel_size": {
+    "width": 512,
+    "height": 512
+   },
+   "exif_orientation": null,
+   "origin": {
+    "type": "run_output",
+    "run_id": "run_simedit0001",
+    "attempt_no": 2
+   },
+   "rights": {
+    "local_use": "allowed",
+    "external_processing": "denied",
+    "authorization_ref": "AUTH-DEMO-01",
+    "expires_at": null,
+    "revoked_at": null
+   },
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "result",
+   "contract_version": "1.0",
+   "result_id": "res_simedit0001",
+   "project_id": "prj_house0001",
+   "run_id": "run_simedit0001",
+   "attempt_no": 2,
+   "asset_id": "ast_outsimedit0001",
+   "simulated": true,
+   "status": "valid",
+   "quarantine_reason": null,
+   "created_at": "2026-12-23T08:00:00Z"
+  },
+  {
+   "contract": "experiment_batch",
+   "contract_version": "1.0",
+   "batch_id": "B-002",
+   "batch_kind": "controlled",
+   "repeat_of": "B-001",
+   "protocol_ref": "示例协议 0.1",
+   "sample_id": "S-001",
+   "brief_ref": {
+    "design_brief_id": "brf_house0001",
+    "version": 1
+   },
+   "env_ref": "ENV-DEMO",
+   "config_ref": "CFG-DEMO",
+   "planned_tasks": 3,
+   "frozen_at": "2026-12-23T08:30:00Z"
+  }
+ ]
+}
