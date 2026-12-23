@@ -2321,6 +2321,255 @@
     "code": "SIMULATION_MISLABELED",
     "path": "/55/simulated"
    }
+  },
+  {
+   "id": "N119",
+   "title": "另一次尝试也有有效结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/attempts/-",
+     "value": {
+      "attempt_id": "att_armnone0002",
+      "attempt_no": 2,
+      "status": "succeeded",
+      "started_at": "2026-12-23T08:00:00Z",
+      "ended_at": "2026-12-23T08:00:00Z",
+      "receipt_id": "sim-9",
+      "late_receipt_ids": [],
+      "environment_ref": "ENV-DEMO",
+      "effective_settings": [],
+      "timing_ms": {
+       "queue": null,
+       "load": null,
+       "preprocess": null,
+       "inference": null,
+       "decode": null,
+       "store": null
+      },
+      "peak_vram_mib": null,
+      "cost": {
+       "currency": "USD",
+       "amount": "0"
+      },
+      "error": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/-",
+     "value": {
+      "contract": "asset",
+      "contract_version": "1.0",
+      "asset_id": "ast_outsecond001",
+      "project_id": "prj_house0001",
+      "role": "output",
+      "filename": "outarmnone.png",
+      "media_type": "image/png",
+      "sha256": "1b97a3505dd82968157c8a3622bb4a22c92431988fcb33ed3e52c70e235b32d9",
+      "byte_length": 1050,
+      "pixel_size": {
+       "width": 512,
+       "height": 512
+      },
+      "exif_orientation": null,
+      "origin": {
+       "type": "run_output",
+       "run_id": "run_armnone0001",
+       "attempt_no": 2
+      },
+      "rights": {
+       "local_use": "allowed",
+       "external_processing": "denied",
+       "authorization_ref": "AUTH-DEMO-01",
+       "expires_at": null,
+       "revoked_at": null
+      },
+      "created_at": "2026-12-23T08:00:00Z"
+     }
+    },
+    {
+     "op": "set",
+     "path": "/-",
+     "value": {
+      "contract": "result",
+      "contract_version": "1.0",
+      "result_id": "res_second00001",
+      "project_id": "prj_house0001",
+      "run_id": "run_armnone0001",
+      "attempt_no": 2,
+      "asset_id": "ast_outsecond001",
+      "simulated": true,
+      "status": "valid",
+      "quarantine_reason": null,
+      "created_at": "2026-12-23T08:00:00Z"
+     }
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/58/attempt_no"
+   }
+  },
+  {
+   "id": "N120",
+   "title": "胜出尝试已改，旧结果仍标有效",
+   "change": [
+    {
+     "op": "set",
+     "path": "/25/attempts/-",
+     "value": {
+      "attempt_id": "att_armnone0002",
+      "attempt_no": 2,
+      "status": "succeeded",
+      "started_at": "2026-12-23T08:00:00Z",
+      "ended_at": "2026-12-23T08:00:00Z",
+      "receipt_id": "sim-9",
+      "late_receipt_ids": [],
+      "environment_ref": "ENV-DEMO",
+      "effective_settings": [],
+      "timing_ms": {
+       "queue": null,
+       "load": null,
+       "preprocess": null,
+       "inference": null,
+       "decode": null,
+       "store": null
+      },
+      "peak_vram_mib": null,
+      "cost": {
+       "currency": "USD",
+       "amount": "0"
+      },
+      "error": null
+     }
+    },
+    {
+     "op": "set",
+     "path": "/-",
+     "value": {
+      "contract": "asset",
+      "contract_version": "1.0",
+      "asset_id": "ast_outsecond001",
+      "project_id": "prj_house0001",
+      "role": "output",
+      "filename": "outarmnone.png",
+      "media_type": "image/png",
+      "sha256": "1b97a3505dd82968157c8a3622bb4a22c92431988fcb33ed3e52c70e235b32d9",
+      "byte_length": 1050,
+      "pixel_size": {
+       "width": 512,
+       "height": 512
+      },
+      "exif_orientation": null,
+      "origin": {
+       "type": "run_output",
+       "run_id": "run_armnone0001",
+       "attempt_no": 2
+      },
+      "rights": {
+       "local_use": "allowed",
+       "external_processing": "denied",
+       "authorization_ref": "AUTH-DEMO-01",
+       "expires_at": null,
+       "revoked_at": null
+      },
+      "created_at": "2026-12-23T08:00:00Z"
+     }
+    },
+    {
+     "op": "set",
+     "path": "/-",
+     "value": {
+      "contract": "result",
+      "contract_version": "1.0",
+      "result_id": "res_second00001",
+      "project_id": "prj_house0001",
+      "run_id": "run_armnone0001",
+      "attempt_no": 2,
+      "asset_id": "ast_outsecond001",
+      "simulated": true,
+      "status": "valid",
+      "quarantine_reason": null,
+      "created_at": "2026-12-23T08:00:00Z"
+     }
+    },
+    {
+     "op": "set",
+     "path": "/25/effective_attempt_no",
+     "value": 2
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "STATE_INCONSISTENT",
+    "path": "/27/attempt_no"
+   }
+  },
+  {
+   "id": "N121",
+   "title": "教学评价引用不存在的项目",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/work/project_id",
+     "value": "prj_missing0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/42/work/project_id"
+   }
+  },
+  {
+   "id": "N122",
+   "title": "教学评价引用不存在的结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/work/result_id",
+     "value": "res_missing0001"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "REF_MISSING",
+    "path": "/42/work/result_id"
+   }
+  },
+  {
+   "id": "N123",
+   "title": "教学评价引用别的项目的结果",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/work/project_id",
+     "value": "prj_house0002"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "PROJECT_MISMATCH",
+    "path": "/42/work/result_id"
+   }
+  },
+  {
+   "id": "N124",
+   "title": "教学评价的作品摘要与结果不符",
+   "change": [
+    {
+     "op": "set",
+     "path": "/42/work/work_sha256",
+     "value": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   ],
+   "reseal": true,
+   "expect": {
+    "code": "DIGEST_MISMATCH",
+    "path": "/42/work/work_sha256"
+   }
   }
  ]
 }
