@@ -4,9 +4,15 @@ ArchFlow 面向住宅平面设计与空间形态表达，计划在同一 Web 平
 
 A multimodal AI-powered platform for architectural design, parametric modeling, CAD processing, and spatial visualization.
 
-项目周期为 2026-11-02 至 2027-05-09。内部冲刺目标为 2027-01-04 前完成第 1–10 周任务。本次仅覆盖第 1–2 周的 Phase 1。
+项目周期为 2026-11-02 至 2027-05-09。内部冲刺目标为 2027-01-04 前完成第 1–10 周任务。目前进入 Phase 2 前置规划，尚未开始正式编码。
 
-**状态为有条件交付。** 2026-12-23 第一轮整改已将五行转录拆为 33 条，工程定义自检通过。P1-01 的学校原件复核仍为 PARTIAL。尚无业务代码、产品演示、宿主联调或教学实证。技术方案未冻结，未开始 Phase 2。自验收与 Claude 独立审查分开。
+**状态为有条件交付。** 2026-12-23 第一轮整改已将五行转录拆为 33 条，工程定义自检通过。P1-01 的学校原件复核仍为 PARTIAL。尚无业务代码、产品演示、宿主联调或教学实证。Phase 1 整改经独立复审后已合并。技术方案未冻结，本轮规划另待独立复审。
+
+## Phase 2 前置规划
+
+[第 3–10 周计划](docs/management/Phase-02-Plan.md)保留原周次。[30 条排期](docs/management/Phase-02-Schedule.csv)按单人每日净 4 小时试排，拟在 2027-01-04 前交付 5 项设计与资料，另 25 项顺延。日期和工时待负责人确认。未将任何计划项记为已验收。
+
+先核对[资源与门禁](docs/management/Phase-02-Gates.md)，再看[架构与接口](docs/architecture/Phase-02-Architecture.md)和[自检及复审入口](docs/management/Phase-02-Review.md)。学校原件须在仓库外核对。
 
 ## 第一轮复核入口
 
