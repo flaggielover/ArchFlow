@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="316" viewBox="0 0 1200 316" role="img" aria-labelledby="title desc">
+  <title id="title">A doorway through three stages of the proposed research</title>
+  <desc id="desc">Two rooms share a door. A generated wall closes the passage. After review, an editable model retains the original doorway.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#b6c8bd" stroke-width="1"/>
+    </pattern>
+    <pattern id="conflict" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#ffe0c6"/>
+      <path d="M0 0V8" stroke="#ab4928" stroke-width="4"/>
+    </pattern>
+    <g id="plan">
+      <path d="M-129-74H129V74H-129Z" fill="#fffdf6"/>
+      <path d="M-129-74H0V74H-129Z" fill="#e0eee4"/>
+      <path d="M-129-74H129V74H-129Z M0-74V-25M0 25V74" stroke="#193f3d" fill="none" stroke-width="9"/>
+      <path d="M-108-53h31v18h-31z M-108-29h31v18h-31z M87 50h21V-53H87z" stroke="#9ab1a5" fill="none" stroke-width="2"/>
+      <path d="M-66 74h43M29-74h53" stroke="#fffdf6" stroke-width="11"/>
+      <path d="M-66 74h43M29-74h53" stroke="#346763" stroke-width="3"/>
+    </g>
+    <g id="passage" fill="none" stroke="#147460">
+      <path d="M0-25h50A50 50 0 0 1 0 25" stroke-width="2.5"/>
+      <path d="M0-25h50" stroke-width="5"/>
+    </g>
+    <g id="arrow" fill="none" stroke="#5e8279" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-23 0H23M13-10 23 0 13 10"/>
+    </g>
+  </defs>
+  <rect width="1200" height="316" rx="16" fill="#f8f5ec"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-size="27" font-weight="bold" text-anchor="middle" fill="#163f3d">
+    <text x="200" y="49"><tspan fill="#147460">01</tspan>　Map the rooms</text>
+    <text x="600" y="49"><tspan fill="#a44827">02</tspan>　Flag the conflict</text>
+    <text x="1000" y="49"><tspan fill="#147460">03</tspan>　Review the edit</text>
+  </g>
+  <path d="M40 66H360M440 66H760M840 66H1160" stroke="#a9bfb5" stroke-width="1.5"/>
+  <path d="M40 89h320v198H40ZM440 89h320v198H440ZM840 89h320v198H840Z" fill="url(#grid)" opacity=".7"/>
+  <use href="#arrow" x="400" y="188"/>
+  <use href="#arrow" x="800" y="188"/>
+  <g transform="translate(200 188)">
+    <use href="#plan"/>
+    <use href="#passage"/>
+    <path d="M-64 0H60" stroke="#147460" stroke-width="3.5" stroke-dasharray="6 5"/>
+    <g fill="#147460" stroke="#fffdf6" stroke-width="3">
+      <circle cx="-64" r="11"/><circle cx="60" r="11"/>
+    </g>
+  </g>
+  <g transform="translate(600 188)">
+    <use href="#plan"/>
+    <use href="#passage" opacity=".45" stroke-dasharray="4 4"/>
+    <rect x="-6" y="-25" width="12" height="50" fill="url(#conflict)" stroke="#ab4928" stroke-width="2"/>
+    <circle r="39" stroke="#ab4928" stroke-width="3" fill="none"/>
+    <path d="M28-28 56-56H72" fill="none" stroke="#ab4928" stroke-width="2.5"/>
+    <circle cx="72" cy="-56" r="6" fill="#ab4928"/>
+  </g>
+  <g transform="translate(1000 189)" stroke-linejoin="round">
+    <g transform="matrix(.72 .31 -.58 .31 0 29)" stroke-width="4" stroke="#193f3d">
+      <rect x="-129" y="-74" width="258" height="148" fill="#fffdf6"/>
+      <rect x="-129" y="-74" width="129" height="148" fill="#d0e6d7"/>
+    </g>
+    <g transform="matrix(.72 .31 0 1 42.92 6.06)" stroke="#193f3d" stroke-width="3">
+      <path d="M-129 0V-57H129V0Z" fill="#fffdf6"/>
+      <path d="M29-43H82V-16H29Z M55-43V-16" fill="#d9ece5"/>
+    </g>
+    <g transform="matrix(-.58 .31 0 1 -92.88 -10.99)" stroke="#193f3d" stroke-width="3">
+      <path d="M-74 0V-57H74V0Z" fill="#ebeadc"/>
+    </g>
+    <g transform="matrix(-.58 .31 0 1 0 29)" stroke="#163f3d" stroke-width="3.5">
+      <path d="M-74 0V-57H74V0H25V-43H-25V0Z" fill="#a3c9b5"/>
+      <path d="M-25 0V-43H25V0" stroke="#147460" stroke-width="6" fill="none"/>
+    </g>
+    <circle cx="118" cy="-67" r="20" fill="#147460"/>
+    <path d="m108-67 7 7 13-14" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
