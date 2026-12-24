@@ -65,7 +65,7 @@ createApp({
     function update(archive: boolean) {
       const item = current.value;
       if (!item || item.status === "archived") return;
-      if (archive && !window.confirm("将此项目移到已归档？归档后仅可查看。")) return;
+      if (archive && !window.confirm("将此项目移到已归档？归档后仅可查看和撤销文件授权。")) return;
       run(async () => {
         const result = await request<Project>("PATCH", "/" + item.project_id,
           {expected:item.updated_at, ...(archive ? {archive} : {name:rename.value})});
@@ -113,6 +113,6 @@ createApp({
         <article v-else><small>PROJECT  /  ID</small><h2>选择一个项目</h2>
           <p>同名项目按编号区分。选择后可查看详情、修改名称或归档。</p></article>
       </section>
-      <Panel v-if="enabled && current && !archived" :key="current.project_id" :pid="current.project_id"/>
+      <Panel v-if="enabled && current" :archived="archived" :key="current.project_id" :pid="current.project_id"/>
     </main>`
 }).mount("#projects");

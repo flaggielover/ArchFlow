@@ -39,3 +39,12 @@ def test_integrated(tmp_path):
         assert replay["prompt"] == q["prompt"]
         asset = job["result"]["asset_id"]
         assert client.get(root + "/assets/" + asset + "/preview/thumb").status_code == 200
+    response = client.patch(root, json={"expected": prj["updated_at"], "archive": True})
+    assert response.status_code == 200
+    assert client.get(root + "/work").json() == state
+    assert client.post(root + "/jobs", json=data).status_code == 409
+    assert client.post(root + "/templates", json={"fields": FIELDS}).status_code == 409
+    url = root + "/assets/" + asset
+    assert client.get(url).status_code == 200
+    assert client.post(url + "/revoke").status_code == 200
+    assert client.get(url + "/preview/full").status_code == 403

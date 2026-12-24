@@ -16,7 +16,7 @@ const messages: Record<string,string> = {
   IDEMPOTENCY_CONFLICT:"前次提交与当前内容不同，请刷新核对。",
 };
 export default defineComponent({
-  props:{pid:{type:String,required:true}},
+  props:{archived:Boolean,pid:{type:String,required:true}},
   setup(props) {
     const root = "/api/projects/" + props.pid;
     const data = ref<State>({assets:[],templates:[],jobs:[],capabilities:[]});
@@ -125,14 +125,15 @@ export default defineComponent({
       <section>
         <div class="list">
           <h3>01　原件归档</h3>
-          <form @submit.prevent="upload">
+          <form v-if="!archived" @submit.prevent="upload">
             <input type="file" ref="file" aria-label="选择原图" accept="image/png,image/jpeg,image/webp" required>
             <input v-model="source" placeholder="图像来源" aria-label="图像来源" required>
             <input v-model="auth" placeholder="授权凭证编号或自绘声明" aria-label="授权引用" required>
             <label><input type="checkbox" v-model="allow" required> 我确认拥有本地使用权</label>
             <button class="primary">保存原件</button>
           </form>
-          <p>仅本机保存，最多 16 MiB 和 2400 万像素。</p>
+          <p v-if="archived">已归档，可查看历史和撤销授权。</p>
+          <p v-else>仅本机保存，最多 16 MiB 和 2400 万像素。</p>
           <button class="thumb" v-for="a in data.assets" :key="a.asset_id" @click="show(a)"
             :disabled="a.rights.revoked_at" :aria-pressed="chosen?.asset_id===a.asset_id">
             <img v-if="!a.rights.revoked_at" :key="revision" :src="root+'/assets/'+a.asset_id+'/preview/thumb'" alt="">
@@ -156,7 +157,7 @@ export default defineComponent({
       <section>
         <div class="list">
           <h3>02　住宅模板</h3>
-          <form @submit.prevent="save(!bid)">
+          <form v-if="!archived" @submit.prevent="save(!bid)">
             <label>主体<input v-model="subject" aria-label="主体" required></label>
             <label>场地<input v-model="site" aria-label="场地" required></label>
             <label>外墙<input v-model="finish" aria-label="外墙" required></label>
@@ -170,10 +171,10 @@ export default defineComponent({
             :aria-pressed="current===s" @click="load(s)">{{s.brief.subject}} · v{{s.brief.version}} · {{s.brief.style}}</button>
         </div>
         <div>
-          <h3>03　运行模拟</h3>
+          <h3>03　{{ archived ? "模拟历史" : "运行模拟" }}</h3>
           <p>仅使用保存后的文字，不读取上传图。几何占位图用于验证流程，不代表模型效果。</p>
-          <p class="snapshot">{{current ? 'v'+version+'　'+current.prompt.positive : '先保存或选择模板。'}}</p>
-          <form @submit.prevent="launch">
+          <p class="snapshot">{{current ? 'v'+version+'　'+current.prompt.positive : '请选择已保存的模板。'}}</p>
+          <form v-if="!archived" @submit.prevent="launch">
             <select v-model="cid" aria-label="模拟适配器"><option v-for="c in data.capabilities" :value="c.capability_id">{{c.adapter.name}}</option></select>
             <label>宽度<input v-model.number="width" type="number" min="256" max="1024" required></label>
             <label><input type="checkbox" v-model="timeout"> 演示首次超时</label>
@@ -183,10 +184,10 @@ export default defineComponent({
             <b>模拟 · {{j.run.status}} · v{{j.run.request.brief.version}}</b>
             <p>{{j.run.request.capability_id}} · {{j.run.run_id.slice(-8)}}</p>
             <p v-for="a in j.run.attempts">第 {{a.attempt_no}} 次　{{a.status}}　{{a.error?.message}}</p>
-            <button v-if="j.run.status==='failed'" @click="attempt(j,'retry')">重试任务</button>
-            <button v-if="j.run.status==='running'" @click="attempt(j,'recover')">确认模拟中断</button>
+            <button v-if="!archived && j.run.status==='failed'" @click="attempt(j,'retry')">重试任务</button>
+            <button v-if="!archived && j.run.status==='running'" @click="attempt(j,'recover')">确认模拟中断</button>
             <button @click="recall(j)">还原提示</button>
-            <button v-if="j.output" @click="show(j.output)">查看结果</button>
+            <button v-if="j.output && data.assets.some(a=>a.asset_id===j.output.asset_id && !a.rights.revoked_at)" @click="show(j.output)">查看结果</button>
             <details><summary>实际提示与参数</summary><p>{{j.run.request.prompt.positive}}</p>
               <p v-for="s in j.run.request.settings">{{s.name}} · {{s.value}} · {{s.source}}</p></details>
           </div>

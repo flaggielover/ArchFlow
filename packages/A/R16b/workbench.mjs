@@ -62,6 +62,24 @@ try {
   await page.screenshot({path:path.join(out,phase+".png"),fullPage:true});
   await page.setViewportSize({width:390,height:844});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if (phase==="restart") {
+    page.once("dialog", d=>d.accept());
+    await button("归档项目").click();
+    await page.getByText("已移到「已归档」。").waitFor();
+    await button("已归档").click();
+    await page.locator(".list .item",{hasText:"西院"}).first().click();
+    await page.locator(".job").nth(1).waitFor();
+    assert.equal(await page.locator(".desk form").count(),0);
+    assert.equal(await page.locator(".desk .thumb").count(),3);
+    await page.locator(".thumb",{hasText:"test.png"}).click();
+    await page.waitForFunction(()=>document.querySelector(".full")?.naturalWidth===120);
+    page.once("dialog",d=>d.accept());
+    await button("撤销授权").click();
+    await page.getByText("已撤权").waitFor();
+    assert.equal(await page.locator(".full").count(),0);
+    await page.screenshot({path:path.join(out,"archived.png"),fullPage:true});
+    console.log("Archived reading, write controls and revocation OK");
+  }
   assert.deepEqual(errors,[]);
   console.log("Edge",phase,"OK");
 } catch(e) {
