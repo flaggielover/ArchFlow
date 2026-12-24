@@ -1,0 +1,6 @@
+case,host,projection,native_field,native_value,native_flag,image_w,image_h,if_field,expected,rule
+H1,rhino,perspective,halfVerticalAngle（按弧度计）,0.4636476090008061,,1601,1201,vertical_fov_deg,53.130102354,2 × 半角 × 180/π
+H2,rhino,orthographic,GetFrustum top;bottom,9750;-9750,,1601,1201,parallel_height,19500,top − bottom，模型单位
+H3,sketchup,perspective,fov,45.23972989608086,fov_is_height=true,1599,901,vertical_fov_deg,45.239729896,直接使用
+H4,sketchup,perspective,fov,72.96260329220588,fov_is_height=false,1599,901,vertical_fov_deg,45.239729896,2·atan(tan(fov/2)·H/W)
+H5,sketchup,orthographic,height,640,,1599,901,parallel_height,640,英寸，camera.unit 写 in
