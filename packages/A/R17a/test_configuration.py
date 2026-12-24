@@ -169,3 +169,40 @@ def test_invalid_keys(sample):
     v["camera"]["position"][0] = float("nan")
     with pytest.raises((ProjectError, InvalidBrief)):
         c.save(p, b, 1, LINE, {}, v["source_view_id"])
+
+
+def test_copied_history_rejected(sample):
+    from shutil import copyfile
+
+    c, pid, bid, _ = sample
+    ws = c.archive.ws
+    key = c.save(pid, bid, 1, LINE, {})
+    other = ws.create("另一项目")["project_id"]
+    name = key + ".json"
+    copyfile(ws.scope(pid, "tasks") / name, ws.scope(other, "tasks") / name)
+    with pytest.raises(ProjectError, match="PROJECT_MISMATCH"):
+        c.history(other, key)
+
+
+def test_rotated_original_matches_oriented_crop(sample):
+    c, pid, bid, view = sample
+    raw = BytesIO()
+    exif = Image.Exif()
+    exif[274] = 6
+    Image.new("RGB", (1200, 1600), "black").save(raw, "PNG", exif=exif)
+    image = c.archive.add(pid, raw.getvalue(), "rotate.png", "自制", "local")
+    assert image["exif_orientation"] == 6
+    view["asset_id"] = image["asset_id"]
+    view["verification"]["registered_sha256"] = image["sha256"]
+    norm = view["normalization"]
+    assert norm["crop"]["width"] == 1600 and norm["crop"]["height"] == 1200
+    with c.archive.ws.store.engine.begin() as db:
+        record = db.exec_driver_sql("SELECT record FROM assets WHERE asset_id=?",
+                                    (norm["asset_id"],)).scalar()
+        derived = json.loads(record)
+        derived["origin"]["parent_asset_id"] = image["asset_id"]
+        db.exec_driver_sql("UPDATE assets SET record=? WHERE asset_id=?",
+                           (json.dumps(derived), norm["asset_id"]))
+    key = c.save(pid, bid, 1, LINE, {}, view["source_view_id"])
+    assert c.load(pid, key)["reference"]["orientation"] == 6
+    assert c.archive.read(pid, image["asset_id"])[1] == raw.getvalue()
