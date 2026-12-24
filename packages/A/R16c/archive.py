@@ -15,7 +15,7 @@ from PIL import Image
 import sqlalchemy as sa
 
 from packages.A.R02b.compiler import validate
-from packages.A.R16b.projects import ProjectError, name_of, timestamp
+from packages.A.R16b.projects import ProjectError, directory, name_of, timestamp
 
 MIGRATIONS = Path(__file__).resolve().parent / "migrations"
 MIME = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
@@ -30,6 +30,8 @@ def inspect_image(raw, pixel_limit):
             if im.width * im.height > pixel_limit:
                 raise ProjectError("IMAGE_TOO_LARGE")
             fmt = im.format
+            if fmt not in MIME:
+                raise ProjectError("FORMAT_UNSUPPORTED")
             im.verify()
         with Image.open(BytesIO(raw), formats=[fmt]) as im:
             if getattr(im, "is_animated", False):
@@ -50,6 +52,14 @@ def check_rights(rights):
             or rights["revoked_at"] or (rights["expires_at"] and
             datetime.fromisoformat(rights["expires_at"]) <= datetime.now(timezone.utc))):
         raise ProjectError("AUTH_DENIED")
+
+
+def read_scope(workspace, pid, kind):
+    """归档项目仍可按归属核对既有记录，写入继续使用 Workspace.scope。"""
+    if kind not in ("files", "tasks"):
+        raise ProjectError("INVALID_DIRECTORY")
+    workspace.open(pid)
+    return directory(workspace.store.root / pid / kind)
 
 
 class Archive:
@@ -103,7 +113,7 @@ class Archive:
         return row
 
     def list(self, pid):
-        self.ws.scope(pid, "files")
+        read_scope(self.ws, pid, "files")
         with self.ws.store.engine.connect() as db:
             return [json.loads(row) for row in db.exec_driver_sql(
                 "SELECT record FROM assets WHERE project_id=? ORDER BY rowid DESC", (pid,)).scalars()]
@@ -118,7 +128,7 @@ class Archive:
         return json.loads(record)
 
     def read(self, pid, aid):
-        folder = self.ws.scope(pid, "files")
+        folder = read_scope(self.ws, pid, "files")
         with self.ws.store.engine.connect() as db:
             row = self._get(db, pid, aid)
         check_rights(row["rights"])
@@ -132,7 +142,7 @@ class Archive:
         return row, raw
 
     def revoke(self, pid, aid):
-        self.ws.scope(pid, "files")
+        read_scope(self.ws, pid, "files")
         with self.ws.store.engine.begin() as db:
             db.exec_driver_sql("BEGIN IMMEDIATE")
             row = self._get(db, pid, aid)

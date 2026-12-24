@@ -86,3 +86,61 @@ def test_web(vault):
     a.limit = 2000
     aid = client.post(url, content=picture(), headers=h).json()["asset_id"]
     assert client.get(url + "/" + aid).content == picture()
+
+
+def test_multiframe_and_limits(vault):
+    a, p = vault
+    app = FastAPI()
+    routes.install(app, a.ws.store, "local")
+    install(app, a)
+    client = TestClient(app)
+    h = {"x-local-use": "allowed", "x-filename": "test.jpg", "x-source": "draw", "x-rights-ref": "own"}
+    for fmt in ("MPO", "PNG"):
+        out = BytesIO()
+        Image.new("RGB", (24, 24), "red").save(out, fmt, save_all=True,
+                                                append_images=[Image.new("RGB", (24, 24), "blue")])
+        raw = out.getvalue()
+        with Image.open(BytesIO(raw)) as im:
+            assert im.format == fmt and im.n_frames == 2
+        result = client.post("/api/projects/" + p + "/assets", content=raw, headers=h)
+        assert 400 <= result.status_code < 500
+        assert result.json()["detail"] == "FORMAT_UNSUPPORTED"
+    a.pixels = 19 * 13 - 1
+    with pytest.raises(ProjectError, match="IMAGE_TOO_LARGE"):
+        a.add(p, picture(), "a.png", "自制", "ok")
+    assert not a.list(p)
+    assert not any(a.ws.scope(p, "files").iterdir())
+
+
+def test_link_rejected(vault):
+    a, p = vault
+    aid = a.add(p, picture(), "a.png", "自制", "ok")["asset_id"]
+    path = a.ws.scope(p, "files") / aid
+    other = a.ws.store.root / "copy"
+    other.hardlink_to(path)
+    with pytest.raises(ProjectError, match="DIGEST_MISMATCH"):
+        a.read(p, aid)
+    other.unlink()
+    path.rename(other)
+    try:
+        path.symlink_to(other)
+    except OSError:
+        # Windows 非开发者模式可能没有创建符号链接的权限。
+        path.hardlink_to(other)
+    with pytest.raises(ProjectError, match="DIGEST_MISMATCH"):
+        a.read(p, aid)
+
+
+def test_archive_keeps_read_and_revocation_only(vault):
+    a, pid = vault
+    row = a.add(pid, picture(), "x", "自制", "ok")
+    a.ws.update(pid, expected=a.ws.open(pid)["updated_at"], archive=True)
+    assert a.list(pid) == [row]
+    assert a.read(pid, row["asset_id"])[1] == picture()
+    with pytest.raises(ProjectError, match="PROJECT_ARCHIVED"):
+        a.add(pid, picture(), "x", "自制", "ok")
+    with pytest.raises(ProjectError, match="PROJECT_NOT_FOUND"):
+        Archive(a.ws.store.for_owner("other")).revoke(pid, row["asset_id"])
+    a.revoke(pid, row["asset_id"])
+    with pytest.raises(ProjectError, match="AUTH_DENIED"):
+        a.read(pid, row["asset_id"])
