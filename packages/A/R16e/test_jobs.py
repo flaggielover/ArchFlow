@@ -76,3 +76,61 @@ def test_late(jobs):
         j.read(other, rid)
     assert not j.list(other)
     assert j.submit(other, "key", q)[1]
+
+
+def test_retry_boundaries(jobs):
+    j, p, q = jobs
+    rid = j.submit(p, "failed", q)[0]["run"]["run_id"]
+    failed = j.receive(p, rid, 1, "fail", error=failure())
+    assert failed["output"] is None and failed["result"] is None
+    assert not any(j.ws.scope(p, "files").iterdir())
+    assert not Archive(j.ws).list(p)
+    with pytest.raises(ProjectError, match="STATE_INCONSISTENT"):
+        j.retry(p, rid, 2)
+    j.retry(p, rid, 1)
+    j.receive(p, rid, 2, "terminal", error=dict(failure(), retryable=False))
+    with pytest.raises(ProjectError, match="STATE_INCONSISTENT"):
+        j.retry(p, rid, 2)
+    assert len(j.read(p, rid)["run"]["attempts"]) == 2
+
+
+def test_tamper_and_rollback(jobs):
+    j, p, q = jobs
+    item, _ = j.submit(p, "digest", q)
+    rid = item["run"]["run_id"]
+    with pytest.raises(RuntimeError, match="非空"):
+        j.ws.store.migrate(extensions=[FILES, MIGRATIONS], rollback=True, target="0002")
+    assert j.read(p, rid) == item
+    item["run"]["request"]["prompt"]["positive"] = "改动"
+    with j.ws.store.engine.begin() as db:
+        db.exec_driver_sql("UPDATE runs SET record=? WHERE run_id=?", (json.dumps(item), rid))
+    with pytest.raises(ProjectError, match="DIGEST_MISMATCH"):
+        j.read(p, rid)
+
+
+def test_output_insert_failure(jobs):
+    import sqlalchemy as sa
+    j, p, q = jobs
+    rid = j.submit(p, "once", q)[0]["run"]["run_id"]
+    with j.ws.store.engine.begin() as db:
+        db.exec_driver_sql("CREATE TRIGGER refuse BEFORE INSERT ON assets BEGIN "
+                           "SELECT RAISE(ABORT,'fail'); END")
+    with pytest.raises(sa.exc.IntegrityError):
+        j.receive(p, rid, 1, "output", png=picture())
+    assert not any(j.ws.scope(p, "files").iterdir())
+    assert j.read(p, rid)["run"]["status"] == "running"
+    assert not Archive(j.ws).list(p)
+
+
+def test_simulation_and_archive(jobs):
+    j, p, q = jobs
+    rid = j.submit(p, "done", q)[0]["run"]["run_id"]
+    item = j.receive(p, rid, 1, "local", png=picture())
+    assert item["result"]["simulated"] is True
+    assert item["mode"] == "simulated"
+    j.ws.update(p, expected=j.ws.open(p)["updated_at"], archive=True)
+    assert j.read(p, rid) == item and j.list(p) == [item]
+    with pytest.raises(ProjectError, match="PROJECT_ARCHIVED"):
+        j.submit(p, "new", q)
+    with pytest.raises(ProjectError, match="PROJECT_ARCHIVED"):
+        j.receive(p, rid, 1, "late", png=picture())

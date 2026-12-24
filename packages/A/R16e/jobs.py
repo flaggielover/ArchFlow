@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from secrets import token_hex
 
+from packages.A.R16c.archive import read_scope
 from packages.A.R02b.compiler import digest, validate
 from packages.A.R16b.projects import ProjectError, timestamp
 
@@ -51,7 +52,7 @@ class Jobs:
                 raise
 
     def list(self, pid):
-        self.ws.scope(pid, "tasks")
+        read_scope(self.ws, pid, "tasks")
         with self.ws.store.engine.connect() as db:
             return [json.loads(row) for row in db.exec_driver_sql(
                 "SELECT record FROM runs WHERE project_id=? ORDER BY rowid DESC", (pid,)).scalars()]
@@ -87,7 +88,7 @@ class Jobs:
         return item
 
     def read(self, pid, rid):
-        self.ws.scope(pid, "tasks")
+        read_scope(self.ws, pid, "tasks")
         with self.ws.store.engine.connect() as db:
             return self._get(db, pid, rid)
 
