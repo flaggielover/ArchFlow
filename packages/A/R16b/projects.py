@@ -76,9 +76,10 @@ class Projects:
                 info = check.lstat()
             except FileNotFoundError:
                 continue
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            # Linux 的日志在 lstat 时若正好被解除链接，可见 0 个目录项。
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
                 raise ProjectError("INVALID_DATABASE")
-            if check == db:
+            if check == db and info.st_nlink:
                 size = info.st_size
         if not size and any(self.root.glob("prj_*")):
             raise ProjectError("DATABASE_RECOVERY_REQUIRED")
