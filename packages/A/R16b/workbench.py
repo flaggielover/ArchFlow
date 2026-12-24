@@ -1,8 +1,10 @@
 """本机工作台。只执行无外发、无收费的几何图模拟。"""
+from contextlib import contextmanager
+from typing import Annotated
 from secrets import token_hex
 from threading import Lock
 
-from fastapi import FastAPI, APIRouter, Request
+from fastapi import FastAPI, APIRouter, Request, Path
 from fastapi.responses import JSONResponse
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,20 +26,20 @@ class Strict(BaseModel):
 class Save(Strict):
     fields: dict
     brief_id: str | None = None
-    expected: int = Field(ge=0, default=0)
+    expected: int = Field(ge=0, le=2**53 - 1, default=0)
 
 
 class Launch(Strict):
     key: str = Field(min_length=1, max_length=200)
     brief_id: str
-    version: int = Field(gt=0)
+    version: int = Field(gt=0, le=2**53 - 1)
     capability_id: str
     options: dict
     demonstrate_timeout: bool = False
 
 
 class Retry(Strict):
-    expected: int = Field(gt=0)
+    expected: int = Field(gt=0, le=2**53 - 1)
 
 
 def create(root):
@@ -62,7 +64,6 @@ def create(root):
     async def invalid(request: Request, exc: InvalidBrief):
         return JSONResponse({"detail": exc.problems}, status_code=422)
 
-    routes.install(app, store, "local")
     files = archive.Archive(ws)
     archive.install(app, files)
     preview.install(app, files)
@@ -70,6 +71,15 @@ def create(root):
     caps = [adapters.profile(c) for c in (adapters.LINE, adapters.BLOCK)]
     book = templates.Templates(ws, caps)
     serial = Lock()
+    @contextmanager
+    def archive_guard(pid):
+        # 单进程中与认领、执行、回执共用同一把锁。中断先处理，归档后不写任务。
+        with serial:
+            if any(item["run"]["status"] == "running" for item in ledger.list(pid)):
+                raise ProjectError("PROJECT_HAS_RUNNING_JOB")
+            yield
+
+    routes.install(app, store, "local", archive_guard=archive_guard)
     api = APIRouter(prefix="/api/projects/{pid}")
 
     @api.get("/work")
@@ -82,7 +92,7 @@ def create(root):
         return book.save(pid, body.fields, body.brief_id, body.expected)
 
     @api.get("/templates/{bid}/{version}/{cid}")
-    def replay(pid: str, bid: str, version: int, cid: str):
+    def replay(pid: str, bid: str, version: Annotated[int, Path(gt=0, le=2**53 - 1)], cid: str):
         return book.load(pid, bid, version, cid)
 
     def execute(pid, item, timeout=False):
@@ -92,10 +102,16 @@ def create(root):
             return ledger.receive(*args, error=jobs.failure())
         try:
             response = adapters.simulate(run["request"])
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError):
             return ledger.receive(*args, error=jobs.failure("PROVIDER_REJECTED", "模拟器执行失败"))
         try:
             return ledger.receive(*args, **response)
+        except (ProjectError, InvalidBrief, TypeError) as exc:
+            if isinstance(exc, ProjectError) and str(exc) not in {
+                "IMAGE_CORRUPT", "IMAGE_TOO_LARGE", "FORMAT_UNSUPPORTED", "STATE_INCONSISTENT"
+            }:
+                raise
+            return ledger.receive(*args, error=jobs.failure("PROVIDER_REJECTED", "模拟输出无效"))
         except OSError:
             return ledger.receive(*args, error=jobs.failure("STORAGE_FAILED", "本机结果写入失败"))
 

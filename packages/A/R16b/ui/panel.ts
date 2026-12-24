@@ -10,7 +10,7 @@ type Job = {run:{run_id:string; status:string; request:{brief:Pick<Brief,"design
 type State = {assets:Asset[]; jobs:Job[]; templates:Snapshot[]; capabilities:{capability_id:string}[]};
 const messages: Record<string,string> = {
   AUTH_DENIED:"本地授权缺失、已过期或已撤销。", IMAGE_CORRUPT:"图像损坏，无法完整解码。",
-  FORMAT_UNSUPPORTED:"仅允许静态 PNG、JPEG、WebP。", IMAGE_TOO_LARGE:"图像超过本机大小或像素限制。",
+  FORMAT_UNSUPPORTED:"请使用单张静态 PNG、JPEG 或 WebP。多图照片请另存为普通 JPEG。", IMAGE_TOO_LARGE:"图像超过本机大小或像素限制。",
   VERSION_STALE:"版本有变化，请刷新后再试。", REF_MISSING:"缺少指定版本或原件。",
   DIGEST_MISMATCH:"文件摘要异常，请检查备份。", STATE_INCONSISTENT:"任务已变化，请刷新。",
   IDEMPOTENCY_CONFLICT:"前次提交与当前内容不同，请刷新核对。",
@@ -34,7 +34,7 @@ export default defineComponent({
     async function call<T>(path:string, body?:object, headers?:Record<string,string>):Promise<T> {
       const response = await fetch(root+path,{method:body?"POST":"GET",cache:"no-store",
         headers:headers || {"Content-Type":"application/json"},
-        body:body instanceof File?body:JSON.stringify(body)});
+        body:body instanceof File?body:JSON.stringify(body)}).catch(()=>{throw Error("连接失败，请检查本机服务。");});
       const result = await response.json();
       if (!response.ok) {
         const d = result.detail;

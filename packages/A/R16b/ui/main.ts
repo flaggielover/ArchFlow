@@ -10,6 +10,7 @@ async function request<T>(method: string, path = "", data?: object): Promise<T> 
     headers: {"Content-Type":"application/json"}, body: data && JSON.stringify(data) });
   if (res.status === 409) throw Error("项目状态已变化，请刷新后核对。");
   if (res.status === 422) throw Error("请填写有效的项目名称，最长 200 个字符。");
+  if (res.status === 423) throw Error("请先确认运行中任务已结束。若模拟已中断，请先在任务列表确认中断。");
   if (!res.ok) throw Error("无法读取项目，请检查当前权限和本机服务。");
   return res.json();
 }
@@ -30,7 +31,7 @@ createApp({
       busy.value = true;
       message.value = "";
       try { await fn(); }
-      catch (e) { message.value = e instanceof Error ? e.message : "连接失败"; }
+      catch (e) { message.value = e instanceof TypeError ? "连接失败，请检查本机服务。" : e instanceof Error ? e.message : "连接失败"; }
       finally { busy.value = false; }
     }
     function select(item?: Project) {
