@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import os
 import sqlite3
+import stat
 import re
 from secrets import token_hex
 from unicodedata import category, normalize
@@ -67,10 +68,20 @@ class Projects:
 
     def _guard(self, db):
         directory(self.root)
-        for check in (db, db.with_name("archflow.db-wal"), db.with_name("archflow.db-shm"), db.with_name("archflow.db-journal")):
-            if check.is_symlink() or (check.exists() and (not check.is_file() or check.stat().st_nlink != 1)):
+        size = 0
+        for check in (db, db.with_name("archflow.db-wal"), db.with_name("archflow.db-shm"),
+                      db.with_name("archflow.db-journal")):
+            # SQLite 会在最后一个连接关闭时删除日志。一次取样，禁止跟随链接。
+            try:
+                info = check.lstat()
+            except FileNotFoundError:
+                continue
+            # Linux 的日志在 lstat 时若正好被解除链接，可见 0 个目录项。
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
                 raise ProjectError("INVALID_DATABASE")
-        if (not db.exists() or not db.stat().st_size) and any(self.root.glob("prj_*")):
+            if check == db and info.st_nlink:
+                size = info.st_size
+        if not size and any(self.root.glob("prj_*")):
             raise ProjectError("DATABASE_RECOVERY_REQUIRED")
 
     def migrate(self, *, rollback=False, extensions=(), target=None):
