@@ -1,0 +1,4 @@
+depth_column,gray_edges,depth_edges,both,gray_only,depth_only,union,probe_mismatches,expected
+depth,11,13,5,6,8,19,0,accept
+depth_mirrored,11,13,0,11,13,24,2,reject
+depth_shifted,11,8,0,11,8,19,2,reject
