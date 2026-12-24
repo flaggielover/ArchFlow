@@ -104,9 +104,11 @@ def create(root):
             response = adapters.simulate(run["request"])
             width = next(s["value"] for s in run["request"]["settings"] if s["name"] == "width")
             _, dimensions, _ = archive.inspect_image(response["png"], files.pixels)
-            if dimensions["width"] != width:
-                raise ValueError("模拟输出宽度与已保存请求不一致")
-        except (OSError, ValueError, KeyError, TypeError, RuntimeError, ProjectError, StopIteration):
+            # 仅限当前两个几何模拟器。真实适配器必须按各自声明校验。
+            if (dimensions["width"], dimensions["height"]) != (width, width * 5 // 8):
+                raise ValueError("模拟输出尺寸与已保存请求不一致")
+        except Exception:
+            # 将模拟器边界的异常记入本次尝试。不中断进程退出，也不捕获台账写入错误。
             return ledger.receive(*args, error=jobs.failure("PROVIDER_REJECTED", "模拟器执行失败"))
         try:
             return ledger.receive(*args, **response)
