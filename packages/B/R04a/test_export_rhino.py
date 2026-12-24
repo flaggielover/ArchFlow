@@ -110,10 +110,10 @@ def measure(folder):
 
 def test_export_then_intake(monkeypatch, tmp_path, capsys):
     install(monkeypatch)(str(tmp_path))
-    assert intake.main(tmp_path, tmp_path / "registration.json") == 1  # 还没量点
+    assert intake.main([str(tmp_path), str(tmp_path / "registration.json")]) == 1  # 还没量点
     assert "定位点不足 4 个" in capsys.readouterr().out
     measure(tmp_path)
-    assert intake.main(tmp_path, tmp_path / "registration.json") == 0
+    assert intake.main([str(tmp_path), str(tmp_path / "registration.json")]) == 0
     for name, projection in (("PERSP", "perspective"), ("PARALLEL", "orthographic")):
         row, result = intake.check(tmp_path, name, intake.read(tmp_path / "registration.json"))
         assert row["status"] == "verified" and result["source_view"]["projection"] == projection
@@ -139,3 +139,137 @@ def test_refuses_non_empty_folder(monkeypatch, tmp_path):
     (tmp_path / "x").touch()
     with pytest.raises(RuntimeError):
         install(monkeypatch)(str(tmp_path))
+
+
+# ---- 整包反例。每次只改一项 ----
+
+@pytest.fixture
+def package(monkeypatch, tmp_path):
+    folder = tmp_path / "导出"
+    folder.mkdir()
+    install(monkeypatch)(str(folder))
+    measure(folder)
+    ledger = tmp_path / "registration.json"  # 独立台账中的一份
+    ledger.write_bytes((folder / "registration.json").read_bytes())
+    return folder, ledger
+
+
+def change(folder, ledger, name, edit, reseal=True):
+    """改一份视图说明。reseal 同步台账摘要，避免摘要错误掩盖真正要测的问题。"""
+    path = folder / f"{name}.view.json"
+    data = intake.read(path)
+    edit(data)
+    path.write_text(json.dumps(data), "utf-8")
+    if reseal:
+        rows = intake.read(ledger)
+        rows["files"][path.name] = intake.digest(path)
+        ledger.write_text(json.dumps(rows), "utf-8")
+
+
+def outcome(folder, ledger, capsys, *options):
+    code = intake.main([str(folder), str(ledger), *options])
+    return code, json.loads(capsys.readouterr().out)
+
+
+def test_good_package_is_complete(package, capsys):
+    code, out = outcome(*package, capsys)
+    assert code == 0 and out["scope"] == "package" and out["status"] == "complete" and not out["reasons"]
+    assert "真实宿主" in out["note"]
+
+
+@pytest.mark.parametrize("name", ["PARALLEL.view.json", "PERSP.png", "house.3dm", "measured.json"])
+def test_missing_file(package, capsys, name):
+    folder, ledger = package
+    (folder / name).unlink()
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "pending" and any(name in r for r in out["reasons"])
+
+
+@pytest.mark.parametrize("name", ["house.3dm", "PERSP.view.json"])
+def test_changed_file_differs_from_ledger(package, capsys, name):
+    folder, ledger = package
+    with open(folder / name, "ab") as f:
+        f.write(b"\n")
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "rejected" and any(name in r for r in out["reasons"])
+
+
+def test_model_file_must_match_both_views_even_if_ledger_agrees(package, capsys):
+    folder, ledger = package
+    (folder / "house.3dm").write_bytes(b"other")
+    rows = intake.read(ledger)
+    rows["files"]["house.3dm"] = intake.digest(folder / "house.3dm")
+    ledger.write_text(json.dumps(rows), "utf-8")
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "rejected" and "模型文件与视图说明的模型摘要不符" in out["reasons"]
+
+
+@pytest.mark.parametrize("field,value,text", [
+    ("source_model_sha256", "0" * 64, "模型摘要"), ("export_batch", "RH-OTHER", "批次"), ("rhino_version", "9", "宿主版本"),
+])
+def test_views_must_agree(package, capsys, field, value, text):
+    folder, ledger = package
+    change(folder, ledger, "PARALLEL", lambda d: d["description"].update({field: value}))
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "rejected" and any(f"两图的{text}不同" in r for r in out["reasons"])
+
+
+def test_unknown_model_digest_is_pending(package, capsys):
+    folder, ledger = package
+    for name in ("PERSP", "PARALLEL"):
+        change(folder, ledger, name, lambda d: d["description"].update(source_model_sha256=None))
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "pending"
+
+
+def test_two_perspectives_are_not_a_package(package, capsys):
+    folder, ledger = package
+    source = intake.read(folder / "PERSP.view.json")["description"]
+    change(folder, ledger, "PARALLEL", lambda d: d["description"].update({**source, "view_name": "PARALLEL"}))
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "rejected" and any("投影类型" in r for r in out["reasons"])
+
+
+@pytest.mark.parametrize("points", [[], None, "drop", [[1, 2]], [None] * 4, [[float("nan"), 1]] * 4])
+def test_missing_host_points_are_not_zero(package, capsys, points):
+    folder, ledger = package
+    change(folder, ledger, "PERSP", lambda d: d.pop("host_points") if points == "drop" else d.update(host_points=points))
+    code, out = outcome(folder, ledger, capsys)
+    row = next(r for r in out["views"] if r["view"] == "PERSP")
+    assert code == 1 and out["status"] == "pending"
+    assert row["host_vs_if_px"] is None and row["host_check"] == "missing" and row["status"] == "verified"
+
+
+def test_shifted_host_points_need_review(package, capsys):
+    folder, ledger = package
+    change(folder, ledger, "PERSP", lambda d: d.update(host_points=[[x + 50, y] for x, y in d["host_points"]]))
+    code, out = outcome(folder, ledger, capsys)
+    row = next(r for r in out["views"] if r["view"] == "PERSP")
+    assert code == 1 and out["status"] == "pending" and row["host_check"] == "needs_review"
+    assert row["host_vs_if_px"] == pytest.approx(50, abs=0.01)
+
+
+def test_single_view_says_it_is_not_the_package(package, capsys):
+    folder, ledger = package
+    (folder / "PARALLEL.view.json").unlink()
+    code, out = outcome(folder, ledger, capsys, "--view", "PERSP")
+    assert code == 0 and out["scope"] == "single" and out["status"] == "verified" and "不代表整包" in out["note"]
+    assert outcome(folder, ledger, capsys, "--view", "PARALLEL")[0] == 1
+
+
+@pytest.mark.parametrize("name,data", [("PERSP.png", b"broken"), ("PERSP.view.json", b"{"), ("PERSP.view.json", b"[]"), ("measured.json", b"{}"),
+                                       ("PERSP.view.json", b'{"format":"archflow-view-export/1","host":"rhino","description":{"image_size":null}}')])
+def test_broken_files_are_reported(package, capsys, name, data):
+    folder, ledger = package
+    (folder / name).write_bytes(data)
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] != "complete"
+
+
+def test_old_ledger_without_file_digests_is_pending(package, capsys):
+    folder, ledger = package
+    rows = intake.read(ledger)
+    del rows["files"]
+    ledger.write_text(json.dumps(rows), "utf-8")
+    code, out = outcome(folder, ledger, capsys)
+    assert code == 1 and out["status"] == "pending"
