@@ -107,7 +107,7 @@ def run(folder):
     batch = datetime.datetime.utcnow().strftime("RH-%Y%m%dT%H%M%SZ")
     viewport.DisplayMode = mode
 
-    registrations = {}
+    registrations = {"files": {"house.3dm": model_sha256}}
     for name, kind, view_type in VIEWS:
         aim(viewport, kind)
         view.Redraw()
@@ -128,6 +128,7 @@ def run(folder):
         })
         registrations[name] = {"ref": batch + "/" + name, "sha256": digest(image), "view_name": name, "export_batch": batch,
                                "registered_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")}
+        registrations["files"][name + ".view.json"] = digest(os.path.join(folder, name + ".view.json"))
     write(folder, "registration.json", registrations)
     write(folder, "measured.json", dict((name, dict((label, None) for label, _ in POINTS)) for name, _, _ in VIEWS))
     print("OK " + batch)
