@@ -23,6 +23,8 @@ ArchFlowExport.run('D:/…/空文件夹')
 python -B -m packages.B.R04a.intake <导出文件夹> <台账中的 registration.json>
 ```
 
+默认核对整包，须两张图齐全且同批同模型。加 `--view PERSP` 只核单图，不代表整包齐全。
+
 脚本不联网，会在当前模型中建模并改动相机，只在所选文件夹写入文件。用完直接关闭模型，不保存。
 
 ## 依据与待核

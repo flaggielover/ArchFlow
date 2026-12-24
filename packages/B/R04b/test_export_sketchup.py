@@ -41,11 +41,14 @@ def test_export_then_intake(tmp_path, scale):
         with Image.open(out / f"{name}.png") as im:
             data[name] = {w["label"]: fx.centre(im, p) for w, p in zip(shown["world"], shown["host_points"])}
     (out / "measured.json").write_text(json.dumps(data), "utf-8")
-    assert intake.main(out, out / "registration.json") == 0
+    assert intake.main([str(out), str(out / "registration.json")]) == 0
     for name, projection in (("PERSP", "perspective"), ("PARALLEL", "orthographic")):
         row, result = intake.check(out, name, intake.read(out / "registration.json"))
         assert result["source_view"]["projection"] == projection and result["source_view"]["host"]["kind"] == "sketchup"
         assert row["host_vs_if_px"] < 0.001 and row["measured_vs_if_px"] < 1.1
+    # 换掉模型文件后，整包不再成立
+    (out / "house.skp").write_bytes(b"other")
+    assert intake.main([str(out), str(out / "registration.json")]) == 1
 
 
 def test_refuses_existing_model(tmp_path):

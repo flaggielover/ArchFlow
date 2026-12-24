@@ -67,7 +67,7 @@ module ArchFlowExport
     model_sha256 = Digest::SHA256.file(path).hexdigest
     batch = Time.now.utc.strftime('SU-%Y%m%dT%H%M%SZ')
     view = model.active_view
-    registrations = {}
+    registrations = { 'files' => { 'house.skp' => model_sha256 } }
     VIEWS.each do |name, perspective, view_type|
       camera = Sketchup::Camera.new(EYE, AIM, [0, 0, 1], perspective)
       perspective ? camera.fov = 45.0 : camera.height = 640.0
@@ -89,6 +89,7 @@ module ArchFlowExport
             'host_points' => shown)
       registrations[name] = { 'ref' => "#{batch}/#{name}", 'sha256' => Digest::SHA256.file(image).hexdigest, 'view_name' => name,
                               'export_batch' => batch, 'registered_at' => Time.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ') }
+      registrations['files']["#{name}.view.json"] = Digest::SHA256.file(File.join(folder, "#{name}.view.json")).hexdigest
     end
     write(folder, 'registration.json', registrations)
     write(folder, 'measured.json', VIEWS.map { |v| [v[0], POINTS.keys.map { |label| [label, nil] }.to_h] }.to_h)
