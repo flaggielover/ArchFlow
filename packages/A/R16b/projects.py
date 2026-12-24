@@ -1,6 +1,8 @@
 """项目索引和文件目录边界。授权主体只能由本机服务注入。"""
 from datetime import datetime, timezone
 from pathlib import Path
+import os
+import sqlite3
 import re
 from secrets import token_hex
 from unicodedata import category, normalize
@@ -48,30 +50,47 @@ class Projects:
         path.mkdir(parents=True, exist_ok=True)
         self.root = directory(path)
         db = self.root / "archflow.db"
-        for check in (db, db.with_name("archflow.db-wal"), db.with_name("archflow.db-shm"), db.with_name("archflow.db-journal")):
-            if check.is_symlink() or (check.exists() and (not check.is_file() or check.stat().st_nlink != 1)):
-                raise ProjectError("INVALID_DATABASE")
-        self.engine = sa.create_engine(sa.URL.create("sqlite", database=str(db)), poolclass=NullPool)
+        self._guard(db)
+
+        def connect():
+            self._guard(db)
+            return sqlite3.connect(db, check_same_thread=False)
+
+        self.engine = sa.create_engine("sqlite://", creator=connect, poolclass=NullPool)
 
         @sa.event.listens_for(self.engine, "connect")
         def configure(connection, _):
-            directory(self.root)
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute("PRAGMA busy_timeout=5000")
             if connection.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
                 raise ProjectError("WAL_REQUIRED")
 
-    def migrate(self, *, rollback=False):
+    def _guard(self, db):
+        directory(self.root)
+        for check in (db, db.with_name("archflow.db-wal"), db.with_name("archflow.db-shm"), db.with_name("archflow.db-journal")):
+            if check.is_symlink() or (check.exists() and (not check.is_file() or check.stat().st_nlink != 1)):
+                raise ProjectError("INVALID_DATABASE")
+        if (not db.exists() or not db.stat().st_size) and any(self.root.glob("prj_*")):
+            raise ProjectError("DATABASE_RECOVERY_REQUIRED")
+
+    def migrate(self, *, rollback=False, extensions=(), target=None):
         config = Config()
         location = Path(__file__).resolve().parent / "migrations"
         config.set_main_option("script_location", str(location).replace("%", "%%"))
+        versions = [location / "versions", *map(Path, extensions)]
+        if not all(path.is_dir() and path.is_absolute() and os.pathsep not in str(path)
+                   for path in versions):
+            raise ProjectError("INVALID_MIGRATION_PATH")
+        config.set_main_option("path_separator", "os")
+        paths = os.pathsep.join(map(str, versions))
+        config.set_main_option("version_locations", paths.replace("%", "%%"))
         with self.engine.begin() as conn:
             conn.exec_driver_sql("BEGIN IMMEDIATE")
             config.attributes["connection"] = conn
             if rollback:
-                command.downgrade(config, "base")
+                command.downgrade(config, target or "base")
             else:
-                command.upgrade(config, "0001")
+                command.upgrade(config, target or "head")
 
     def for_owner(self, principal):
         if not isinstance(principal, str) or not re.fullmatch(r"[a-z0-9_-]{1,128}", principal):
