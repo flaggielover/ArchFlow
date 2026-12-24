@@ -94,3 +94,45 @@ def test_failure_recorded(desk, case, monkeypatch):
     assert not client.get(root + "/work").json()["assets"]
     retried = client.post(root + "/jobs/" + run["run_id"] + "/retry", json={"expected": 1})
     assert retried.json()["run"]["effective_attempt_no"] == 2
+
+
+def test_preset_http(desk, tmp_path):
+    client, root, body, _ = desk
+    body.pop("key")
+    url = root + "/presets"
+    response = client.post(url, json=body)
+    key = response.json()["key"]
+    assert client.post(url, json=body).json() == {"key": key}
+    assert client.get(url).json() == [{"key": key, "label": "v1 · line"}]
+    saved = url + "/" + key
+    assert all(v["source"] == "default" for v in client.get(saved).json()["settings"])
+    data = dict(body, capability_id=adapters.BLOCK, options={"quality": "high"})
+    k2 = client.post(url, json=data).json()["key"]
+    assert k2 != key
+    new = TestClient(create(tmp_path), base_url="http://127.0.0.1")
+    q = new.get(url + "/" + k2).json()
+    assert {"name": "quality", "value": "high", "source": "explicit"} in q["settings"]
+    assert new.get(root + "/work").json()["jobs"] == []
+    other = new.post("/api/projects", json={"name": "另一项目"}).json()["project_id"]
+    assert new.get("/api/projects/" + other + "/presets/" + key).status_code == 409
+    path = next(tmp_path.rglob(key + ".json"))
+    path.write_bytes(b"{}")
+    assert {"key": key, "label": "不可用"} in new.get(url).json()
+    assert new.get(saved).json()["detail"] == "DIGEST_MISMATCH"
+    assert new.get(url + "/" + k2).json() == q
+
+
+def test_preset_limits(desk):
+    client, root, body, project = desk
+    body.pop("key")
+    url = root + "/presets"
+    for opt in [{"seed": -1}, {"width": 1025}, {"quality": "high"}, {"width": True}]:
+        assert client.post(url, json=dict(body, options=opt)).status_code == 422
+    assert client.post(url, json=dict(body, view_id="fake")).status_code == 422
+    assert client.get(url).json() == []
+    key = client.post(url, json=body).json()["key"]
+    archive = {"archive": True, "expected": project["updated_at"]}
+    assert client.patch(root, json=archive).status_code == 200
+    assert client.post(url, json=body).status_code == 409
+    assert client.get(url + "/" + key).status_code == 409
+    assert client.get(url).status_code == 409

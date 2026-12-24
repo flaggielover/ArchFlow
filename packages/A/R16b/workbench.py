@@ -1,6 +1,7 @@
 """本机工作台。只执行无外发、无收费的几何图模拟。"""
 from contextlib import contextmanager
 from typing import Annotated
+import re
 from secrets import token_hex
 from threading import Lock
 
@@ -17,6 +18,7 @@ from packages.A.R16d import preview
 from packages.A.R16e import jobs
 from packages.A.R16f import adapters
 from packages.A.R16g import templates
+from packages.A.R17a.configuration import Configurations
 
 
 class Strict(BaseModel):
@@ -29,12 +31,15 @@ class Save(Strict):
     expected: int = Field(ge=0, le=2**53 - 1, default=0)
 
 
-class Launch(Strict):
-    key: str = Field(min_length=1, max_length=200)
+class Preset(Strict):
     brief_id: str
     version: int = Field(gt=0, le=2**53 - 1)
     capability_id: str
     options: dict
+
+
+class Launch(Preset):
+    key: str = Field(min_length=1, max_length=200)
     demonstrate_timeout: bool = False
 
 
@@ -70,6 +75,7 @@ def create(root):
     ledger = jobs.Jobs(ws)
     caps = [adapters.profile(c) for c in (adapters.LINE, adapters.BLOCK)]
     book = templates.Templates(ws, caps)
+    presets = Configurations(files, book)
     serial = Lock()
     @contextmanager
     def archive_guard(pid):
@@ -94,6 +100,34 @@ def create(root):
     @api.get("/templates/{bid}/{version}/{cid}")
     def replay(pid: str, bid: str, version: Annotated[int, Path(gt=0, le=2**53 - 1)], cid: str):
         return book.load(pid, bid, version, cid)
+
+    @api.post("/presets")
+    def save_preset(pid: str, body: Preset):
+        with serial:
+            key = presets.save(pid, body.brief_id, body.version, body.capability_id, body.options)
+            return {"key": key}
+
+    @api.get("/presets")
+    def keys(pid: str):
+        with serial:
+            result = []
+            for p in sorted(ws.scope(pid, "tasks").iterdir()):
+                if not re.fullmatch(r"[0-9a-f]{64}\.json", p.name):
+                    continue
+                try:
+                    old = presets.history(pid, p.stem)
+                    label = f'v{old["brief"]["version"]} · {old["adapter"]["name"]}'
+                except (OSError, ProjectError, KeyError, TypeError, ValueError):
+                    label = "不可用"
+                result.append({"key": p.stem, "label": label})
+            return result
+
+    @api.get("/presets/{key}")
+    def restore(pid: str, key: str):
+        with serial:
+            # 还原只读出当前仍有效的模拟配置，不创建任务。
+            item = presets.load(pid, key)
+            return item["request"]
 
     def execute(pid, item, timeout=False):
         run = item["run"]

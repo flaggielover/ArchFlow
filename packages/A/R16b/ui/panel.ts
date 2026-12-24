@@ -7,6 +7,9 @@ type Brief = {design_brief_id:string; version:number; subject:string; site:strin
 type Snapshot = {brief:Brief; prompt:{positive:string}};
 type Job = {run:{run_id:string; status:string; request:{brief:Pick<Brief,"design_brief_id"|"version">;
   capability_id:string; prompt:{positive:string}}; attempts:unknown[]}};
+type Saved = {key:string;label:string};
+type Config = Job["run"]["request"] & {
+  settings:{name:string; source:string; value:number|string}[]};
 type State = {assets:Asset[]; jobs:Job[]; templates:Snapshot[]; capabilities:{capability_id:string}[]};
 const messages: Record<string,string> = {
   AUTH_DENIED:"本地授权缺失、已过期或已撤销。", IMAGE_CORRUPT:"图像损坏，无法完整解码。",
@@ -25,7 +28,9 @@ export default defineComponent({
     const chosen = ref<Asset>(), failed = ref(false);
     const bid = ref(""), version = ref(0), style = ref("建筑写实"), subject = ref("两层庭院住宅");
     const finish = ref("浅灰砖"), site = ref("南侧临街"), light = ref("diffuse");
-    const cid = ref(""), width = ref(640), timeout = ref(false);
+    const cid = ref(""), width = ref<number|"">(640), timeout = ref(false);
+    const presets = ref<Saved[]>([]), selected = ref(""), seed = ref<number|"">(""), quality = ref("");
+    const line = computed(()=>cid.value==="cap_localline01");
     let pending = "", key = "";
     const current = computed(() => data.value.templates.find(s =>
       s.brief.design_brief_id === bid.value && s.brief.version === version.value));
@@ -44,6 +49,8 @@ export default defineComponent({
     }
     async function refresh() {
       data.value = await call<State>("/work");
+      presets.value = props.archived ? [] : await call<Saved[]>("/presets");
+      if (!presets.value.some(p=>p.key===selected.value)) selected.value = presets.value[0]?.key || "";
       if (!cid.value) cid.value = data.value.capabilities[0].capability_id;
       if (chosen.value) chosen.value = data.value.assets.find(a =>
         a.asset_id === chosen.value?.asset_id && !a.rights.revoked_at);
@@ -84,10 +91,36 @@ export default defineComponent({
         load(await call<Snapshot>("/templates",{fields,brief_id:copy?null:bid.value,expected:copy?0:version.value}));
       });
     }
+    function config() {
+      const options: Record<string,number|string>={};
+      if(width.value!=="") options.width=width.value;
+      if(line.value && seed.value!=="") options.seed=seed.value;
+      if(!line.value && quality.value) options.quality=quality.value;
+      return {brief_id:bid.value,version:version.value,capability_id:cid.value,options};
+    }
+    function saveConfig() {
+      run(async()=>{
+        selected.value=(await call<{key:string}>("/presets",config())).key;
+        message.value="已保存配置 "+selected.value.slice(0,12)+"，没有运行任务。";
+      });
+    }
+    function restoreConfig() {
+      run(async()=>{
+        const q=await call<Config>("/presets/"+selected.value);
+        const s=await call<Snapshot>("/templates/"+q.brief.design_brief_id+"/"+q.brief.version+"/"+q.capability_id);
+        if(s.prompt.positive!==q.prompt.positive) throw Error("历史提示不一致");
+        const explicit=(name:string)=>q.settings.find(v=>v.name===name && v.source==="explicit")?.value;
+        load(s);cid.value=q.capability_id;
+        width.value=(explicit("width") as number|undefined)??"";
+        seed.value=(explicit("seed") as number|undefined)??"";
+        quality.value=String(explicit("quality")??"");
+        timeout.value=false;
+        message.value="已还原 v"+version.value+"，请核对参数后运行。";
+      });
+    }
     function launch() {
       run(async()=>{
-        const args={brief_id:bid.value, version:version.value, capability_id:cid.value,
-          options:{width:width.value},demonstrate_timeout:timeout.value};
+        const args={...config(),demonstrate_timeout:timeout.value};
         const signature=JSON.stringify(args);
         if(pending!==signature){pending=signature;key=crypto.randomUUID();}
         await call("/jobs",{...args,key});
@@ -115,7 +148,7 @@ export default defineComponent({
     onMounted(reload);
     return {root,data,busy,message,revision,file,source,auth,allow,chosen,failed,bid,version,style,
       subject,site,finish,light,cid,width,timeout,current,latest,upload,revoke,load,save,launch,
-      attempt,recall,show,reload};
+      presets,selected,line,seed,quality,saveConfig,restoreConfig,attempt,recall,show,reload};
   },
   template:`
   <div class="desk">
@@ -174,9 +207,19 @@ export default defineComponent({
           <h3>03　{{ archived ? "模拟历史" : "运行模拟" }}</h3>
           <p>仅使用保存后的文字，不读取上传图。几何占位图用于验证流程，不代表模型效果。</p>
           <p class="snapshot">{{current ? 'v'+version+'　'+current.prompt.positive : '请选择已保存的模板。'}}</p>
-          <form v-if="!archived" @submit.prevent="launch">
+          <form class="presets" v-if="!archived && presets.length" @submit.prevent="restoreConfig">
+            <label>已存配置<select v-model="selected" aria-label="已存配置">
+              <option v-for="p in presets" :value="p.key">{{p.label}} · {{p.key.slice(0,12)}}</option>
+            </select></label>
+            <button>还原配置</button>
+          </form>
+          <form v-if="!archived" @submit.prevent="$event.submitter?.value==='save' ? saveConfig() : launch()">
             <select v-model="cid" aria-label="模拟适配器"><option v-for="c in data.capabilities" :value="c.capability_id">{{c.adapter.name}}</option></select>
-            <label>宽度<input v-model.number="width" type="number" min="256" max="1024" required></label>
+            <label>宽度<input v-model.number="width" type="number" min="256" max="1024" placeholder="默认 640"></label>
+            <label v-if="line">种子<input v-model.number="seed" type="number" min="0" max="4294967295" placeholder="默认 0"></label>
+            <label v-else>质量<select v-model="quality"><option value="">默认 low</option>
+              <option value="low">low</option><option value="high">high</option></select></label>
+            <button value="save" :disabled="!current">保存运行配置</button>
             <label><input type="checkbox" v-model="timeout"> 演示首次超时</label>
             <button class="primary" :disabled="!current">运行所选版本</button>
           </form>
