@@ -1,0 +1,7 @@
+case,note,change_json,if101_result,if101_errors,prep_expected,suggested_code,if101_covers
+J01,V2 求解失败，它的视图却仍标为已核验并参与对照,"[{""op"":""replace"",""path"":""/14/solve"",""value"":{""status"":""failed"",""error"":{""code"":""COMPONENT_MISSING"",""field"":""/definition/components"",""message"":""缺少组件"",""stage"":""host"",""retryable"":false},""solved_at"":null}}]",accept,,reject,COMPARISON_INVALID,否
+J02,V2 没有求解，却已有视图,"[{""op"":""replace"",""path"":""/14/solve"",""value"":{""status"":""not_run"",""error"":null,""solved_at"":null}}]",accept,,reject,COMPARISON_INVALID,否
+J03,基准 V1 求解失败,"[{""op"":""replace"",""path"":""/13/solve"",""value"":{""status"":""failed"",""error"":{""code"":""COMPONENT_MISSING"",""field"":""/definition/components"",""message"":""缺少组件"",""stage"":""host"",""retryable"":false},""solved_at"":null}}]",accept,,reject,COMPARISON_INVALID,否
+J04,定义摘要相同，Rhino 版本不同,"[{""op"":""replace"",""path"":""/14/definition/rhino_version"",""value"":""另一版本""}]",accept,,reject,COMPARISON_INVALID,否
+J05,定义摘要相同，组件清单不同,"[{""op"":""replace"",""path"":""/14/definition/components"",""value"":[{""name"":""示例插件"",""version"":""1.0""}]}]",accept,,reject,COMPARISON_INVALID,否
+J06,状态为成功却带着错误,"[{""op"":""replace"",""path"":""/14/solve/error"",""value"":{""code"":""COMPONENT_MISSING"",""field"":""/definition/components"",""message"":""缺少组件"",""stage"":""host"",""retryable"":false}}]",reject,SCHEMA_INVALID /14/solve/error,reject,SCHEMA_INVALID,是

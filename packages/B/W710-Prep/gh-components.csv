@@ -1,0 +1,29 @@
+nickname,component,tab,wires,setting,purpose,name_source
+IN_BAYS_X,Number,Params,,,开间轴距，多个数,Primer 附录有条目
+IN_BAYS_Y,Number,Params,,,进深轴距，多个数,Primer 附录有条目
+IN_HEIGHT,Number,Params,,,层高,Primer 附录有条目
+IN_FLOORS,Integer,Params,,,层数,Primer 附录有条目
+ZERO,Number,Params,,固定为 0,起点,Primer 附录有条目
+X_SUM,Mass Addition,Maths,Input<IN_BAYS_X.out,,开间逐项累加与总宽,未查到官方条目
+Y_SUM,Mass Addition,Maths,Input<IN_BAYS_Y.out,,进深逐项累加与总深,未查到官方条目
+X_AXES,Merge,Sets,D1<ZERO.out;D2<X_SUM.PartialResults,,补上 0 轴,Primer 附录有条目
+Y_AXES,Merge,Sets,D1<ZERO.out;D2<Y_SUM.PartialResults,,补上 0 轴,Primer 附录有条目
+TOTAL_H,Multiplication,Maths,A<IN_HEIGHT.out;B<IN_FLOORS.out,,总高,Primer 附录有条目
+LEVEL_N,Addition,Maths,A<IN_FLOORS.out,B=1,标高个数，含屋面,Primer 附录有条目
+LEVELS,Series,Sets,Start<ZERO.out;Step<IN_HEIGHT.out;Count<LEVEL_N.Result,,各层标高,Primer 附录有条目
+X_A,Construct Point,Vector,X<X_AXES.Result;Y<ZERO.out;Z<ZERO.out,,开间轴线起点,Primer 附录有条目
+X_B,Construct Point,Vector,X<X_AXES.Result;Y<Y_SUM.Result;Z<ZERO.out,,开间轴线终点,Primer 附录有条目
+Y_A,Construct Point,Vector,X<ZERO.out;Y<Y_AXES.Result;Z<ZERO.out,,进深轴线起点,Primer 附录有条目
+Y_B,Construct Point,Vector,X<X_SUM.Result;Y<Y_AXES.Result;Z<ZERO.out,,进深轴线终点,Primer 附录有条目
+LEVEL_O,Construct Point,Vector,X<ZERO.out;Y<ZERO.out;Z<LEVELS.Series,,各层原点,Primer 附录有条目
+BOX_A,Construct Point,Vector,X<ZERO.out;Y<ZERO.out;Z<ZERO.out,,体块低角,Primer 附录有条目
+BOX_B,Construct Point,Vector,X<X_SUM.Result;Y<Y_SUM.Result;Z<TOTAL_H.Result,,体块高角,Primer 附录有条目
+X_LINE,Line,Curve,Start<X_A.Point;End<X_B.Point,,开间轴线,未查到官方条目
+Y_LINE,Line,Curve,Start<Y_A.Point;End<Y_B.Point,,进深轴线,未查到官方条目
+LEVEL_PL,XY Plane,Vector,Origin<LEVEL_O.Point,,各层平面,未查到官方条目
+LEVEL_RECT,Rectangle,Curve,Plane<LEVEL_PL.Plane;XSize<X_SUM.Result;YSize<Y_SUM.Result,Radius=0,各层轮廓,未查到官方条目
+MASS,Box 2Pt,Surface,A<BOX_A.Point;B<BOX_B.Point,,体块,未查到官方条目
+OUT_X,Curve,Params,in<X_LINE.Line,,读回 x_lines,未查到官方条目
+OUT_Y,Curve,Params,in<Y_LINE.Line,,读回 y_lines,未查到官方条目
+OUT_LEVEL,Curve,Params,in<LEVEL_RECT.Rectangle,,读回 levels,未查到官方条目
+OUT_MASS,Brep,Params,in<MASS.Box,,读回 mass,未查到官方条目
