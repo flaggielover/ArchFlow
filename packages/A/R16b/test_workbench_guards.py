@@ -109,12 +109,14 @@ def test_preset_http(desk, tmp_path):
     response = client.post(url, json=body)
     key = response.json()["key"]
     assert client.post(url, json=body).json() == {"key": key}
-    assert client.get(url).json() == [{"key": key, "label": "v1 · line"}]
+    assert client.get(url).json() == [{"key": key, "label": "住宅 · v1 · line · 宽 640默认 · 种子 0默认"}]
     saved = url + "/" + key
     assert all(v["source"] == "default" for v in client.get(saved).json()["settings"])
     data = dict(body, capability_id=adapters.BLOCK, options={"quality": "high"})
     k2 = client.post(url, json=data).json()["key"]
     assert k2 != key
+    labels = {p["key"]: p["label"] for p in client.get(url).json()}
+    assert "质量 high" in labels[k2] and "种子" not in labels[k2]
     new = TestClient(create(tmp_path), base_url="http://127.0.0.1")
     q = new.get(url + "/" + k2).json()
     assert {"name": "quality", "value": "high", "source": "explicit"} in q["settings"]
@@ -142,3 +144,26 @@ def test_preset_limits(desk):
     assert client.post(url, json=body).status_code == 409
     assert client.get(url + "/" + key).status_code == 409
     assert client.get(url).status_code == 409
+
+
+@pytest.mark.parametrize("full", [True, False])
+def test_preset_io_failure(desk, monkeypatch, full):
+    import errno
+    from packages.A.R17a import configuration
+
+    client, root, body, _ = desk
+    body.pop("key")
+    url = root + "/presets"
+    key = client.post(url, json=body).json()["key"]
+
+    def fail(*args):
+        raise OSError(errno.ENOSPC if full else errno.EACCES, "private-path")
+
+    with monkeypatch.context() as m:
+        m.setattr(configuration.os, "link", fail)
+        r = client.post(url, json=dict(body, options={"seed": 1}))
+    assert r.status_code == (507 if full else 500)
+    assert r.json() == {"detail": "PRESET_NO_SPACE" if full else "PRESET_IO_FAILED"}
+    assert [p["key"] for p in client.get(url).json()] == [key]
+    assert client.get(url + "/" + key).status_code == 200
+    assert not client.get(root + "/work").json()["jobs"]

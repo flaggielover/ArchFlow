@@ -36,11 +36,15 @@ try {
     await button("新建模板").click();
     await page.locator(".snapshot",{hasText:"v1"}).waitFor();
     await page.getByLabel("种子").fill("42");
+    await page.route("**/presets", r=>r.fulfill({status:507,json:{detail:"PRESET_NO_SPACE"}}), {times:1});
+    await button("保存运行配置").click();
+    await page.locator(".desk [role=alert]", {hasText:"数据盘剩余空间"}).waitFor();
     await button("保存运行配置").click();
     await page.getByLabel("已存配置").waitFor();
     assert.equal(await page.locator(".job").count(),0);
+    assert.match(await page.getByLabel("已存配置").innerText(),/两层庭院住宅.*种子 42/);
     await page.getByLabel("演示首次超时").check();
-    await button("运行所选版本").click();
+    await page.getByLabel("宽度").press("Enter");
     await button("重试任务").click();
     await button("查看结果").waitFor();
     await page.getByLabel("风格").fill("水彩");
