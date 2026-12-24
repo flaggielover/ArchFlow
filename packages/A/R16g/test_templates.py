@@ -55,3 +55,23 @@ def test_race(templates):
     with ThreadPoolExecutor(2) as pool:
         outcomes = list(pool.map(edit, ["写实", "素描"]))
     assert set(outcomes) == {2, "VERSION_STALE"}
+
+
+def test_replay_and_nonempty(templates):
+    import json
+    from packages.A.R02b.compiler import InvalidBrief
+    t, pid = templates
+    item = t.save(pid, FIELDS)
+    bid = item["brief"]["design_brief_id"]
+    with pytest.raises(RuntimeError, match="非空"):
+        t.ws.store.migrate(extensions=[FILES, RUNS, MIGRATIONS], rollback=True, target="0003")
+    t.ws.update(pid, expected=t.ws.open(pid)["updated_at"], archive=True)
+    assert t.list(pid) == [item] and t.load(pid, bid, 1, LINE) == item
+    with pytest.raises(ProjectError, match="PROJECT_ARCHIVED"):
+        t.save(pid, FIELDS)
+    with t.ws.store.engine.begin() as db:
+        raw = json.loads(db.exec_driver_sql("SELECT record FROM templates").scalar())
+        raw[LINE]["snapshot"]["prompt"]["positive"] = "错误文本"
+        db.exec_driver_sql("UPDATE templates SET record=?", (json.dumps(raw),))
+    with pytest.raises(InvalidBrief):
+        t.load(pid, bid, 1, LINE)

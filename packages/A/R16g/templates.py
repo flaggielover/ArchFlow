@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from secrets import token_hex
 
+from packages.A.R16c.archive import read_scope
 from packages.A.R02b.compiler import compile_brief, replay
 from packages.A.R16b.projects import ProjectError, timestamp
 
@@ -48,14 +49,14 @@ class Templates:
             return next(iter(versions.values()))["snapshot"]
 
     def list(self, pid):
-        self.ws.scope(pid, "tasks")
+        read_scope(self.ws, pid, "tasks")
         with self.ws.store.engine.connect() as db:
             rows = db.exec_driver_sql("SELECT record FROM templates WHERE project_id=? "
                                       "ORDER BY rowid DESC", (pid,))
             return [next(iter(json.loads(r).values()))["snapshot"] for r in rows.scalars()]
 
     def load(self, pid, bid, version, cid):
-        self.ws.scope(pid, "tasks")
+        read_scope(self.ws, pid, "tasks")
         with self.ws.store.engine.connect() as db:
             raw = db.exec_driver_sql("SELECT record FROM templates WHERE project_id=? "
                                      "AND brief_id=? AND version=?", (pid, bid, version)).scalar()
