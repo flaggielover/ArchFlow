@@ -40,7 +40,10 @@ def main():
         else:
             app = local_app(args.data, "local")
         app.mount("/", StaticFiles(directory=dest / "dist", html=True))
-        uvicorn.run(app, host="127.0.0.1", port=8789 if args.workbench else 8788, access_log=False)
+        # 本机小规模 HTTP 服务。Windows 下浏览器重置连接时避免 Proactor 卡在退出阶段。
+        loop = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
+        uvicorn.run(app, host="127.0.0.1", port=8789 if args.workbench else 8788,
+                    access_log=False, loop=loop)
 
 
 if __name__ == "__main__":
