@@ -1,6 +1,6 @@
 # 第 7–10 周准备 · 导图与条件图测试向量
 
-状态：B 线准备资料，待 A 线在 Windows 独立复算。基线 main `0a501a2`，契约 [IF 1.0.1](../../../contracts/v1/README.md)。
+状态：B 线准备资料。A 线已在 Windows 独立复算 233 项断言，全部通过，由 A 线 Codex 于 2026-12-24 直接回传。向量基线 main `0a501a2`，契约 [IF 1.0.1](../../../contracts/v1/README.md)。
 
 依据[启动契约](../../../docs/management/Phase-02-Start.md)中“第 7–10 周可前移的独立准备”。本目录只有说明和 CSV，没有实现代码。
 
@@ -104,4 +104,6 @@ for r in csv.DictReader(open("packages/B/W710-Prep/if101-replay.csv", encoding="
     print(r["case"], "一致" if text == r["if101_errors"] else f"不符：{text}")
 ```
 
-B 线自查：投影和归一的预期值用有理数算出，再由另一份脚本改用 4×4 矩阵和浮点数从 CSV 复算，224 项全部相符。两份脚本都由 B 编写，不能代替 A 的复验。环境为 Linux、Python 3.13.18，Windows 尚未运行。
+B 线自查：投影和归一的预期值用有理数算出，再由另一份脚本改用 4×4 矩阵和浮点数从 CSV 复算，224 项全部相符。环境为 Linux、Python 3.13.18。
+
+A 线复验（2026-12-24，Windows）：233 项断言通过，IF 回放 28 例一致，并确认上表对应的 15 个缺口。此结论由 A 线 Codex 直接回传，不代表负责人签收。A 的脚本和原始输出不在本目录。宿主仍未验收。
