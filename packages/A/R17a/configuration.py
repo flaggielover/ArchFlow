@@ -11,6 +11,7 @@ import rfc8785
 
 from packages.A.R02b.compiler import digest, validate
 from packages.A.R16b.projects import ProjectError
+from packages.A.R16c.archive import read_scope
 from packages.A.R16f.adapters import prepare, profile
 
 
@@ -69,7 +70,10 @@ def inspect_source(archive, pid, registered, brief):
         points.add((x, y))
     if len(points) < 4 or min(len(set(axis)) for axis in zip(*points)) < 2:
         raise ProjectError("TRANSFORM_INVALID")
-    digest(registered)
+    try:
+        digest(registered)
+    except (ValueError, TypeError, OverflowError, rfc8785.CanonicalizationError) as exc:
+        raise ProjectError("PARAMETER_INVALID") from exc
     return dict(view=deepcopy(registered), original_sha256=image["sha256"],
                 original_size=image["pixel_size"], orientation=image["exif_orientation"],
                 normalized_sha256=target["sha256"], normalization_checked=True, executable=False)
@@ -83,6 +87,10 @@ class Configurations:
         self.registry = registry
 
     def build(self, pid, brief_id, version, capability_id, options, view_id=None):
+        if (type(version) is not int or not 1 <= version <= 2**53 - 1
+                or not isinstance(options, dict)
+                or not all(isinstance(k, str) and k.strip() for k in options)):
+            raise ProjectError("PARAMETER_INVALID")
         snap = self.templates.load(pid, brief_id, version, capability_id)
         cap = profile(capability_id)
         request = prepare(capability_id, snap, options)
@@ -123,10 +131,10 @@ class Configurations:
         self.load(pid, key)
         return key
 
-    def load(self, pid, key):
-        if not re.fullmatch("[a-f0-9]{64}", key):
+    def _stored(self, pid, key):
+        if not isinstance(key, str) or not re.fullmatch("[a-f0-9]{64}", key):
             raise ProjectError("REF_MISSING")
-        path = self.archive.ws.scope(pid, "tasks") / (key + ".json")
+        path = read_scope(self.archive.ws, pid, "tasks") / (key + ".json")
         if not path.is_file() or path.is_symlink() or path.resolve() != path:
             raise ProjectError("REF_MISSING")
         raw = path.read_bytes()
@@ -135,6 +143,19 @@ class Configurations:
         item = json.loads(raw)
         if item["project_id"] != pid:
             raise ProjectError("PROJECT_MISMATCH")
+        return item
+
+    def history(self, pid, key):
+        """仅显示原记录。不给出源图或可执行请求，也不代替 load 的当前资格复核。"""
+        item = self._stored(pid, key)
+        request = item["request"]
+        return dict(mode=item["mode"], executable=False, brief=request["brief"],
+                    prompt=request["prompt"], settings=request["settings"],
+                    adapter=item["capability"]["adapter"], capability_id=request["capability_id"])
+
+    def load(self, pid, key):
+        self.archive.ws.scope(pid, "tasks")
+        item = self._stored(pid, key)
         req = item["request"]
         brief = req["brief"]
         view_id = item["reference"]["view"]["source_view_id"] if item["reference"] else None

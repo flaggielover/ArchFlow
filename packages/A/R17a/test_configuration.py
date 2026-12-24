@@ -94,3 +94,78 @@ def test_reject(sample, issue):
         c.registry = None
     with pytest.raises((InvalidBrief, ProjectError)):
         c.save(p, b, 1, LINE, {}, v["source_view_id"])
+
+
+@pytest.mark.parametrize("issue,expected", [
+    ("pending", "APPROVAL_MISSING"), ("host", "HOST_MISSING"), ("project", "PROJECT_MISMATCH"),
+    ("role", "TRANSFORM_INVALID"), ("parent", "TRANSFORM_INVALID"), ("exif", "TRANSFORM_INVALID"),
+    ("aspect", "TRANSFORM_INVALID"), ("points", "TRANSFORM_INVALID")
+])
+def test_independent_guards(sample, issue, expected):
+    c, p, b, view = sample
+    if issue == "pending":
+        view["verification"].update(status="pending", reason="待核验")
+    elif issue == "host":
+        view["host"]["kind"] = "other"
+    elif issue == "project":
+        view["project_id"] = "prj_other0001"
+    elif issue == "aspect":
+        # 仅改变纵向缩放，定位点仍精确匹配，目标边界仍合法。
+        norm = view["normalization"]
+        norm["scaled_size"]["height"] = 300
+        for a in view["anchors"]:
+            a["normalized"][1] = a["source"][1] * 300 / 1200 + norm["offset"]["y"]
+    elif issue == "points":
+        view["anchors"][3] = dict(view["anchors"][2], label="重复点")
+    else:
+        aid = view["normalization"]["asset_id"]
+        with c.archive.ws.store.engine.begin() as db:
+            raw = db.exec_driver_sql("SELECT record FROM assets WHERE asset_id=?", (aid,)).scalar()
+            row = json.loads(raw)
+            if issue == "role":
+                row["role"] = "thumbnail"
+            elif issue == "parent":
+                row["origin"]["parent_asset_id"] = "ast_other0001"
+            else:
+                row["exif_orientation"] = 6
+            db.exec_driver_sql("UPDATE assets SET record=? WHERE asset_id=?", (json.dumps(row), aid))
+    with pytest.raises(ProjectError, match=expected):
+        c.save(p, b, 1, LINE, {}, view["source_view_id"])
+
+
+def test_recheck_registry(sample):
+    c, p, b, view = sample
+    key = c.save(p, b, 1, LINE, {}, view["source_view_id"])
+    view["camera"]["vertical_fov_deg"] = 50
+    with pytest.raises(ProjectError, match="VERSION_STALE"):
+        c.load(p, key)
+    view["verification"].update(status="pending", reason="复核")
+    with pytest.raises(ProjectError, match="APPROVAL_MISSING"):
+        c.load(p, key)
+
+
+def test_history_does_not_enable_reuse(sample, monkeypatch):
+    from packages.A.R17a import configuration
+    c, p, b, _ = sample
+    key = c.save(p, b, 1, LINE, {})
+    snapshot = c.history(p, key)
+    assert not snapshot["executable"] and "reference" not in snapshot
+    monkeypatch.setattr(configuration, "profile", lambda cid: profile(BLOCK))
+    with pytest.raises(ProjectError, match="VERSION_STALE"):
+        c.load(p, key)
+    assert c.history(p, key) == snapshot
+    ws = c.archive.ws
+    ws.update(p, expected=ws.open(p)["updated_at"], archive=True)
+    assert c.history(p, key) == snapshot
+    with pytest.raises(ProjectError, match="PROJECT_ARCHIVED"):
+        c.load(p, key)
+
+
+def test_invalid_keys(sample):
+    c, p, b, v = sample
+    for version, opts in [(2**70, {}), (1, {"": 3}), (1, [])]:
+        with pytest.raises(ProjectError, match="PARAMETER_INVALID"):
+            c.save(p, b, version, LINE, opts)
+    v["camera"]["position"][0] = float("nan")
+    with pytest.raises((ProjectError, InvalidBrief)):
+        c.save(p, b, 1, LINE, {}, v["source_view_id"])
