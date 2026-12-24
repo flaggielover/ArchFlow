@@ -12,3 +12,5 @@
 .desk a{color:#185947}.desk summary{cursor:pointer;margin:10px 0}
 .snapshot{padding:15px;background:#edf5ee;border-left:3px solid #457d6b}
 .desk [role=alert]{position:sticky;top:8px;padding:14px;background:#fff2db;color:#853e30;z-index:1}
+.desk .presets{padding-bottom:14px;border-bottom:1px solid #c8d6cd;margin-bottom:14px}
+.desk .presets select{min-width:0;flex:1}

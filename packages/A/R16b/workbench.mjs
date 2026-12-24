@@ -35,6 +35,10 @@ try {
     await page.locator(".thumb").waitFor();
     await button("新建模板").click();
     await page.locator(".snapshot",{hasText:"v1"}).waitFor();
+    await page.getByLabel("种子").fill("42");
+    await button("保存运行配置").click();
+    await page.getByLabel("已存配置").waitFor();
+    assert.equal(await page.locator(".job").count(),0);
     await page.getByLabel("演示首次超时").check();
     await button("运行所选版本").click();
     await button("重试任务").click();
@@ -43,14 +47,23 @@ try {
     await button("保存新版本").click();
     await page.locator(".snapshot",{hasText:"v2"}).waitFor();
     await page.getByLabel("模拟适配器").selectOption({index:1});
+    await page.getByLabel("质量").selectOption("high");
     await button("运行所选版本").click();
     await page.locator(".job").nth(1).waitFor();
     await create("东院");
     await page.waitForSelector(".desk fieldset:enabled");
     assert.equal(await page.locator(".job,.thumb").count(),0);
+    assert.equal(await page.getByLabel("已存配置").count(),0);
   }
   await page.locator("section .item",{hasText:"西院"}).first().click();
   await page.locator(".job").nth(1).waitFor();
+  await button("还原配置").click();
+  await page.waitForFunction(()=>document.querySelector(".desk [role=alert]")?.innerText.includes("已还原 v1"));
+  assert.equal(await page.getByLabel("种子").inputValue(),"42");
+  assert.equal(await page.getByLabel("宽度").inputValue(),"640");
+  assert.equal(await page.locator(".job").count(),2);
+  await page.getByRole("button",{name:/v2.*水彩/}).click();
+  await page.locator(".snapshot",{hasText:"v2"}).waitFor();
   await button("还原提示").last().click();
   await page.locator(".snapshot",{hasText:"v1"}).waitFor();
   assert.equal(await page.getByLabel("风格").inputValue(),"建筑写实");
