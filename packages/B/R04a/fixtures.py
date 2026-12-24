@@ -23,10 +23,13 @@ def table(name):
         return list(csv.DictReader(f))
 
 
-def anchors(view, variant="V1"):
-    return [{"label": r["anchor"], "source": [float(r["source_x"]), float(r["source_y"])],
+def anchors(view):
+    """该视图的四个定位点。Rhino 取 V1，SketchUp 没有变体，表中写作“-”。"""
+    found = [{"label": r["anchor"], "source": [float(r["source_x"]), float(r["source_y"])],
              "world": [float(r[k]) for k in ("wx", "wy", "wz")]}
-            for r in table("projection.csv") if r["view"] == view and r["variant"] == variant]
+            for r in table("projection.csv") if r["view"] == view and r["variant"] in ("V1", "-")]
+    assert len(found) == 4
+    return found
 
 
 def drawing(size, points, mode="RGB"):
