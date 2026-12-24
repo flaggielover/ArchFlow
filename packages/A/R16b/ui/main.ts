@@ -1,5 +1,6 @@
 import {createApp, ref, computed, onMounted} from "vue";
 import "./style.css";
+import Panel from "./panel";
 
 type Project = { name: string; project_id: string; status: "active" | "archived"; updated_at: string };
 const api = "/api/projects";
@@ -16,11 +17,13 @@ async function request<T>(method: string, path = "", data?: object): Promise<T> 
     throw Error("项目状态已变化，请刷新后核对。");
   }
   if (res.status === 422) throw Error("请填写有效的项目名称，最长 200 个字符。");
+  if (res.status === 423) throw Error("请先确认运行中任务已结束。若模拟已中断，请先在任务列表确认中断。");
   if (!res.ok) throw Error("无法读取项目，请检查当前权限和本机服务。");
   return res.json();
 }
 
 createApp({
+  components: {Panel},
   setup() {
     const list = ref<Project[]>([]);
     const current = ref<Project>();
@@ -35,7 +38,7 @@ createApp({
       busy.value = true;
       message.value = "";
       try { await fn(); }
-      catch (e) { message.value = e instanceof Error ? e.message : "连接失败"; }
+      catch (e) { message.value = e instanceof TypeError ? "连接失败，请检查本机服务。" : e instanceof Error ? e.message : "连接失败"; }
       finally { busy.value = false; }
     }
     function select(item?: Project) {
@@ -70,7 +73,7 @@ createApp({
     function update(archive: boolean) {
       const item = current.value;
       if (!item || item.status === "archived") return;
-      if (archive && !window.confirm("将此项目移到已归档？归档后仅可查看。")) return;
+      if (archive && !window.confirm("将此项目移到已归档？归档后仅可查看和撤销文件授权。")) return;
       run(async () => {
         const result = await request<Project>("PATCH", "/" + item.project_id,
           {expected:item.updated_at, ...(archive ? {archive} : {name:rename.value})});
@@ -79,7 +82,7 @@ createApp({
       });
     }
     onMounted(refresh);
-    return {shown, current, busy, draft, rename, archived, message, refresh, switchTab, open, create, update};
+    return {enabled: import.meta.env.VITE_WORKBENCH==="1", shown, current, busy, draft, rename, archived, message, refresh, switchTab, open, create, update};
   },
   template: `
     <main>
@@ -118,5 +121,6 @@ createApp({
         <article v-else><small>PROJECT  /  ID</small><h2>选择一个项目</h2>
           <p>同名项目按编号区分。选择后可查看详情、修改名称或归档。</p></article>
       </section>
+      <Panel v-if="enabled && current" :archived="archived" :key="current.project_id" :pid="current.project_id"/>
     </main>`
 }).mount("#projects");

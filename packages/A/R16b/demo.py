@@ -17,6 +17,7 @@ from .routes import local_app
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("data", type=Path)
+    parser.add_argument("--workbench", action="store_true")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     runtime = Path(sys.prefix).parent / "engineering/ci"
@@ -31,10 +32,15 @@ def main():
         tools = runtime / "node_modules"
         tsc = tools / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
         subprocess.run([str(tsc), "--noEmit"], cwd=dest, check=True)
-        subprocess.run([which("node"), str(tools / "vite/bin/vite.js"), "build"], cwd=dest, check=True)
-        app = local_app(args.data, "local")
+        subprocess.run([which("node"), str(tools / "vite/bin/vite.js"), "build"], cwd=dest, check=True,
+                       env=dict(os.environ, VITE_WORKBENCH="1" if args.workbench else "0"))
+        if args.workbench:
+            from .workbench import create
+            app = create(args.data)
+        else:
+            app = local_app(args.data, "local")
         app.mount("/", StaticFiles(directory=dest / "dist", html=True))
-        uvicorn.run(app, host="127.0.0.1", port=8788, access_log=False)
+        uvicorn.run(app, host="127.0.0.1", port=8789 if args.workbench else 8788, access_log=False)
 
 
 if __name__ == "__main__":

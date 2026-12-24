@@ -19,13 +19,13 @@ class Change(BaseModel):
     archive: bool = False
 
 
-def install(app, store, principal):
+def install(app, store, principal, *, archive_guard=None):
     workspace = store.for_owner(principal)
     api = APIRouter(prefix="/api/projects")
 
     @app.exception_handler(ProjectError)
     async def rejected(request: Request, exc: ProjectError):
-        status = {"PROJECT_NOT_FOUND": 404, "INVALID_NAME": 422, "INVALID_CHANGE": 422,
+        status = {"PROJECT_HAS_RUNNING_JOB": 423, "PROJECT_NOT_FOUND": 404, "INVALID_NAME": 422, "INVALID_CHANGE": 422,
                   "AUTH_DENIED": 403, "VERSION_STALE": 409}.get(str(exc), 409)
         return JSONResponse({"detail": str(exc)}, status_code=status)
 
@@ -43,6 +43,9 @@ def install(app, store, principal):
 
     @api.patch("/{project_id}")
     def change(project_id: str, body: Change):
+        if body.archive and archive_guard:
+            with archive_guard(project_id):
+                return workspace.update(project_id, **body.model_dump())
         return workspace.update(project_id, **body.model_dump())
 
     app.include_router(api)
