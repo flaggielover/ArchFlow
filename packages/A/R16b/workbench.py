@@ -102,7 +102,11 @@ def create(root):
             return ledger.receive(*args, error=jobs.failure())
         try:
             response = adapters.simulate(run["request"])
-        except (OSError, ValueError, KeyError, TypeError):
+            width = next(s["value"] for s in run["request"]["settings"] if s["name"] == "width")
+            _, dimensions, _ = archive.inspect_image(response["png"], files.pixels)
+            if dimensions["width"] != width:
+                raise ValueError("模拟输出宽度与已保存请求不一致")
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, ProjectError, StopIteration):
             return ledger.receive(*args, error=jobs.failure("PROVIDER_REJECTED", "模拟器执行失败"))
         try:
             return ledger.receive(*args, **response)

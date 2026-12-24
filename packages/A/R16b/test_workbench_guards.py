@@ -59,15 +59,27 @@ def test_recover_before_archive(desk, tmp_path):
     assert client.patch(root, json=archive).status_code == 200
 
 
-@pytest.mark.parametrize("case", ["disk", "type", "invalid_image"])
+@pytest.mark.parametrize("case", ["disk", "type", "invalid_image", "runtime", "wrong_width"])
 def test_failure_recorded(desk, case, monkeypatch):
     client, root, body, _ = desk
+
+    simulate = adapters.simulate
 
     def fail(*args):
         if case == "disk":
             raise OSError("test")
         if case == "type":
             raise TypeError("test")
+        if case == "runtime":
+            raise RuntimeError("test")
+        if case == "wrong_width":
+            request = args[0]
+            original = simulate(request)
+            from io import BytesIO
+            from PIL import Image
+            data = BytesIO()
+            Image.new("RGB", (17, 11)).save(data, "PNG")
+            return dict(original, png=data.getvalue())
         return dict(png=b"broken", settings=[])
     with monkeypatch.context() as m:
         if case == "disk":
