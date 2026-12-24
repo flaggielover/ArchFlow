@@ -1,6 +1,6 @@
 # R04a · Rhino 导图适配（含 R04a/b 共用核验）
 
-状态：B 线离线实现，已在云端 Linux 自测，待 A 线在 Windows 复算。**没有运行过 Rhino，不是 R04a 的宿主验收。**
+状态：B 线离线实现，已随 #41 合入 main，A 线在 Windows 复算通过。**没有运行过 Rhino，不是 R04a 的宿主验收。**
 
 对应条款 W78-04、用例 UC04。基线 main `2870ffb`，契约 [IF 1.0.1](../../../contracts/v1/README.md)，未改动契约和 A 线文件。
 
@@ -12,10 +12,11 @@
 |---|---|---|
 |`common.py`|R04a、R04b 共用|摘要、PNG、EXIF、归一、正逆映射、投影和定位点核验。不含任何宿主字段|
 |`rhino.py`|仅 R04a|视口说明换算为 IF 相机|
+|`export_rhino.py`、`intake.py`|导出与核对|自制住宅的导出脚本和离线核对命令，用法见 [Export.md](Export.md)|
 |`fixtures.py`|测试共用|按 [W710-Prep](../W710-Prep/README.md) 的虚构相机画图|
-|`test_r04a.py`|测试|共用部分与 Rhino 部分|
+|`test_r04a.py`、`test_export_rhino.py`|测试|共用部分与 Rhino 部分，后者用替身运行导出脚本|
 
-全部是纯函数，不读写数据库，不联网。保存文件和记录由 A 线负责。
+`common.py` 和 `rhino.py` 是纯函数，不读写数据库，不联网。保存文件和记录由 A 线负责。
 
 ```python
 from packages.B.R04a import rhino
@@ -61,7 +62,7 @@ IF 只允许 `verified` 进入生成和配对，所以未知相机不会混入�
 |`model_unit`|文档单位名|支持毫米、厘米、米、英寸、英尺|
 |`camera_location`、`camera_direction`、`camera_up`|同名属性|模型单位。目标点取位置加方向，不用 `CameraTarget`|
 |`frustum`|`GetFrustum`|`left right bottom top near`|
-|`half_vertical_angle`|`GetCameraAngle`|仅透视使用|
+|`half_vertical_angle`|`GetCameraAngle`，或横向视口的 `ViewportInfo.CameraAngle`|仅透视使用|
 |`image_size`|导出程序|导出图宽高|
 |其余|导出程序|版本、导出工具、视图名、批次、模型摘要、变体编号、视图类型|
 
@@ -71,11 +72,11 @@ IF 只允许 `verified` 进入生成和配对，所以未知相机不会混入�
 
 以下只能由 A 线在 Rhino 中核实：
 
-1. **角度单位和视锥位置。** [RhinoViewport 文档](https://developer.rhino3d.com/api/rhinocommon/type/rhino.display.rhinoviewport/)没有写 `GetCameraAngle` 的单位，也没有说明 `GetFrustum` 的四边在近平面上量取。代码按弧度和近平面假设，要求两者算出的半角相差不超过 1e-6，否则相机记为未知。假设不成立时会得到 `pending`，不会用错相机。
+1. **角度单位和视锥位置。** [RhinoViewport 文档](https://developer.rhino3d.com/api/rhinocommon/type/rhino.display.rhinoviewport/)没有写 `GetCameraAngle` 的单位，[ViewportInfo](https://developer.rhino3d.com/api/rhinocommon/rhino.docobjects.viewportinfo) 的同类方法把参数命名为 `…Radians`，可作旁证。两处都没有说明 `GetFrustum` 的四边在近平面上量取。代码按弧度和近平面假设，要求两者算出的半角相差不超过 1e-6，否则相机记为未知。假设不成立时会得到 `pending`，不会用错相机。
 2. 导出图像时，视口与导出尺寸不同会怎样改变视锥。说明应取导出那一刻的值。
 3. 实际导出的 PNG 是否带透明底、色彩配置或 EXIF。
 4. 真实图的定位点误差，以及 1 像素容差是否合适。
-5. 导出脚本。本包没有提供。
+5. 导出脚本 `export_rhino.py` 能否运行，见 [Export.md](Export.md)。
 
 ## 核对方法
 
@@ -89,9 +90,11 @@ python -B -m pytest -q -p no:cacheprovider packages/B/R04a
 
 跨平台请比较像素或测试结论，**不要比较标准图的文件摘要**，不同构建的 PNG 压缩结果可能不同。
 
+Windows 复算由 A 线 Codex 直接回传（2026-12-24）：#41 跑通 311 项，main `759b4ba` 跑通 349 项，另有 Edge 两轮和 80 个离线联测通过。项数含仓库其他测试。没有验真实宿主，也不代表负责人签收。
+
 ## 已知缺口
 
-- 相机未知时一律为 `pending`，没有人工确认方向的入口。IF 允许这类单图标为已核验，本包更严。是否放宽由负责人决定。
+- 相机未知时一律为 `pending`，没有人工确认方向的入口。IF 允许这类单图标为已核验，本包更严。A 线 Codex 于 2026-12-24 回传同意保留这一做法。
 - 不做色彩管理，标准图丢弃色彩配置。16 位灰度图不接收，留给 R05b。
 - 只核单张图。同一文件对应两个变体、两版相机是否相同，不在本包检查。
 - 斜轴测和镜头偏移没有 IF 字段，只能记为未知。
