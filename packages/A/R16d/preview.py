@@ -1,6 +1,7 @@
 """按需生成预览，不持久化副本或元数据。"""
 from io import BytesIO
 
+import numpy as np
 from PIL import Image, ImageOps
 from fastapi import Response
 
@@ -14,6 +15,15 @@ def render(archive, pid, aid, kind):
     try:
         with Image.open(BytesIO(raw)) as source:
             ImageOps.exif_transpose(source, in_place=True)
+            if source.mode.startswith("I;16"):
+                # 按完整 16 位范围舍入，不对不同图片分别拉伸。
+                values = np.asarray(source)
+                gray = ((values.astype(np.uint32) + 128) // 257).astype(np.uint8)
+                transparent = source.info.get("transparency")
+                source = Image.fromarray(gray)
+                if transparent is not None:
+                    alpha = np.where(values == transparent, 0, 255).astype(np.uint8)
+                    source.putalpha(Image.fromarray(alpha))
             if kind == "thumb":
                 source.thumbnail((320, 320), Image.Resampling.LANCZOS)
             with source.convert("RGBA" if "A" in source.getbands() or

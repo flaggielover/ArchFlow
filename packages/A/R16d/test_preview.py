@@ -58,3 +58,22 @@ def test_retry(tmp_path, monkeypatch):
             render(a, p, aid, "thumb")
     assert Image.open(BytesIO(render(a, p, aid, "thumb")[1])).mode == "RGBA"
     assert a.read(p, aid)[1] == buf.getvalue()
+
+
+def test_png16(tmp_path):
+    store = Projects(tmp_path)
+    store.migrate(extensions=[MIGRATIONS])
+    a = Archive(store.for_owner("local"))
+    pid = a.ws.create("高位深")["project_id"]
+    source = Image.new("I;16", (640, 8))
+    for n, value in enumerate((0, 31 * 257, 124 * 257, 65535)):
+        source.paste(value, (n * 160, 0, (n + 1) * 160, 8))
+    buf = BytesIO()
+    source.save(buf, format="PNG")
+    raw = buf.getvalue()
+    aid = a.add(pid, raw, "depth.png", "自制", "ok")["asset_id"]
+    for kind in ("full", "thumb"):
+        with Image.open(BytesIO(render(a, pid, aid, kind)[1])) as img:
+            for n, value in enumerate((0, 31, 124, 255)):
+                assert img.getpixel(((2 * n + 1) * img.width // 8, 1)) == (value,) * 3
+    assert a.read(pid, aid)[1] == raw
