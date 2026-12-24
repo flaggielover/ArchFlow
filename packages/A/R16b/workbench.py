@@ -1,6 +1,7 @@
 """本机工作台。只执行无外发、无收费的几何图模拟。"""
 from contextlib import contextmanager
 from typing import Annotated
+import errno
 import re
 from secrets import token_hex
 from threading import Lock
@@ -104,19 +105,34 @@ def create(root):
     @api.post("/presets")
     def save_preset(pid: str, body: Preset):
         with serial:
-            key = presets.save(pid, body.brief_id, body.version, body.capability_id, body.options)
+            try:
+                key = presets.save(pid, body.brief_id, body.version, body.capability_id, body.options)
+            except OSError as exc:
+                if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) in (39, 112):
+                    return JSONResponse({"detail": "PRESET_NO_SPACE"}, status_code=507)
+                return JSONResponse({"detail": "PRESET_IO_FAILED"}, status_code=500)
             return {"key": key}
 
     @api.get("/presets")
     def keys(pid: str):
         with serial:
+            subjects = {(b["design_brief_id"], b["version"]): b["subject"]
+                        for s in book.list(pid) for b in [s["brief"]]}
+            names = {"width": "宽", "seed": "种子", "quality": "质量"}
             result = []
             for p in sorted(ws.scope(pid, "tasks").iterdir()):
                 if not re.fullmatch(r"[0-9a-f]{64}\.json", p.name):
                     continue
                 try:
                     old = presets.history(pid, p.stem)
-                    label = f'v{old["brief"]["version"]} · {old["adapter"]["name"]}'
+                    ref = old["brief"]
+                    subject = subjects[ref["design_brief_id"], ref["version"]]
+                    short = subject if len(subject) <= 12 else subject[:12] + "…"
+                    parts = [short, f'v{ref["version"]}', old["adapter"]["name"]]
+                    for field in old["settings"]:
+                        default = "默认" if field["source"] == "default" else ""
+                        parts.append(f'{names[field["name"]]} {field["value"]}{default}')
+                    label = " · ".join(parts)
                 except (OSError, ProjectError, KeyError, TypeError, ValueError):
                     label = "不可用"
                 result.append({"key": p.stem, "label": label})

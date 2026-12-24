@@ -12,6 +12,8 @@ type Config = Job["run"]["request"] & {
   settings:{name:string; source:string; value:number|string}[]};
 type State = {assets:Asset[]; jobs:Job[]; templates:Snapshot[]; capabilities:{capability_id:string}[]};
 const messages: Record<string,string> = {
+  PRESET_NO_SPACE:"配置保存未确认。请检查数据盘剩余空间，刷新后核对已存配置。",
+  PRESET_IO_FAILED:"配置保存未确认。请检查数据目录的写入权限和磁盘状态，刷新后核对。",
   AUTH_DENIED:"本地授权缺失、已过期或已撤销。", IMAGE_CORRUPT:"图像损坏，无法完整解码。",
   FORMAT_UNSUPPORTED:"请使用单张静态 PNG、JPEG 或 WebP。多图照片请另存为普通 JPEG。", IMAGE_TOO_LARGE:"图像超过本机大小或像素限制。",
   VERSION_STALE:"版本有变化，请刷新后再试。", REF_MISSING:"缺少指定版本或原件。",
@@ -40,7 +42,9 @@ export default defineComponent({
       const response = await fetch(root+path,{method:body?"POST":"GET",cache:"no-store",
         headers:headers || {"Content-Type":"application/json"},
         body:body instanceof File?body:JSON.stringify(body)}).catch(()=>{throw Error("连接失败，请检查本机服务。");});
-      const result = await response.json();
+      const result = await response.json().catch(()=>{
+        throw Error("本机服务响应异常，请刷新核对操作结果。");
+      });
       if (!response.ok) {
         const d = result.detail;
         throw Error(typeof d === "string" ? messages[d] || d : JSON.stringify(d));
@@ -219,9 +223,9 @@ export default defineComponent({
             <label v-if="line">种子<input v-model.number="seed" type="number" min="0" max="4294967295" placeholder="默认 0"></label>
             <label v-else>质量<select v-model="quality"><option value="">默认 low</option>
               <option value="low">low</option><option value="high">high</option></select></label>
-            <button value="save" :disabled="!current">保存运行配置</button>
             <label><input type="checkbox" v-model="timeout"> 演示首次超时</label>
             <button class="primary" :disabled="!current">运行所选版本</button>
+            <button value="save" :disabled="!current">保存运行配置</button>
           </form>
           <div class="job" v-for="j in data.jobs" :key="j.run.run_id">
             <b>模拟 · {{j.run.status}} · v{{j.run.request.brief.version}}</b>
