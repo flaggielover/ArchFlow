@@ -489,7 +489,7 @@ def test_spill_rule():
 # ---- 与 PR #54 的对接 ----
 
 A_GPU = ROOT / "packages" / "A" / "GPU"
-BUDGET = {"per_attempt": {"currency": "CNY", "amount": "1"}, "total": {"currency": "CNY", "amount": "10"}, "approval_ref": "FIXTURE"}
+BUDGET = {"per_attempt": {"currency": "CNY", "amount": "1"}, "total": {"currency": "CNY", "amount": "10"}, "approval_ref": "APP-12345"}  # 虚构编号
 
 
 def a_run(folder, synthetic=True, count=6, **last):
@@ -497,7 +497,7 @@ def a_run(folder, synthetic=True, count=6, **last):
     folder.mkdir()
     plan = config.make_plan(SMOKE, "mock")
     sample = plan.samples["house-demo-01-pad512"]
-    run = dict(environment="e" * 64, config="c", inputs="i", phase="smoke", script="a" * 64, fraction=.9, weights="w")
+    run = dict(environment="e" * 64, config="c", inputs=sha256(handoff.package(sample)["input.json"]).hexdigest(), phase="smoke", script="a" * 64, fraction=.9, weights="w")
     models = [{"repo": r["model_id"], "revision": r["revision"], **f} for r in plan.weights["repos"] for f in r["files"]]
     for name, value in (("run", run), ("settings", handoff.technical(plan)), ("models", models),
                         ("input", json.loads(handoff.package(sample)["input.json"]))):
@@ -575,6 +575,7 @@ def test_import_rejects_blank_and_foreign_runs(tmp_path):
     assert report.summary(plan, folder, state)["failures_by_block"] == {"blank_output": 1}
     for n, (name, change) in enumerate([
             ("settings.json", lambda v: v.update(seed=43)), ("input.json", lambda v: v["files"].update(canny="0")),
+            ("input.json", lambda v: v.update(sample="AF-H02")), ("run.json", lambda v: v.update(inputs="0" * 64)),
             ("models.json", lambda v: v[0].update(sha256="0")), ("run.json", lambda v: v.update(script="other"))]):
         folder = a_run(tmp_path / f"r{n}", False)
         value = json.loads((folder / name).read_text("utf-8"))
@@ -775,3 +776,52 @@ def test_export_enforces_if_before_writing(finished, tmp_path, monkeypatch):
     with pytest.raises(config.ConfigError, match="IF"):
         report.export(folder, target)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("ref", ["FIXTURE", "FIXTURE-001", "TEST-123", "MOCK-123", "DEMO-123", "SAMPLE-123"])
+def test_real_run_needs_a_real_approval_reference(tmp_path, ref):
+    budget = {**BUDGET, "approval_ref": ref}
+    handoff.load_run(a_run(tmp_path / "sim"), "OP-001", budget)
+    folder = a_run(tmp_path / "real", False)
+    with pytest.raises(config.ConfigError, match="测试批准编号"):
+        handoff.load_run(folder, "OP-001", budget)
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    for changed in (budget, None):  # 导入后再改也不能导出
+        state.budget = changed
+        with pytest.raises(config.ConfigError):
+            report.pack(plan, folder, state)
+
+
+def reseal(path, change):
+    """改日志并重算整条摘要链，模拟有写权限的人做的一致性篡改。"""
+    rows, last = [json.loads(x) for x in path.read_bytes().splitlines()], None
+    lines = []
+    for row in rows:
+        change(row)
+        row["previous"] = last
+        lines.append(config.canonical(row))
+        last = sha256(lines[-1]).hexdigest()
+    path.write_bytes(b"\n".join(lines) + b"\n")
+
+
+@pytest.mark.parametrize("field,value", [("protocol_ref", "FAKE"), ("config_ref", "0" * 64), ("sample_id", "FAKE"),
+                                         ("brief_ref", {"design_brief_id": "brf_fake0001", "version": 1}), ("batch_id", "FAKE")])
+def test_resealed_batch_source_refused(finished, tmp_path, field, value):
+    folder = tmp_path / "copy"
+    shutil.copytree(finished[1], folder)
+    reseal(folder / "journal.jsonl", lambda row: None)
+    report.export(folder, tmp_path / "same")  # 只重算、不改内容时照常导出
+    reseal(folder / "journal.jsonl", lambda row: row["batch"].update({field: value}) if row["kind"] == "batch" else None)
+    with pytest.raises(config.ConfigError, match="批次"):
+        report.export(folder, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
+
+
+def test_unregistered_protocol_refused_even_if_consistent(tmp_path):
+    """配置、编号和日志一起改写后彼此一致，仍须与仓库登记的协议相符。"""
+    c = base()
+    c["protocol_ref"] = "FAKE"
+    _, folder, _ = start(tmp_path, c)
+    with pytest.raises(config.ConfigError, match="登记"):
+        report.export(folder, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
