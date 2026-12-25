@@ -10,7 +10,9 @@ import csv
 import io
 import json
 import re
+import struct
 import sys
+import zlib
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -26,6 +28,7 @@ NAMES = ("input", "canny", "depth", "mask")
 SHARED = ("noise", "scheduler", "initial", "latent", "embedding", "steps")
 COLUMNS = ("arm", "run_phase", "status", "failure", "failure_stage", "elapsed_ms", "load_ms", "preprocess_ms", "denoise_ms", "decode_ms",
            "save_ms", "peak_allocated_mib", "peak_reserved_mib", "peak_device_mib", "output_sha256")
+SIDE, PNG_LIMIT = 512, 1 << 20  # 输出边长；512 见方的 RGB 不压缩也只有约 770 KiB
 
 
 def public_pixels():
@@ -77,6 +80,55 @@ def check_input(folder, approved):
     return meta, until
 
 
+def check_png(raw):
+    """只认 512 见方的 8 位 RGB PNG，不要求压缩流与本机相同。凡能夹带附加数据的结构都拒绝。"""
+    need(raw[:8] == b"\x89PNG\r\n\x1a\n", "输出不是 PNG")
+    at, kinds, body = 8, [], []
+    while at < len(raw):
+        need(len(raw) - at >= 12, "PNG 块不完整或有尾随数据")
+        size, kind = struct.unpack_from(">I4s", raw, at)
+        need(kind in (b"IHDR", b"IDAT", b"IEND"), "PNG 含附加块或尾随数据")
+        need(size <= len(raw) - at - 12, "PNG 块不完整")
+        data, end = raw[at + 8:at + 8 + size], at + 12 + size
+        need(zlib.crc32(kind + data) == int.from_bytes(raw[end - 4:end], "big"), "PNG 块校验和不符")
+        if kind == b"IHDR":
+            need(data == struct.pack(">IIBBBBB", SIDE, SIDE, 8, 2, 0, 0, 0), "输出图尺寸或格式不符")
+        elif kind == b"IDAT":
+            body.append(data)
+        else:
+            need(size == 0, "PNG 结束块含数据")
+        kinds.append(kind)
+        at = end
+    need(body and kinds == [b"IHDR", *[b"IDAT"] * len(body), b"IEND"], "PNG 块次序不符")
+    line = 1 + SIDE * 3
+    stream = zlib.decompressobj()
+    try:
+        # 多给一个字节：既能读到流尾的校验和，又能发现超长。解压量不会超过这个上限
+        pixels = stream.decompress(b"".join(body), SIDE * line + 1)
+    except zlib.error as exc:
+        raise ConfigError("PNG 压缩流损坏") from exc
+    need(len(pixels) == SIDE * line and stream.eof and not stream.unused_data and not stream.unconsumed_tail, "PNG 压缩流不完整或有多余数据")
+    need(max(pixels[::line]) <= 4, "PNG 行滤波类型不符")
+    try:
+        image = png_array(raw)
+    except (OSError, SyntaxError, ValueError) as exc:
+        raise ConfigError("PNG 像素不能解码") from exc
+    need(image.shape == (SIDE, SIDE, 3) and image.dtype == "uint8", "输出图尺寸不符")
+
+
+def read_output(folder, row):
+    """只读一张输出图，核对路径、原摘要和 PNG 结构。只供不写图像的本机汇总使用，导出图像仍走 report.output。"""
+    path = folder / f"{row['arm']}-{row['run']}.png"
+    need(row["arm"] in handoff.ARMS and row["run"] in handoff.RUNS and not path.is_symlink() and path.is_file()
+         and path.resolve().parent == folder.resolve(), "输出文件缺失或路径不符")
+    with path.open("rb") as f:
+        raw = f.read(PNG_LIMIT + 1)
+    need(len(raw) <= PNG_LIMIT, "输出文件过大")
+    need(sha256(raw).hexdigest() == row["output"], f"{path.name} 与记录摘要不符")
+    check_png(raw)
+    return raw
+
+
 def measure(folder, row):
     """一次尝试的允许字段。没有列出的字段一律不带出。返回（记录，输出图或 None）。"""
     out = dict.fromkeys(COLUMNS)
@@ -84,8 +136,7 @@ def measure(folder, row):
     if row["status"] == "failed":
         out["failure"], out["failure_stage"] = handoff.failure(row)
         return out, None
-    raw = report.output(folder, {"evidence_ref": f"{row['arm']}-{row['run']}.png", "output_sha256": row["output"]})
-    need(png_array(raw).shape == (512, 512, 3), "输出图尺寸不符")
+    raw = read_output(folder, row)
     allocated, reserved = row["peak_allocated"], row["peak_reserved"]
     need(type(allocated) is int and type(reserved) is int and 0 < allocated <= reserved <= 24576 << 20, "显存峰值不符")
     out.update({f"{k}_ms": round(row[f"{k}_s"] * 1000) for k in ("load", "preprocess", "denoise", "decode", "save")})
@@ -113,7 +164,7 @@ def refusals(plan, rows, images, synthetic):
         if (r.get("condition"), r.get("control")) != (kind, kind and c["control"]):
             out.append(f"{handoff.ARMS[r['arm']]} 的控制条件与配置不符")
     for run in handoff.RUNS:
-        made = [raw for (_, n), raw in images.items() if n == run]
+        made = [pixels_sha256(raw) for (_, n), raw in images.items() if n == run]  # 压缩流可以不同，只比像素
         if len(set(made)) < len(made):
             out.append(f"{run} 有两组输出完全相同，控制可能没有生效")
     return list(dict.fromkeys(out))

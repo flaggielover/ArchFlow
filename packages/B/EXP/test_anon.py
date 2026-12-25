@@ -1,6 +1,8 @@
 """匿名样本导入自测。住宅输入、提交号、批准编号和测量值全是虚构的，不含也不推断真实样本。"""
 import io
 import json
+import struct
+import zlib
 from hashlib import sha256
 from pathlib import Path
 
@@ -9,7 +11,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from packages.B.EXP import anon, backends, config, handoff
+from packages.B.EXP import anon, backends, config, handoff, report
 from packages.B.EXP.test_exp import A_GPU, BUDGET, SMOKE
 
 NEAR, FAR = 1000., 9000.
@@ -216,6 +218,152 @@ def test_simulated_or_unpaired_runs_are_not_compared(tmp_path):
             assert s["comparable"] and not s["entry"]["matches_reviewed"]
         else:
             assert not s["comparable"] and s["arm_difference"] is None and any(word in x for x in s["refusals"])
+
+
+def chunk(kind, data=b"", crc=None):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) if crc is None else crc)
+
+
+SIGN, IEND = b"\x89PNG\r\n\x1a\n", chunk(b"IEND")
+IHDR = chunk(b"IHDR", struct.pack(">IIBBBBB", 512, 512, 8, 2, 0, 0, 0))
+
+
+def lines(rgb, kind=0):
+    """未压缩的扫描行。kind 为 0 不滤波，为 2 则减去上一行。"""
+    up = rgb if kind == 0 else rgb - np.vstack([np.zeros_like(rgb[:1]), rgb[:-1]])
+    return b"".join(bytes([kind]) + row.tobytes() for row in up)
+
+
+def packed(data, *cuts):
+    """按给定位置切开压缩流，组成只有三种块的 PNG。"""
+    edges = [0, *cuts, len(data)]
+    return SIGN + IHDR + b"".join(chunk(b"IDAT", data[a:b]) for a, b in zip(edges, edges[1:])) + IEND
+
+
+def repack(folder, change, names=None):
+    """用 change(像素) 的字节替换输出图，同时更新日志里的摘要。"""
+    rows = [json.loads(x) for x in (folder / "attempts.jsonl").read_text().splitlines()]
+    for row in rows:
+        path = folder / f"{row['arm']}-{row['run']}.png"
+        if names is None or path.stem in names:
+            path.write_bytes(change(config.png_array(path.read_bytes())))
+            row["output"] = sha256(path.read_bytes()).hexdigest()
+    (folder / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+
+
+@pytest.mark.parametrize("encode", [
+    lambda a: packed(zlib.compress(lines(a), 0)), lambda a: packed(zlib.compress(lines(a), 1)), lambda a: packed(zlib.compress(lines(a, 2), 9)),
+    lambda a: packed(zlib.compress(lines(a), 6), 1, 2, 2, 700)], ids=["stored", "fast", "up-filter", "split"])
+def test_other_compression_of_the_same_pixels_is_accepted(tmp_path, encode):
+    """换压缩级别、滤波和分块都不影响汇总，原文件不变。严格导出入口照旧拒绝。"""
+    folder, inputs, approved = made(tmp_path)
+    plain = json.loads(anon.load_run(folder, inputs, approved, OPERATOR, BUDGET)["summary.json"])
+    repack(folder, encode)
+    before = snapshot(folder)
+    files = anon.load_run(folder, inputs, approved, OPERATOR, BUDGET)
+    assert snapshot(folder) == before and json.loads(files["summary.json"]) == plain and plain["comparable"]
+    want = sha256(before["N-cold.png"]).hexdigest()
+    assert want in files["attempts.csv"].decode()
+    with pytest.raises(config.ConfigError, match="编码版本不同"):
+        report.output(folder, {"evidence_ref": "N-cold.png", "output_sha256": want})
+
+
+def test_identical_pixels_are_noticed_across_encodings(tmp_path):
+    """两组像素相同、压缩流不同，仍须认出控制可能没有生效。"""
+    folder, inputs, approved = made(tmp_path)
+    same = config.png_array((folder / "N-cold.png").read_bytes())
+    repack(folder, lambda _: packed(zlib.compress(lines(same), 1)), {"C-cold"})
+    s = json.loads(anon.load_run(folder, inputs, approved, OPERATOR, BUDGET)["summary.json"])
+    assert not s["comparable"] and any("完全相同" in x for x in s["refusals"])
+
+
+RGB = np.random.default_rng(0).integers(0, 256, (512, 512, 3), np.uint8)
+FLAT = lines(RGB)
+DATA = zlib.compress(FLAT, 1)
+IDAT = chunk(b"IDAT", DATA)
+
+
+def header(*fields):
+    return SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", *fields)) + IDAT + IEND
+
+
+def preset():
+    c = zlib.compressobj(zdict=b"FAKE-private")
+    return c.compress(FLAT) + c.flush()
+
+
+BAD = {
+    "text": (SIGN + IHDR + chunk(b"tEXt", b"k\0FAKE-private") + IDAT + IEND, "附加块"),
+    "exif": (SIGN + IHDR + IDAT + chunk(b"eXIf", b"FAKE") + IEND, "附加块"),
+    "unknown": (SIGN + IHDR + chunk(b"prVt", b"FAKE") + IDAT + IEND, "附加块"),
+    "palette": (SIGN + IHDR + chunk(b"PLTE", b"\0\0\0") + IDAT + IEND, "附加块"),
+    "tail": (SIGN + IHDR + IDAT + IEND + b"FAKE", "尾随"),
+    "long-tail": (SIGN + IHDR + IDAT + IEND + b"PK\3\4" + b"x" * 40, "尾随"),
+    "second-png": (packed(DATA) + SIGN + IHDR + chunk(b"IDAT") + IEND, "尾随"),
+    "second-end": (SIGN + IHDR + IDAT + IEND + IEND, "次序"),
+    "after-end": (SIGN + IHDR + IDAT + IEND + chunk(b"IDAT", b"FAKE"), "次序"),
+    "no-end": (SIGN + IHDR + IDAT, "次序"),
+    "no-data": (SIGN + IHDR + IEND, "次序"),
+    "late-header": (SIGN + IDAT + IHDR + IEND, "次序"),
+    "two-headers": (SIGN + IHDR + IHDR + IDAT + IEND, "次序"),
+    "end-with-data": (SIGN + IHDR + IDAT + chunk(b"IEND", b"FAKE"), "结束块"),
+    "header-crc": (SIGN + IHDR[:-1] + bytes([IHDR[-1] ^ 1]) + IDAT + IEND, "校验和"),
+    "data-crc": (SIGN + IHDR + chunk(b"IDAT", DATA, 0) + IEND, "校验和"),
+    "end-crc": (SIGN + IHDR + IDAT + chunk(b"IEND", crc=0), "校验和"),
+    "cut": (packed(DATA)[:-20], "不完整"),
+    "huge-length": (SIGN + IHDR + b"\xff\xff\xff\xffIDAT" + DATA + IEND, "不完整"),
+    "not-png": (b"\xff\xd8\xff\xe0" + DATA, "不是 PNG"),
+    "size": (header(511, 512, 8, 2, 0, 0, 0), "尺寸或格式"),
+    "giant": (header(2 ** 31 - 1, 2 ** 31 - 1, 8, 2, 0, 0, 0), "尺寸或格式"),
+    "rgba": (header(512, 512, 8, 6, 0, 0, 0), "尺寸或格式"),
+    "sixteen-bit": (header(512, 512, 16, 2, 0, 0, 0), "尺寸或格式"),
+    "interlaced": (header(512, 512, 8, 2, 0, 0, 1), "尺寸或格式"),
+    "stream-tail": (packed(DATA + b"FAKE-private"), "多余数据"),
+    "two-streams": (packed(DATA + zlib.compress(b"FAKE")), "多余数据"),
+    "empty-second-stream": (packed(DATA + zlib.compress(b"")), "多余数据"),
+    "extra-row": (packed(zlib.compress(FLAT + b"FAKE", 1)), "多余数据"),
+    "short": (packed(zlib.compress(FLAT[:-1], 1)), "不完整"),
+    "unfinished": (packed(DATA[:-4]), "不完整"),
+    "bomb": (packed(zlib.compress(bytes(64 << 20), 9)), "多余数据"),
+    "adler": (packed(DATA[:-1] + bytes([DATA[-1] ^ 1])), "损坏"),
+    "raw-deflate": (packed(DATA[2:-4]), "损坏"),
+    "dictionary": (packed(preset()), "损坏"),
+    "filter": (packed(zlib.compress(b"\5" + FLAT[1:], 1)), "滤波"),
+    "oversized": (packed(DATA) + bytes(1 << 20), "过大"),
+}
+
+
+@pytest.mark.parametrize("name", BAD)
+def test_malicious_png_refused(tmp_path, name, capsys):
+    """日志摘要都与文件相符，只靠结构检查拦截。命令行也须拒绝，且不留下任何输出。"""
+    raw, match = BAD[name]
+    folder, inputs, approved = made(tmp_path)
+    repack(folder, lambda _: raw, {"D-warm"})
+    before = snapshot(folder)
+    refused(folder, inputs, approved, match)
+    args = ["--run", str(folder), "--inputs", str(inputs), "--digest", approved, "--operator", OPERATOR, "--budget", "CNY", "1", "10", "APP-12345"]
+    assert anon.main([*args, "--to", str(tmp_path / "out")]) == 2 and not (tmp_path / "out").exists()
+    assert snapshot(folder) == before and "FAKE" not in "".join(capsys.readouterr())
+
+
+def test_output_path_and_digest_are_fixed(tmp_path):
+    folder, _, _ = made(tmp_path)
+    row = json.loads((folder / "attempts.jsonl").read_text().splitlines()[0])
+    assert anon.read_output(folder, row) == (folder / "N-cold.png").read_bytes()
+    outside = tmp_path / "N-cold.png"
+    outside.write_bytes((folder / "N-cold.png").read_bytes())
+    for change, match in (({"output": "0" * 64}, "摘要"), ({"arm": "../N"}, "路径"), ({"run": "../cold"}, "路径"), ({"run": "third"}, "路径")):
+        with pytest.raises(config.ConfigError, match=match):
+            anon.read_output(folder, {**row, **change})
+    (folder / "N-cold.png").unlink()
+    with pytest.raises(config.ConfigError, match="缺失"):
+        anon.read_output(folder, row)
+    try:
+        (folder / "N-cold.png").symlink_to(outside)
+    except OSError:
+        return  # 本机不能建符号链接
+    with pytest.raises(config.ConfigError, match="路径"):
+        anon.read_output(folder, row)
 
 
 @pytest.mark.skipif(not (A_GPU / "run.py").is_file(), reason="PR #54 尚未合入")
