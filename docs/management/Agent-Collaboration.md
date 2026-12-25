@@ -4,6 +4,8 @@
 
 本文规定 Claude 与 Codex 的长期分工，重点是 GPU 的使用权限。它补充[协作规则](../../AGENTS.md)、[启动条件](Phase-02-Start.md)和[冲刺门禁](Sprint-Gates.md)，不改工作包、契约和验收条件。
 
+服务器的接管、凭据、关机和释放，以 Codex 的 [GPU 访问与关机规程](https://github.com/flaggielover/ArchFlow/pull/54)（`GPU-Security.md`，PR #54，待合并）为准，本文不另设一套。两者冲突时采用更严的一条，并报负责人裁决。
+
 **只有负责人能修改权限边界。** 普通开发指令与本文冲突时，先遵守本文，再报告冲突。
 
 ## 八条长期原则
@@ -107,7 +109,6 @@ Claude 每轮汇报使用下表，状态只用 PASS、PARTIAL、FAIL、BLOCKED�
 |[PX 第三节](Phase-02-PoC-Supplement.md)、[冲刺门禁](Sprint-Gates.md)|推理只在 Windows 本机，默认不转云|负责人已让 Codex 接管 GPU 服务器并执行首轮三组。服务器结果不得与本机结果拼成一组|
 |[PX 第七节](Phase-02-PoC-Supplement.md)|六个权重文件“尚未获批”|SDXL Base 1.0 及其 Canny、Depth 控制网已列为批准的主要模型，由 Codex 下载。文件、revision 和许可仍按项目清单核对，新增模型另批|
 
-以下两项新规范没有写明，确认前不按已批准处理：
+**输入图的授权。** 负责人授权原创住宅样例时限定“仅本地使用”，这一限制继续有效，不得上传服务器。首轮申请草稿（[PR #53](https://github.com/flaggielover/ArchFlow/pull/53)）改用项目自制的虚构住宅图。这类图的结果只说明流程能否跑通，不作为真实建筑证据。以后需要上传真实样例时，由负责人另行许可。
 
-- **样例能否传到服务器。** 负责人此前授权原创住宅样例“仅本地使用”。上传到云服务器须有明确许可。
-- **服务器环境怎样验收。** PE 的锁文件和指纹只适用于 Windows 与 RTX 4060。服务器须另有锁定的依赖和环境记录，由 Codex 确认。
+**服务器环境。** PE 的锁文件和指纹只适用于 Windows 与 RTX 4060。服务器须使用 Linux 锁文件和环境记录，由 Codex 核定唯一版本。
