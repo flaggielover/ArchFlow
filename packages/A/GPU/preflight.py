@@ -91,12 +91,32 @@ def package_list():
     return json.loads(data)
 
 
+def check_lock(packages):
+    """Compare the runtime to every pinned distribution, including direct CUDA wheel URLs."""
+    import re
+    from urllib.parse import unquote
+    raw=Path(__file__).with_name('linux.lock').read_bytes().replace(b'\r\n',b'\n')
+    require(hashlib.sha256(raw).hexdigest()=='afd072282556dbf73dd586303e1a428350cb78b81e8ed0e4e77874bf501ea7a5','lock digest')
+    def key(name):
+        return re.sub(r'[-_.]+','-',name.lower())
+    installed={key(p['name']):p['version'] for p in packages}
+    require(len(installed)==len(packages),'ambiguous packages')
+    for line in raw.decode().splitlines():
+        if ' @ ' in line:
+            name,url=line.split(' @ ')
+            version=unquote(url.rsplit('/',1)[1]).split('-')[1]
+        else:
+            name,version=line.split()[0].split('==')
+        require(installed.get(key(name))==version,'package outside lock: '+name)
+
+
 def verify(report):
     validate(report)
     require(cmd(sys.executable, '-I', '-m', 'pip', 'check') == 'No broken requirements found.', 'pip check')
     import torch, torchvision, diffusers, accelerate, transformers, safetensors, cv2, numpy
     require(diffusers.__version__ == '0.35.1', 'diffusers')
     report['packages'] = package_list()
+    check_lock(report['packages'])
     report['idle'] = []
     for i in range(5):
         if i:

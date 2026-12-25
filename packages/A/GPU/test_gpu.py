@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import numpy as np
 from PIL import Image
 from packages.A.GPU import analysis as q, weights as w, preflight as pe, run
@@ -223,12 +223,12 @@ class Protocol(unittest.TestCase):
         self.assertRaises(ValueError,w.digest,path,dict(row,bytes=4))
 
     def test_input_authority_and_depth(self):
-        z=np.array([[255,1]],np.uint8)
-        imgs=dict(mask=z>0,depth=z)
+        z=np.array([[255,0]],np.uint8)
+        imgs=dict(mask=np.ones_like(z),depth=z)
         meta=dict(sample='AF-H02',rights_ref='owner-20261226-one-instance-technical',
-                  depth_map='inverse near-white, invalid black',depth_pins=[[0,0,255],[0,1,1]])
+                  depth_map='inverse near-white, invalid black',near=10,far=20,depth_pins=[[0,0,255,10],[0,1,0,20]])
         run.authorize_input(meta,imgs)
-        for change in [dict(rights_ref=None),dict(sample='house-demo-01-pad512'),dict(depth_pins=[])]:
+        for change in [dict(rights_ref=None),dict(sample='house-demo-01-pad512'),dict(depth_pins=[]),dict(depth_pins=[[0,0,255,14],[0,1,0,20]])]:
             self.assertRaises(ValueError,run.authorize_input,dict(meta,**change),imgs)
         self.assertRaises(ValueError,run.authorize_input,meta,dict(imgs,depth=z[:,::-1]))
 
@@ -242,3 +242,73 @@ class Protocol(unittest.TestCase):
             run.dispatch(args,{})
             self.assertEqual([c.kwargs['args'][0] for c in process.call_args_list],list(run.CONTROL))
             process.return_value.join.assert_called_with(1200)
+
+    def test_binding_mismatch(self):
+        for public in (b'bad',b'ssh-ed25519 '+b'fixture'):
+            self.assertRaises(ValueError,run.check_binding,'0'*64,public)
+
+    def test_lock_and_cuda_variant(self):
+        from urllib.parse import unquote
+        rows=[]
+        for item in (q.HERE/'linux.lock').read_text().splitlines():
+            if ' @ ' in item:
+                name=item.split()[0]
+                version=unquote(item.rsplit('/',1)[1]).split('-')[1]
+            else:
+                name,version=item.split()[0].split('==')
+            rows.append(dict(name=name,version=version))
+        pe.check_lock(rows)
+        self.assertRaises(ValueError,pe.check_lock,rows[:-1])
+        next(r for r in rows if r['name']=='torch')['version']='2.6.0+cpu'
+        self.assertRaises(ValueError,pe.check_lock,rows)
+
+    def test_incomplete_tail_and_extra_exit(self):
+        for row in synthetic():
+            run.append(self.path,row)
+        run.append(self.path,dict(arm='D',status='failed',failure='worker_exit'))
+        count=q.counts(self.path)[1]
+        self.assertEqual((count['not_started'],count['attempts']),(0,7))
+        with (self.path/'attempts.jsonl').open('ab') as f:
+            f.write(b'{"arm":')
+        count=q.counts(self.path)[1]
+        self.assertTrue(count['damaged_tail'])
+        self.assertIsNone(count['not_started'])
+        self.assertRaises(ValueError,q.export,self.path,{})
+
+    def test_runtime_pairing(self):
+        for key in ('attention','tf32','commit','lock','encoding','deterministic_algorithms'):
+            rows=synthetic()
+            rows[-1][key]='drift'
+            self.assertRaises(ValueError,q.validate,rows)
+
+    def test_preserve_corrupt_source_log_but_block_acceptance(self):
+        from packages.A.GPU.restore_check import snapshot,restore
+        src=self.path/'source'
+        src.mkdir()
+        (src/'attempts.jsonl').write_bytes(b'{}\n{"unfinished":')
+        baseline=self.path/'original'
+        record=self.path/'result'
+        restored=self.path/'copy'
+        digest=snapshot(src,baseline)
+        with self.assertRaisesRegex(ValueError,'original logs damaged'):
+            restore(src,restored,record,baseline,digest)
+        evidence=json.loads(record.read_bytes())
+        self.assertTrue(evidence['byte_verified'])
+        self.assertEqual(evidence['invalid_log_lines'],[['attempts.jsonl',2]])
+        self.assertEqual((restored/'attempts.jsonl').read_bytes(),(src/'attempts.jsonl').read_bytes())
+
+    def test_first_worker_exit_is_real_parent_observation(self):
+        args=Mock(stop_epoch=time.time()+3000,output=self.path)
+        with patch.object(run.multiprocessing,'get_context') as context:
+            worker=context.return_value.Process.return_value
+            worker.is_alive.return_value=False
+            worker.exitcode=9
+            with self.assertRaises(RuntimeError):
+                run.dispatch(args,{'environment':'fixture'})
+        rows,info=q.counts(self.path)
+        self.assertEqual((len(rows),info['not_started']),(1,5))
+        row=rows[0]
+        self.assertIs(row['synthetic'],False)
+        self.assertEqual((row['run'],row['time_source'],row['failure']),
+                         ('cold','parent_window','worker_exit'))
+        self.assertLessEqual(row['start'],row['end'])

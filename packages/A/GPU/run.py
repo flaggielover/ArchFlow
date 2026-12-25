@@ -226,13 +226,28 @@ def worker(arm,a,base):
             append(a.output,row)
 
 
+# Opaque binding covers the nonce-bearing approved input manifest and the target host public key.
+APPROVAL='12ee2245a818e81340d1548f52ae615d493418288935253b4beb2f66bf2d6300'
+
+
+def check_binding(digest,public):
+    fields=public.split()
+    qa.require(len(fields)>=2 and fields[0]==b'ssh-ed25519','host identity')
+    stamp=qa.sha(b'AF-single-v1\0'+bytes.fromhex(digest)+b'\0'+b' '.join(fields[:2]))
+    qa.require(stamp==APPROVAL,'unapproved manifest or host')
+
+
 def authorize_input(meta,images):
     qa.require(meta['sample']=='AF-H02' and
                meta.get('rights_ref')=='owner-20261226-one-instance-technical','unapproved sample')
     qa.require(meta.get('depth_map')=='inverse near-white, invalid black','depth convention')
     pins=meta.get('depth_pins',[])
     qa.require(len(pins)==2 and pins[0][2]>pins[1][2],'depth anchors')
-    for y,x,value in pins:
+    near,far=meta['near'],meta['far']
+    qa.require(0<near<far and pins[0][3]<pins[1][3],'axial range')
+    for y,x,value,mm in pins:
+        qa.require(near<=mm<=far and int(255*(1/mm-1/far)/(1/near-1/far)+.5)==value,
+                   'inverse depth mismatch')
         qa.require(0<=y<512 and 0<=x<512 and images['mask'][y,x] and
                    int(images['depth'][y,x])==value,'depth polarity')
 
@@ -244,11 +259,15 @@ def main(a):
     qa.config(qa.HERE/'technical.json')
     meta,images=qa.inputs(a.inputs,a.digest)
     authorize_input(meta,images)
-    qa.require(len(a.revision)==40 and all(c in '0123456789abcdef' for c in a.revision),'revision')
+    host=Path('/etc/ssh/ssh_host_ed25519_key.pub')
+    qa.require(not host.is_symlink() and host.is_file() and host.stat().st_uid==0,'host key file')
+    check_binding(a.digest,host.read_bytes())
+    qa.require(len(a.revision)==40 and a.revision!='0'*40 and all(c in '0123456789abcdef' for c in a.revision),'revision')
     report=json.loads(a.report.read_bytes())
     qa.require(report['status']=='probe_ok' and 0<=time.time()-report['time']<1800,'preflight')
     preflight.validate(report,network=False)
     qa.require(preflight.package_list()==report['packages'],'runtime changed')
+    preflight.check_lock(report['packages'])
     qa.require(len(report['idle'])==5 and max(report['idle'])<=10 and
                report['cuda']['runtime']=='12.4' and '4090D' in report['cuda']['name'].replace(' ',''),'profile')
     current=preflight.device()
@@ -268,10 +287,10 @@ def main(a):
     scripts={p.name:qa.sha(p.read_bytes()) for p in qa.HERE.glob('*.py')}
     common=dict(environment=report['environment'],config=qa.CONFIG_SHA,inputs=a.digest,phase=a.phase,
                 script=fingerprint(scripts),fraction=fraction,weights=fingerprint(checked),
-                commit=a.revision,deadline=a.stop_epoch,preflight=qa.sha(a.report.read_bytes()),
+                commit=a.revision,commit_source='operator-supplied',deadline=a.stop_epoch,preflight=qa.sha(a.report.read_bytes()),
                 lock=qa.sha((qa.HERE/'linux.lock').read_bytes()),encoding=ENCODING)
     if a.phase=='paired':
-        qa.require(all(smoke[0][k]==common[k] for k in ('weights','script','config')),'smoke version')
+        qa.require(all(smoke[0][k]==common[k] for k in ('weights','script','config','lock','commit','encoding')),'smoke version')
     for name,obj in [('run',common),('models',checked),('scripts',scripts),('input',meta),
                      ('settings',qa.config(qa.HERE/'technical.json'))]:
         (a.output/(name+'.json')).write_text(json.dumps(obj,indent=2))
@@ -287,6 +306,7 @@ def dispatch(a,common):
     for arm in CONTROL:
         reserve(a.stop_epoch,150)
         proc=multiprocessing.get_context('spawn').Process(target=worker,args=(arm,a,common))
+        started=time.time()
         proc.start()
         proc.join(min(1200,max(0,a.stop_epoch-time.time()-20)))
         timed_out=proc.is_alive()
@@ -297,10 +317,22 @@ def dispatch(a,common):
                 proc.kill()
                 proc.join(5)
         if timed_out or proc.exitcode!=0:
-            log=a.output/'attempts.jsonl'
-            rows=[json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+            rows,info=qa.counts(a.output)
+            if info['damaged_tail']:
+                (a.output/'failure.json').write_text(json.dumps(dict(arm=arm,failure='truncated_log',code=proc.exitcode)))
+                raise RuntimeError('partial attempt record preserved')
             if not rows or rows[-1]['arm']!=arm or rows[-1]['status']!='failed':
-                append(a.output,dict(arm=arm,status='failed',failure='worker_exit',stop_reason='timeout' if timed_out else 'exit',code=proc.exitcode))
+                done=[r for r in rows if r['arm']==arm]
+                ended=time.time()
+                if len(done)>=2:
+                    (a.output/'failure.json').write_text(json.dumps(dict(arm=arm,failure='worker_exit',code=proc.exitcode)))
+                else:
+                    # Parent observation window for an attempt without a child receipt.
+                    begin=done[-1]['end'] if done else started
+                    append(a.output,dict(common,arm=arm,arm_name=qa.LABELS[arm],run=('cold','warm')[len(done)],
+                                         synthetic=False,status='failed',failure='worker_exit',
+                                         stop_reason='timeout' if timed_out else 'exit',code=proc.exitcode,
+                                         start=begin,end=ended,total_s=ended-begin,time_source='parent_window'))
             raise RuntimeError('stopped; preserve run and start a fresh triplet after investigation')
 
 

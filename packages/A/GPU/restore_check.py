@@ -62,6 +62,7 @@ def restore(source,target,record,baseline,digest):
     if before!=expected:
         raise ValueError('source differs from original inventory')
     target.mkdir(mode=0o700,parents=True)
+    damaged_logs=[]
     for name in before:
         out=target/name
         out.parent.mkdir(exist_ok=True,parents=True)
@@ -75,12 +76,18 @@ def restore(source,target,record,baseline,digest):
         elif out.suffix=='.json':
             json.loads(out.read_bytes())
         elif out.suffix=='.jsonl':
-            for line in out.read_bytes().splitlines():
-                json.loads(line)
+            with out.open('rb') as log:
+                for number,line in enumerate(log,1):
+                    try:
+                        json.loads(line)
+                    except (ValueError,UnicodeError):
+                        damaged_logs.append([name,number])
     if before!=manifest(target) or before!=manifest(source):
         raise ValueError('restore differs')
     with record.open('x',encoding='utf8') as f:
-        json.dump(before,f,indent=2)
+        json.dump(dict(files=before,byte_verified=True,invalid_log_lines=damaged_logs),f,indent=2)
+    if damaged_logs:
+        raise ValueError('byte recovery verified, original logs damaged; block acceptance')
     return len(before)
 
 

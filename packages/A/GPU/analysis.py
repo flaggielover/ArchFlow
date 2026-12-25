@@ -87,6 +87,8 @@ def validate(records):
         require((row['arm'],row['run'])==(arm,run) and row['status']=='ok' and
                 row.get('synthetic') is False,'incomplete or synthetic')
         require(all(row[f] and row[f]==records[0][f] for f in common),'unpaired')
+        for field in ('attention','tf32','deterministic_algorithms','commit','lock','encoding','deadline','preflight'):
+            require((field in row)==(field in records[0]) and row.get(field)==records[0].get(field),'unpaired '+field)
         require(row['config']==CONFIG_SHA and row['steps']==12 and row['phase'] in ('smoke','paired'),'settings')
         expected={'N':None,'C':'canny','D':'depth'}[arm]
         require(row['condition']==expected and row['control']==(None if arm=='N' else
@@ -100,8 +102,18 @@ def validate(records):
 
 def counts(folder):
     log=folder/'attempts.jsonl'
-    rows=[json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
-    summary={'planned':6,'not_started':6-len(rows),'attempts':len(rows),'ok':sum(x['status']=='ok' for x in rows),
+    raw=log.read_bytes() if log.exists() else b''
+    complete,_,tail=raw.rpartition(b'\n')
+    rows=[json.loads(x) for x in complete.splitlines()]
+    slots={(r['arm'],r['run']) for r in rows if r.get('arm') in LABELS and r.get('run') in ('cold','warm')}
+    for r in rows:
+        if r.get('failure')=='worker_exit' and 'run' not in r and r.get('arm') in LABELS:
+            for phase in ('cold','warm'):
+                if (r['arm'],phase) not in slots:
+                    slots.add((r['arm'],phase))
+                    break
+    summary={'planned':6,'not_started':None if tail else 6-len(slots),'damaged_tail':bool(tail),
+             'confirmed_started':len(slots),'attempts':len(rows),'ok':sum(x['status']=='ok' for x in rows),
              'oom':sum(x.get('failure')=='cuda_oom' for x in rows),'human_review':None}
     (folder/'counts.json').write_text(json.dumps(summary))
     return rows,summary
@@ -109,6 +121,7 @@ def counts(folder):
 
 def export(folder,images):
     rows,summary=counts(folder)
+    require(not summary['damaged_tail'],'partial log')
     validate(rows)
     result={}
     for row in rows:
