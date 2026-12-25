@@ -98,6 +98,8 @@ def validate(records):
 
     # Different workers may enumerate default names in different orders.
     # The warm call must preserve its own worker's exact scheduler evidence.
+    by_order={}
+    by_raw={}
     for cold,warm in zip(records[::2],records[1::2]):
         raw=cold.get('scheduler_raw')
         names=cold.get('scheduler_defaults')
@@ -106,6 +108,9 @@ def validate(records):
         require(isinstance(names,list) and all(isinstance(n,str) and n for n in names)
                 and len(names)==len(set(names)) and warm.get('scheduler_defaults')==names
                 and sorted(names)==sorted(records[0]['scheduler_defaults']),'scheduler defaults mismatch')
+        order=tuple(names)
+        require(by_order.setdefault(order,raw)==raw and by_raw.setdefault(raw,order)==order,
+                'conflicting scheduler evidence')
     for offset in (0,1):
         require(len({row['output'] for row in records[offset::2]})==3,'identical arms')
 

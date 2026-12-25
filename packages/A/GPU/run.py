@@ -202,7 +202,7 @@ def worker(arm,a,base):
         monitor.start()
         try:
             if arm=='N' and run=='cold':
-                fresh_probe(a.probe,row['start'])
+                check_first_probe(a.probe,row)
             reserve(a.stop_epoch)
             torch.cuda.set_per_process_memory_fraction(base['fraction'])
             torch.cuda.reset_peak_memory_stats()
@@ -230,7 +230,7 @@ def worker(arm,a,base):
         except Exception as exc:
             reasons={'outside budget':'budget','blank output':'blank_output',
                      'invalid encoding':'numeric','nonfinite decode':'numeric'}
-            row['failure']=reasons.get(str(exc),type(exc).__name__)
+            row.setdefault('failure',reasons.get(str(exc),type(exc).__name__))
             if isinstance(exc,torch.cuda.OutOfMemoryError):
                 row.update(failure='cuda_oom',peak_allocated=torch.cuda.max_memory_allocated(),
                            peak_reserved=torch.cuda.max_memory_reserved())
@@ -271,6 +271,14 @@ def authorize_input(meta,images):
 def fresh_probe(report,now=None):
     now=time.time() if now is None else now
     qa.require(report['status']=='probe_ok' and 0<=now-report['time']<1800,'preflight')
+
+
+def check_first_probe(report,row):
+    try:
+        fresh_probe(report,row['start'])
+    except ValueError:
+        row.update(stage='preflight',failure='preflight_expired')
+        raise
 
 
 def main(a):

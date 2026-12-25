@@ -17,7 +17,7 @@ def synthetic():
               scheduler='Euler',noise='n',initial='a',latent='l',embedding='e',script='s',
               fraction=.8,phase='smoke',steps=12,status='ok',total_s=1,denoise_s=.4,
               peak_reserved=3,peak_allocated=2,telemetry=[{'gpu_pct':3}])
-    return [dict(base,scheduler_raw=q.sha(('raw-'+k).encode()),scheduler_defaults=['a','b'] if k=='N' else ['b','a'],
+    return [dict(base,scheduler_raw=q.sha(b'ab' if k=='N' else b'ba'),scheduler_defaults=['a','b'] if k=='N' else ['b','a'],
                  output=q.sha(k.encode()),arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
             for k in 'NCD' for r in cfg['passes']]
 
@@ -121,6 +121,22 @@ class Protocol(unittest.TestCase):
             for row in rows[-2:]:
                 row['scheduler_defaults']=value
             self.assertRaises(ValueError,q.validate,rows)
+
+    def test_scheduler_order_and_raw_digest_must_correspond(self):
+        for field in ('scheduler_raw','scheduler_defaults'):
+            rows=synthetic()
+            for row in rows[2:4]:
+                row[field]=rows[0][field]
+            self.assertRaisesRegex(ValueError,'conflicting scheduler',q.validate,rows)
+
+    def test_first_probe_failure_has_distinct_cause(self):
+        receipt=dict(time=1,status='probe_ok')
+        row=dict(start=1800,stage='preprocess')
+        run.check_first_probe(receipt,row)
+        self.assertNotIn('failure',row)
+        row.update(start=1801)
+        self.assertRaises(ValueError,run.check_first_probe,receipt,row)
+        self.assertEqual((row['failure'],row['stage']),('preflight_expired','preflight'))
 
     def test_probe_expires_during_verification(self):
         receipt=dict(status='probe_ok',time=100)
