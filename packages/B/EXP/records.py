@@ -18,9 +18,9 @@ FAILURES = {
     "condition": ("CONTROL_MISMATCH", True), "interrupted": ("INTERRUPTED", False), "storage": ("STORAGE_FAILED", True),
 }
 STAGES = ("validate", "load", "preprocess", "inference", "decode", "store")
-CAPABILITY = {"mock": "cap_expmock0001"}
+CAPABILITY = {"mock": "cap_expmock0001", "a-gpu": "cap_expsdxl0001"}  # a-gpu 是 packages/A/GPU/run.py，只导入它的结果
 FIELD_TYPES = {"seed": "integer", "steps": "integer", "strength": "number", "guidance_scale": "number", "width": "integer",
-               "height": "integer", "scheduler": "string", "x_dtype": "string", "x_vae_encode": "string", "x_original_size": "string",
+               "height": "integer", "scheduler": "string", "x_dtype": "string", "x_vae_dtype": "string", "x_vae_encode": "string", "x_negative": "string", "x_original_size": "string",
                "x_crops_top_left": "string", "x_target_size": "string", "x_memory": "string", "x_vae_tile_px": "integer",
                "x_attention": "string", "x_deterministic": "boolean"}
 
@@ -103,7 +103,8 @@ def settings(plan, seed):
     c = plan.config
     s, z = c["settings"], c["size_conditioning"]
     values = {"seed": seed, **{f: s[f] for f in ("steps", "strength", "guidance_scale", "width", "height", "scheduler")},
-              "x_dtype": s["dtype"], "x_vae_encode": s["vae_encode"], "x_original_size": size_text(z["original_size"]),
+              "x_dtype": s["dtype"], "x_vae_dtype": s["vae_dtype"], "x_vae_encode": s["vae_encode"], "x_original_size": size_text(z["original_size"]),
+              "x_negative": {None: "zeros", "": "encoded_empty"}.get(c["prompt"]["negative"], "text"),
               "x_crops_top_left": size_text(z["crops_top_left"]), "x_target_size": size_text(z["target_size"]),
               "x_memory": c["memory"]["strategy"], "x_vae_tile_px": c["memory"]["vae_tile_px"] or 0,
               "x_attention": c["determinism"]["attention"], "x_deterministic": c["determinism"]["deterministic_algorithms"]}
@@ -117,14 +118,14 @@ def control_weight(plan, arm):
 
 
 def request(plan, block, token_checks):
-    """IF 的 run.request。同一对里三组只有 task 和 controls 不同。"""
+    """IF 的 run.request。同一对里三组只有 task 和 controls 不同。IF 不收空串，空负提示写 null，另由 x_negative 注明。"""
     c, meta = plan.config, plan.samples[block.sample_id].meta
     controls = [] if block.arm == "none" else [{"control_id": meta["controls"][block.arm], "weight": control_weight(plan, block.arm),
                                                 **c["control"]}]
     return {"task": "controlled_image_to_image" if controls else "image_to_image", "capability_id": CAPABILITY[plan.backend],
             "source_view_id": meta["source_view_id"], "input_asset_id": meta["input_asset_id"], "parent_result_id": None,
             "brief": meta["brief_ref"],
-            "prompt": {"positive": c["prompt"]["positive"], "negative": c["prompt"]["negative"], "compiler": None,
+            "prompt": {"positive": c["prompt"]["positive"], "negative": c["prompt"]["negative"] or None, "compiler": None,
                        "language": c["prompt"]["language"], "review_text": None, "vocabulary_version": None, "token_checks": token_checks},
             "settings": settings(plan, block.seed), "controls": controls}
 
@@ -141,7 +142,7 @@ def expected_effective(plan, block):
                 "weight_sha256": control_weight(plan, block.arm)["sha256"], **c["control"]}}
 
 
-def attempt_event(plan, block, repeat, state, *, synthetic, env_ref, attempt_id, event_no, retry_of, params_ref, operator, status, **more):
+def attempt_event(plan, block, repeat, *, synthetic, env_ref, attempt_id, event_no, retry_of, params_ref, operator, status, **more):
     """一条 IF 1.0.1 experiment_attempt。字段名与 packages/A/LOG/attempts.csv 相同。"""
     meta, repeats = plan.samples[block.sample_id].meta, plan.config["repeats"]
     row = {"contract": "experiment_attempt", "contract_version": "1.0", "attempt_id": attempt_id, "event_no": event_no, "event_at": now(),
@@ -156,7 +157,7 @@ def attempt_event(plan, block, repeat, state, *, synthetic, env_ref, attempt_id,
     need(more.keys() <= row.keys() and 0 <= repeat < repeats, "台账字段不符")
     row.update(more)
     if status == "succeeded" and row["peak_allocated_mib"] is None:
-        row["missing_reason"] = "模拟运行，未测资源" if synthetic else "后端没有回报显存"
+        row["missing_reason"] = "模拟运行，未测资源" if synthetic else "执行入口没有回报显存"
     return row
 
 
@@ -167,26 +168,6 @@ def spilled(step_ms, device_peak, device_total):
     later = sorted(step_ms[2:])
     slow = len(later) >= 3 and step_ms[1] > 0 and later[len(later) // 2] > 3 * step_ms[1]
     return slow or bool(device_peak and device_total and device_peak > 0.98 * device_total)
-
-
-def environment_problems(config, env):
-    """把实测环境与配置比较，返回不符项。模拟后端不核对。"""
-    want, got, out = config["environment"], env["stable"], []
-    if not str(got.get("python", "")).startswith(want["python"] + ".") and got.get("python") != want["python"]:
-        out.append(f"Python 为 {got.get('python')}，应为 {want['python']}")
-    for f in ("torch", "cuda"):
-        if got.get(f) != want[f]:
-            out.append(f"{f} 为 {got.get(f)}，应为 {want[f]}")
-    for name, version in want["packages"].items():
-        if got.get("packages", {}).get(name) != version:
-            out.append(f"{name} 为 {got.get('packages', {}).get(name)}，应为 {version}")
-    total = got.get("gpu_total_mib") or 0
-    if total < config["memory"]["min_total_mib"]:
-        out.append(f"显存 {total} MiB，少于配置要求的 {config['memory']['min_total_mib']} MiB")
-    idle = env["observed"].get("idle_util_percent") or []
-    if len(idle) < 5 or any(type(x) is not int or x > config["limits"]["idle_max_util_percent"] for x in idle):
-        out.append(f"运行前 GPU 占用采样为 {idle}，须有 5 次且都不高于 {config['limits']['idle_max_util_percent']}%")
-    return out
 
 
 assert set(ARMS) == {"none", "canny", "depth"}

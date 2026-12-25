@@ -31,7 +31,8 @@
     "guidance_scale": 5.0,
     "scheduler": "EulerDiscreteScheduler",
     "dtype": "fp16",
-    "vae_encode": "mode"
+    "vae_encode": "mode",
+    "vae_dtype": "fp32"
   },
   "size_conditioning": {
     "original_size": [
@@ -54,28 +55,12 @@
   },
   "memory": {
     "strategy": "resident",
-    "vae_tile_px": null,
-    "reserve_mib": 512,
-    "min_total_mib": 15000
+    "vae_tile_px": null
   },
   "determinism": {
     "generator_device": "cpu",
     "attention": "sdpa_math",
     "deterministic_algorithms": true
-  },
-  "environment": {
-    "python": "3.11",
-    "torch": "2.6.0+cu124",
-    "cuda": "12.4",
-    "packages": {
-      "diffusers": "0.35.1",
-      "transformers": "4.55.4",
-      "accelerate": "1.10.1",
-      "safetensors": "0.6.2",
-      "huggingface-hub": "0.34.4",
-      "numpy": "1.26.4",
-      "pillow": "11.3.0"
-    }
   },
   "limits": {
     "max_runs": 3,
@@ -83,8 +68,7 @@
     "heartbeat_s": 300,
     "block_timeout_s": 1200,
     "total_timeout_s": 3600,
-    "min_free_disk_mib": 2048,
-    "idle_max_util_percent": 10
+    "min_free_disk_mib": 2048
   },
   "metrics": {
     "reference_source": "model_geometry",

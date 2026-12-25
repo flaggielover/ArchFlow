@@ -1,12 +1,11 @@
 {
- "schema": "exp-weights 0.1",
+ "schema": "exp-weights 0.2",
  "queried_on": "2026-12-25",
  "license": "Open RAIL++-M",
  "repos": [
   {
    "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
    "revision": "462165984030d82259a11f4367a4eed129e94a7b",
-   "folder": "sdxl-base-1.0",
    "arms": [
     "none",
     "canny",
@@ -16,117 +15,28 @@
     {
      "path": "unet/diffusion_pytorch_model.fp16.safetensors",
      "bytes": 5135149760,
-     "sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139",
-     "git_sha1": null
+     "sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"
     },
     {
      "path": "text_encoder_2/model.fp16.safetensors",
      "bytes": 1389382176,
-     "sha256": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4",
-     "git_sha1": null
+     "sha256": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4"
     },
     {
      "path": "text_encoder/model.fp16.safetensors",
      "bytes": 246144152,
-     "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd",
-     "git_sha1": null
+     "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
     },
     {
      "path": "vae/diffusion_pytorch_model.fp16.safetensors",
      "bytes": 167335342,
-     "sha256": "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68",
-     "git_sha1": null
-    },
-    {
-     "path": "model_index.json",
-     "bytes": 609,
-     "sha256": null,
-     "git_sha1": "6cc5138ddb67e9309c9b4e058e33e52087f1d215"
-    },
-    {
-     "path": "scheduler/scheduler_config.json",
-     "bytes": 479,
-     "sha256": null,
-     "git_sha1": "e5bc8421e047838523be7acfb6720f167f7382f6"
-    },
-    {
-     "path": "tokenizer/merges.txt",
-     "bytes": 524619,
-     "sha256": null,
-     "git_sha1": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
-    },
-    {
-     "path": "tokenizer/special_tokens_map.json",
-     "bytes": 472,
-     "sha256": null,
-     "git_sha1": "2c2130b544c0c5a72d5d00da071ba130a9800fb2"
-    },
-    {
-     "path": "tokenizer/tokenizer_config.json",
-     "bytes": 737,
-     "sha256": null,
-     "git_sha1": "2e8612a429492973fe60635b3f44a28b065cfac0"
-    },
-    {
-     "path": "tokenizer/vocab.json",
-     "bytes": 1059962,
-     "sha256": null,
-     "git_sha1": "469be27c5c010538f845f518c4f5e8574c78f7c8"
-    },
-    {
-     "path": "tokenizer_2/merges.txt",
-     "bytes": 524619,
-     "sha256": null,
-     "git_sha1": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
-    },
-    {
-     "path": "tokenizer_2/special_tokens_map.json",
-     "bytes": 460,
-     "sha256": null,
-     "git_sha1": "ae0c5be6f35217e51c4c000fd325d8de0294e99c"
-    },
-    {
-     "path": "tokenizer_2/tokenizer_config.json",
-     "bytes": 725,
-     "sha256": null,
-     "git_sha1": "a8438e020c4497a429240d6b89e0bf9a6e2ffa92"
-    },
-    {
-     "path": "tokenizer_2/vocab.json",
-     "bytes": 1059962,
-     "sha256": null,
-     "git_sha1": "469be27c5c010538f845f518c4f5e8574c78f7c8"
-    },
-    {
-     "path": "text_encoder/config.json",
-     "bytes": 565,
-     "sha256": null,
-     "git_sha1": "cde352ada4bb95fdad2fc503b8121257cef215a6"
-    },
-    {
-     "path": "text_encoder_2/config.json",
-     "bytes": 575,
-     "sha256": null,
-     "git_sha1": "da1848b5ed17b676f021578838f12c4023b86379"
-    },
-    {
-     "path": "unet/config.json",
-     "bytes": 1680,
-     "sha256": null,
-     "git_sha1": "c8714c90f0e2409156da42781954416cb7df36af"
-    },
-    {
-     "path": "vae/config.json",
-     "bytes": 642,
-     "sha256": null,
-     "git_sha1": "a66a171ba7c8efb1a8fc3bdc64e65318eade8e13"
+     "sha256": "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68"
     }
    ]
   },
   {
    "model_id": "diffusers/controlnet-canny-sdxl-1.0",
    "revision": "eb115a19a10d14909256db740ed109532ab1483c",
-   "folder": "controlnet-canny-sdxl-1.0",
    "arms": [
     "canny"
    ],
@@ -134,21 +44,13 @@
     {
      "path": "diffusion_pytorch_model.fp16.safetensors",
      "bytes": 2502139136,
-     "sha256": "b2e7d3921058a442cc80430d1ec8847f42599c705e2451c95e77cf4dcf8d6c25",
-     "git_sha1": null
-    },
-    {
-     "path": "config.json",
-     "bytes": 1309,
-     "sha256": null,
-     "git_sha1": "c38f38aa9f7b635abd06ccd5d211870d9c8c150b"
+     "sha256": "b2e7d3921058a442cc80430d1ec8847f42599c705e2451c95e77cf4dcf8d6c25"
     }
    ]
   },
   {
    "model_id": "diffusers/controlnet-depth-sdxl-1.0",
    "revision": "17bb97973f29801224cd66f192c5ffacf82648b4",
-   "folder": "controlnet-depth-sdxl-1.0",
    "arms": [
     "depth"
    ],
@@ -156,14 +58,7 @@
     {
      "path": "diffusion_pytorch_model.fp16.safetensors",
      "bytes": 2502139134,
-     "sha256": "66a6813e6bd7270ecfe68206a59ddd605a011ae85321188376605c66e0a4f303",
-     "git_sha1": null
-    },
-    {
-     "path": "config.json",
-     "bytes": 1274,
-     "sha256": null,
-     "git_sha1": "9e36326b51f8c1d0b35cc74aa75cfd2504cc8d5f"
+     "sha256": "66a6813e6bd7270ecfe68206a59ddd605a011ae85321188376605c66e0a4f303"
     }
    ]
   }

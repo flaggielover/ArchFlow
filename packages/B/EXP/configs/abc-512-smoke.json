@@ -6,7 +6,7 @@
   "protocol_ref": "docs/management/Phase-02-PoC-Supplement.md@1b80c75",
   "mode": "real",
   "samples": [
-    "house-demo-01-512"
+    "house-demo-01-pad512"
   ],
   "seeds": [
     42
@@ -16,11 +16,11 @@
     "canny",
     "depth"
   ],
-  "rotate_arms": true,
+  "rotate_arms": false,
   "repeats": 2,
   "prompt": {
-    "positive": "a two-storey modern house with light grey brick walls, dark flat roof, large glass windows, wooden entrance door, overcast daylight, realistic architectural photograph",
-    "negative": "blurry, distorted geometry, warped walls, text, watermark, people",
+    "positive": "Change only the exterior wall finish of this two-storey house to light grey brick. Preserve the window and door positions, roof outline, viewpoint, framing and lighting. Keep everything else unchanged.",
+    "negative": "",
     "language": "en"
   },
   "settings": {
@@ -31,7 +31,8 @@
     "guidance_scale": 5.0,
     "scheduler": "EulerDiscreteScheduler",
     "dtype": "fp16",
-    "vae_encode": "mode"
+    "vae_encode": "mode",
+    "vae_dtype": "fp32"
   },
   "size_conditioning": {
     "original_size": [
@@ -53,29 +54,13 @@
     "end": 1
   },
   "memory": {
-    "strategy": "resident",
-    "vae_tile_px": null,
-    "reserve_mib": 512,
-    "min_total_mib": 15000
+    "strategy": "group_block",
+    "vae_tile_px": 512
   },
   "determinism": {
     "generator_device": "cpu",
-    "attention": "sdpa_math",
-    "deterministic_algorithms": true
-  },
-  "environment": {
-    "python": "3.11",
-    "torch": "2.6.0+cu124",
-    "cuda": "12.4",
-    "packages": {
-      "diffusers": "0.35.1",
-      "transformers": "4.55.4",
-      "accelerate": "1.10.1",
-      "safetensors": "0.6.2",
-      "huggingface-hub": "0.34.4",
-      "numpy": "1.26.4",
-      "pillow": "11.3.0"
-    }
+    "attention": "sdpa_default",
+    "deterministic_algorithms": false
   },
   "limits": {
     "max_runs": 6,
@@ -83,8 +68,7 @@
     "heartbeat_s": 300,
     "block_timeout_s": 1200,
     "total_timeout_s": 3600,
-    "min_free_disk_mib": 2048,
-    "idle_max_util_percent": 10
+    "min_free_disk_mib": 2048
   },
   "metrics": {
     "reference_source": "model_geometry",

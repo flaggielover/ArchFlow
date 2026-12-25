@@ -1,8 +1,9 @@
 """EXP 自测。全部在 CPU 上用模拟后端运行，不下载模型，不代表任何 GPU 结果。"""
 import copy
+from datetime import timedelta
 import importlib.util
 import json
-from hashlib import sha1, sha256
+from hashlib import sha256
 from pathlib import Path
 import shutil
 import sys
@@ -11,7 +12,7 @@ import numpy as np
 import pytest
 import rfc8785
 
-from packages.B.EXP import backends, config, records, report, runner
+from packages.B.EXP import backends, config, handoff, records, report, runner
 
 ROOT = Path(__file__).resolve().parents[3]
 SMOKE = config.HERE / "configs" / "abc-512-smoke.json"
@@ -74,13 +75,13 @@ def edit(path, value):
 
 
 @pytest.mark.parametrize("change", [
-    edit("command", "rm -rf /"), edit("name", "../x"), edit("samples", ["../../etc"]), edit("samples", ["house-demo-01-512"] * 2),
+    edit("command", "rm -rf /"), edit("name", "../x"), edit("samples", ["../../etc"]), edit("samples", ["house-demo-01-pad512"] * 2),
     edit("arms", ["none", "canny"]), edit("arms", ["A", "B", "C"]), edit("mode", "simulation"), edit("seeds", []), edit("seeds", [True]),
-    edit("seeds", [42, 42]), edit("prompt.negative", ""), edit("prompt.positive", "a\nb"), edit("settings.width", 500),
+    edit("seeds", [42, 42]), edit("prompt.negative", " "), edit("prompt.positive", "a\nb"), edit("settings.width", 500),
     edit("settings.strength", float("inf")), edit("settings.strength", 0.04), edit("settings.steps", 20.0), edit("control.scale", 0),
     edit("control.start", 1), edit("control.canny", {}), edit("memory.vae_tile_px", 1024), edit("limits.max_runs", 7),
     edit("limits.max_attempts", 99), edit("limits.block_timeout_s", 10 ** 9), edit("metrics.reference_source", "source_canny"),
-    edit("environment.packages", {}), edit("schema", "exp-config 9"),
+    edit("environment", {}), edit("settings.vae_dtype", "fp16"), edit("schema", "exp-config 9"),
 ])
 def test_bad_config_is_refused(tmp_path, change):
     c = base()
@@ -120,17 +121,18 @@ def test_experiment_id_follows_every_input(tmp_path, monkeypatch):
 
 def test_arm_order_rotates_within_pairs():
     c = base(max_runs=18)
+    c["rotate_arms"] = True
     c["seeds"] = [1, 2, 3]
     blocks = config.expand(config.check(c))
     assert [[b.arm for b in blocks if b.pair == p] for p in ("p000", "p001", "p002")] == [
         ["none", "canny", "depth"], ["canny", "depth", "none"], ["depth", "none", "canny"]]
-    assert {(b.sample_id, b.seed) for b in blocks if b.pair == "p001"} == {("house-demo-01-512", 2)}
+    assert {(b.sample_id, b.seed) for b in blocks if b.pair == "p001"} == {("house-demo-01-pad512", 2)}
 
 
 # ---- 样本与权重 ----
 
 def test_sample_tampering_is_refused(tmp_path):
-    name = "house-demo-01-512"
+    name = "house-demo-01-pad512"
     for victim, change in (("canny.png", lambda b: b + b"0"), ("depth.png", None), ("sample.json", lambda b: b.replace(b"exp-sample 0.1", b"exp-sample 0.2"))):
         folder = tmp_path / victim
         shutil.copytree(config.INPUTS / name, folder / name)
@@ -142,7 +144,7 @@ def test_sample_tampering_is_refused(tmp_path):
 
 def test_control_values_must_reach_255(tmp_path):
     """写成 0/1 的控制图不会让管线报错，但结果会变，所以入口拦下。"""
-    name = "house-demo-01-512"
+    name = "house-demo-01-pad512"
     shutil.copytree(config.INPUTS / name, tmp_path / name)
     raw = backends.encode_png(config.png_array((tmp_path / name / "canny.png").read_bytes()) // 255)
     (tmp_path / name / "canny.png").write_bytes(raw)
@@ -155,8 +157,8 @@ def test_control_values_must_reach_255(tmp_path):
 
 def test_committed_sample_is_reproducible_and_valid():
     from packages.B.EXP import sample
-    files, rows, _ = sample.build(512)
-    kept = config.load_sample("house-demo-01-512")
+    files, rows, _ = sample.build("pad512")
+    kept = config.load_sample("house-demo-01-pad512")
     assert all(config.pixels_sha256(raw) == kept.meta["files"][name]["pixels_sha256"] for name, raw in files.items())
     assert checker().validate(kept.meta["records"]) == []
     assert all(r["rights"]["external_processing"] == "allowed" for r in rows if r["contract"] == "asset")
@@ -166,26 +168,11 @@ def test_weight_list_matches_project_list():
     w = config.load_weights()
     spec = (ROOT / "docs" / "management" / "Phase-02-PoC-Supplement.md").read_text("utf8")
     big = [f for r in w["repos"] for f in r["files"] if f["sha256"]]
-    assert len(big) == 6 and sum(f["bytes"] for f in big) == 11_942_289_700
+    assert len(big) == 6 and big == [f for r in w["repos"] for f in r["files"]] and sum(f["bytes"] for f in big) == 11_942_289_700
     for r in w["repos"]:
         assert f"{r['model_id']}/tree/{r['revision']}" in spec
     for f in big:
         assert f["sha256"] in spec and f"{f['bytes']:,}" in spec
-
-
-def test_weight_check(tmp_path):
-    good, small = b"weights", b"{}"
-    listed = {"repos": [{"folder": "m", "files": [
-        {"path": "u/a.safetensors", "bytes": 7, "sha256": sha256(good).hexdigest(), "git_sha1": None},
-        {"path": "c.json", "bytes": 2, "sha256": None, "git_sha1": sha1(b"blob 2\0" + small).hexdigest()}]}]}
-    assert len(runner.weight_problems(listed, tmp_path)) == 2
-    (tmp_path / "m" / "u").mkdir(parents=True)
-    (tmp_path / "m" / "u" / "a.safetensors").write_bytes(good)
-    (tmp_path / "m" / "c.json").write_bytes(small)
-    assert runner.weight_problems(listed, tmp_path) == []
-    (tmp_path / "m" / "u" / "a.safetensors").write_bytes(b"Weights")
-    (tmp_path / "m" / "extra.bin").write_bytes(b"x")
-    assert len(runner.weight_problems(listed, tmp_path)) == 2
 
 
 # ---- 正常运行 ----
@@ -232,12 +219,11 @@ def test_evidence_pack(finished, tmp_path):
         report.export(folder, tmp_path / "e")
 
 
-def test_real_comparison_rules(finished, monkeypatch):
+def test_real_comparison_rules(finished):
     """假设记录来自真实后端，逐项破坏后都须拒绝比较。"""
     _, folder, _ = finished
     plan, state = report.load(folder)
-    real = type("Real", (), {"synthetic": False})()
-    monkeypatch.setattr(report.backends, "make", lambda name: real)
+    state.synthetic = False
     for r in state.rows("attempt"):
         r["event"]["mode"] = "real"
     assert report.refusals(plan, state) == []
@@ -246,6 +232,9 @@ def test_real_comparison_rules(finished, monkeypatch):
         kept, done[0]["detail"][f] = done[0]["detail"][f], "x"
         assert any(f in why for why in report.refusals(plan, state))
         done[0]["detail"][f] = kept
+    kept, done[2]["event"]["output_sha256"] = done[2]["event"]["output_sha256"], done[0]["event"]["output_sha256"]
+    assert any("完全相同" in why for why in report.refusals(plan, state))
+    done[2]["event"]["output_sha256"] = kept
     done[2]["detail"]["effective"]["control"]["scale"] = 0.5
     assert any("实际参数" in why for why in report.refusals(plan, state))
     done[0]["event"]["status"] = "failed"
@@ -262,8 +251,9 @@ def test_metrics_uses_geometry_and_reports_absence(finished, monkeypatch):
     fake.compare_images = lambda reference, image, mask, settings: calls.append((reference, settings)) or {"ok": 1}
     monkeypatch.setitem(sys.modules, "packages.B.R12b", type(sys)("R12b"))
     monkeypatch.setitem(sys.modules, "packages.B.R12b.image", fake)
-    assert len(report.metrics(plan, folder, state)["rows"]) == 6
-    assert calls[0] == (plan.samples["house-demo-01-512"].files["structure.png"], plan.config["metrics"])
+    value = report.metrics(plan, folder, state)
+    assert len(value["rows"]) == 6 and set(value["source_score"]) == {"house-demo-01-pad512"}
+    assert calls[0] == (plan.samples["house-demo-01-pad512"].files["structure.png"], plan.config["metrics"])
 
 
 # ---- 失败与恢复 ----
@@ -402,6 +392,22 @@ def test_total_time_limit(tmp_path):
     assert result["succeeded"] == 0 and result["stopped"] == "达到总时限"
 
 
+def test_total_time_limit_survives_resume(tmp_path, monkeypatch):
+    """续跑不能重新获得一份时限。"""
+    restore = crash_after(monkeypatch, "block_end", "p000-none")
+    with pytest.raises(KeyboardInterrupt):
+        start(tmp_path)
+    restore()
+
+    class Later(runner.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return super().now(tz) + timedelta(hours=2)
+    monkeypatch.setattr(runner, "datetime", Later)
+    result, folder, _ = start(tmp_path, resume=True)
+    assert result["stopped"] == "达到总时限" and result["succeeded"] == 2 and len(report.load(folder)[1].rows("block_start")) == 1
+
+
 # ---- 日志 ----
 
 def test_journal_detects_edits_and_repairs_torn_tail(tmp_path):
@@ -440,7 +446,7 @@ def test_command_line_guards(tmp_path, capsys):
     assert runner.main([*common, "--out", str(out / "missing"), *ok]) == 2
     assert runner.main([*common, "--out", str(out), *ok, "--resume"]) == 2
     assert not list(out.iterdir())
-    with pytest.raises(config.ConfigError, match="Codex"):
+    with pytest.raises(config.ConfigError, match="packages/A/GPU"):
         backends.make("sdxl")
     assert runner.main([*common, "--out", str(out), *ok]) == 0
     assert runner.main([*common, "--out", str(out), *ok]) == 2  # 不覆盖
@@ -472,20 +478,134 @@ def test_credentials_do_not_reach_worker(monkeypatch):
     assert not {"HF_TOKEN", "AWS_SECRET_ACCESS_KEY", "MY_API_KEY", "DB_PASSWORD"} & env.keys() and env["HF_HUB_OFFLINE"] == "1"
 
 
-def test_environment_check():
-    c = base()
-    e = c["environment"]
-    good = {"stable": {"python": "3.11.9", "torch": e["torch"], "cuda": e["cuda"], "packages": dict(e["packages"]), "gpu_total_mib": 24000},
-            "observed": {"idle_util_percent": [0, 1, 0, 10, 2]}}
-    assert records.environment_problems(c, good) == []
-    for path, value in (("python", "3.12.1"), ("python", "3.110.0"), ("torch", "2.6.0"), ("cuda", None), ("packages", {}), ("gpu_total_mib", 8188)):
-        assert records.environment_problems(c, {**good, "stable": {**good["stable"], path: value}})
-    for idle in ([], [0, 0, 0, 0], [0, 0, 0, 0, 11], [0, 0, 0, 0, None]):
-        assert records.environment_problems(c, {**good, "observed": {"idle_util_percent": idle}})
-
-
 def test_spill_rule():
     assert not records.spilled([900, 100, 100, 110, 100, 100], 8000, 8188)
     assert records.spilled([900, 100, 100, 400, 400, 400], None, None)
     assert records.spilled([1, 1, 1, 1], 8100, 8188)
     assert not records.spilled([], None, None)
+
+
+# ---- 与 PR #54 的对接 ----
+
+A_GPU = ROOT / "packages" / "A" / "GPU"
+BUDGET = {"per_attempt": {"currency": "CNY", "amount": "1"}, "total": {"currency": "CNY", "amount": "10"}, "approval_ref": "FIXTURE"}
+
+
+def a_run(folder, synthetic=True, count=6, **last):
+    """按 run.py 的格式手写一个输出目录。数值全是编的，只用来检验导入。last 改写最后一行。"""
+    folder.mkdir()
+    plan = config.make_plan(SMOKE, "mock")
+    sample = plan.samples["house-demo-01-pad512"]
+    run = dict(environment="fixture", config="c", inputs="i", phase="smoke", script="s" * 64, fraction=.9, weights="w")
+    models = [{"repo": r["model_id"], "revision": r["revision"], **f} for r in plan.weights["repos"] for f in r["files"]]
+    for name, value in (("run", run), ("settings", handoff.technical(plan)), ("models", models),
+                        ("input", json.loads(handoff.package(sample)["input.json"]))):
+        (folder / f"{name}.json").write_text(json.dumps(value), "utf-8")
+    rows, pixels = [], config.png_array(sample.files["normalized.png"])
+    for n in range(count):
+        arm, name = "NCD"[n // 2], handoff.RUNS[n % 2]
+        image = backends.encode_png(np.roll(pixels, n // 2, axis=1))
+        (folder / f"{arm}-{name}.png").write_bytes(image)
+        kind = {"N": None, "C": "canny", "D": "depth"}[arm]
+        rows.append(dict(run, arm=arm, run=name, condition=kind, control=kind and {"scale": .8, "start": 0, "end": 1}, status="ok", stage="save",
+                         synthetic=synthetic, start=1.8e9 + 10 * n, end=1.8e9 + 10 * n + 9, total_s=9., load_s=1., preprocess_s=.1, denoise_s=6.,
+                         decode_s=1., save_s=.1, step_s=[.5] * 12, steps=12, noise="n", initial="x", latent="l", embedding="e", scheduler="h",
+                         peak_allocated=2 ** 30 + 1, peak_reserved=2 ** 31, telemetry=[{"device_used_mib": 5000}], output=sha256(image).hexdigest()))
+    rows[-1].update(last)
+    if last.get("failure") == "worker_exit":
+        rows[-1] = {"arm": rows[-1]["arm"], "status": "failed", "failure": "worker_exit", "code": -9}
+    (folder / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+    return folder
+
+
+def test_package_is_stable_and_named_honestly(tmp_path):
+    files = handoff.package(config.load_sample("house-demo-01-pad512"))
+    assert set(files) == {"input.json", "input.png", "canny.png", "depth.png", "mask.png"}
+    assert json.loads(files["input.json"])["sample"] == "house-demo-01-pad512"
+    want = handoff.write_package(config.load_sample("house-demo-01-pad512"), tmp_path / "in")
+    assert want == sha256(files["input.json"]).hexdigest()
+    assert want in (config.HERE / "Application-01.md").read_text("utf-8")  # 申请写明的摘要须是当前这份
+    with pytest.raises(config.ConfigError):
+        handoff.write_package(config.load_sample("house-demo-01-pad512"), tmp_path / "in")
+
+
+@pytest.mark.parametrize("synthetic", [True, False])
+def test_import_gives_valid_contract_records(tmp_path, synthetic):
+    plan, state = handoff.load_run(a_run(tmp_path / "r", synthetic), "OP-001", None if synthetic else BUDGET)
+    rows = report.contract_records(plan, tmp_path / "r", state)
+    assert checker().validate(rows, as_of="2027-02-01T00:00:00Z") == []
+    assert {r["mode"] for r in rows if r["contract"] == "experiment_attempt"} == ({"simulation"} if synthetic else {"real"})
+    s = report.summary(plan, tmp_path / "r", state)
+    assert s["counts"]["succeeded_tasks"] == 6 and s["comparable"] is not synthetic and s["synthetic"] is synthetic
+
+
+def test_import_command(tmp_path, capsys):
+    folder = a_run(tmp_path / "r")
+    assert handoff.main(["import", "--run", str(folder), "--to", str(tmp_path / "e"), "--operator", "OP-001"]) == 0
+    assert len(list((tmp_path / "e" / "outputs").iterdir())) == 6
+    real = a_run(tmp_path / "real", synthetic=False)
+    assert handoff.main(["import", "--run", str(real), "--to", str(tmp_path / "f"), "--operator", "OP-001"]) == 2  # 真实运行须写预算
+    assert not (tmp_path / "f").exists()
+
+
+@pytest.mark.parametrize("last,recorded", [
+    ({"status": "failed", "failure": "cuda_oom", "stage": "denoise_decode"}, "cuda_oom"),
+    ({"status": "failed", "failure": "ValueError", "stage": "preprocess"}, "condition"), ({"failure": "worker_exit"}, "crash")])
+def test_import_keeps_failures_in_the_denominator(tmp_path, last, recorded):
+    plan, state = handoff.load_run(a_run(tmp_path / "r", False, 3, **last), "OP-001", BUDGET)
+    s = report.summary(plan, tmp_path / "r", state)
+    assert s["counts"] == {"planned_tasks": 6, "started_tasks": 3, "succeeded_tasks": 2, "attempts": 3, "failed_attempts": 1}
+    assert s["failures_by_block"] == {recorded: 1} and not s["comparable"]
+    assert checker().validate(report.contract_records(plan, tmp_path / "r", state), as_of="2027-02-01T00:00:00Z") == []
+
+
+def test_import_rejects_blank_and_foreign_runs(tmp_path):
+    folder = a_run(tmp_path / "blank", False)
+    raw = backends.encode_png(np.full((512, 512, 3), 127, np.uint8))
+    (folder / "D-warm.png").write_bytes(raw)
+    lines = (folder / "attempts.jsonl").read_text("utf-8").splitlines()
+    lines[-1] = json.dumps({**json.loads(lines[-1]), "output": sha256(raw).hexdigest()})
+    (folder / "attempts.jsonl").write_text("\n".join(lines) + "\n", "utf-8")
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    assert report.summary(plan, folder, state)["failures_by_block"] == {"blank_output": 1}
+    for n, (name, change) in enumerate([
+            ("settings.json", lambda v: v.update(seed=43)), ("input.json", lambda v: v["files"].update(canny="0")),
+            ("models.json", lambda v: v[0].update(sha256="0")), ("run.json", lambda v: v.update(script="other"))]):
+        folder = a_run(tmp_path / f"r{n}", False)
+        value = json.loads((folder / name).read_text("utf-8"))
+        change(value)
+        (folder / name).write_text(json.dumps(value), "utf-8")
+        with pytest.raises(config.ConfigError):
+            handoff.load_run(folder, "OP-001", BUDGET)
+    folder = a_run(tmp_path / "png", False)
+    (folder / "C-cold.png").write_bytes(raw)
+    with pytest.raises(config.ConfigError, match="摘要"):
+        handoff.load_run(folder, "OP-001", BUDGET)
+
+
+@pytest.mark.skipif(not (A_GPU / "analysis.py").is_file(), reason="PR #54 尚未合入")
+def test_against_the_real_entry(tmp_path):
+    """直接用 #54 的代码核对：配置和权重清单一致，输入包除样本名外全部通过。"""
+    from packages.A.GPU import analysis
+    plan = config.make_plan(SMOKE, "mock")
+    assert analysis.config(A_GPU / "technical.json") == handoff.technical(plan)
+    listed = {(m["repo"], m["revision"], m["path"]): (m["bytes"], m["sha256"]) for m in config.load_json(A_GPU / "models.json") if m["sha256"]}
+    assert listed == {(r["model_id"], r["revision"], f["path"]): (f["bytes"], f["sha256"]) for r in plan.weights["repos"] for f in r["files"]}
+    folder = tmp_path / "in"
+    want = handoff.write_package(config.load_sample("house-demo-01-pad512"), folder)
+    try:
+        _, images = analysis.inputs(folder, want)
+    except ValueError as exc:
+        assert str(exc) == "scope"  # 4f34abd 只认样本名 AF-H02，须由 Codex 登记本样本
+        text = (folder / "input.json").read_text("utf-8").replace("house-demo-01-pad512", "AF-H02")
+        (tmp_path / "in" / "input.json").write_bytes(text.encode())
+        _, images = analysis.inputs(folder, sha256(text.encode()).hexdigest())  # 仅测试内替换，证明其余检查都通过
+    run = a_run(tmp_path / "r", False)
+    for line in (run / "attempts.jsonl").read_text("utf-8").splitlines():
+        assert json.loads(line)["synthetic"] is False
+    rows = [{**json.loads(x), "config": analysis.CONFIG_SHA} for x in (run / "attempts.jsonl").read_text("utf-8").splitlines()]
+    analysis.validate(rows)  # 手写的记录格式与 #54 的检查一致
+    (run / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+    analysis.export(run, images)
+    (run / "run.json").write_text(json.dumps({**json.loads((run / "run.json").read_text("utf-8")), "config": analysis.CONFIG_SHA}), "utf-8")
+    assert report.summary(*(lambda p, s: (p, run, s))(*handoff.load_run(run, "OP-001", BUDGET)))["comparable"]

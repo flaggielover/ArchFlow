@@ -128,7 +128,7 @@
    "updated_at": "2026-12-25T16:00:00Z"
   },
   {
-   "asset_id": "ast_expdemosource",
+   "asset_id": "ast_expdemosource1024",
    "byte_length": 23706,
    "contract": "asset",
    "contract_version": "1.0",
@@ -156,7 +156,7 @@
    "sha256": "3f005001e4fda518b6d47089868334d2f4595e0c23067e9e4e62201d06a2e56d"
   },
   {
-   "asset_id": "ast_expdemodepraw",
+   "asset_id": "ast_expdemodepraw1024",
    "byte_length": 213291,
    "contract": "asset",
    "contract_version": "1.0",
@@ -194,7 +194,7 @@
    "media_type": "image/png",
    "origin": {
     "params_sha256": "e84083066fcf88ed173c2219421b0e33025141df94ef9dd67374ef9121463d1c",
-    "parent_asset_id": "ast_expdemosource",
+    "parent_asset_id": "ast_expdemosource1024",
     "tool": {
      "name": "archflow-r04-normalize",
      "version": "0.1+pillow-13.0.0"
@@ -260,7 +260,7 @@
    "media_type": "image/png",
    "origin": {
     "params_sha256": "3fbf9187341692a66b66c562541f0beb1f145a24fd1629cec2801878061ff7bb",
-    "parent_asset_id": "ast_expdemodepraw",
+    "parent_asset_id": "ast_expdemodepraw1024",
     "tool": {
      "name": "archflow-r05b-depth",
      "version": "0.1+numpy-2.5.5+pillow-13.0.0"
@@ -340,7 +340,7 @@
      ]
     }
    ],
-   "asset_id": "ast_expdemosource",
+   "asset_id": "ast_expdemosource1024",
    "camera": {
     "parallel_height": null,
     "position": [
@@ -367,7 +367,7 @@
    "host": {
     "export_batch": "SELF-MADE-01",
     "exporter": null,
-    "kind": "rhino",
+    "kind": "other",
     "source_model_sha256": null,
     "version": null,
     "view_name": "自制南西透视"
@@ -485,7 +485,7 @@
     "scale": "metric",
     "unit": "mm"
    },
-   "input_asset_id": "ast_expdemodepraw",
+   "input_asset_id": "ast_expdemodepraw1024",
    "kind": "depth",
    "processor": {
     "name": "archflow-r05b-depth",

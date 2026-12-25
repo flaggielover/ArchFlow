@@ -122,7 +122,7 @@ def unique(value, where):
 def check(c: dict) -> dict:
     """逐项核对，未知字段一律拒绝。"""
     keys(c, ("schema", "name", "work_package", "purpose", "protocol_ref", "mode", "samples", "seeds", "arms", "rotate_arms", "repeats",
-             "prompt", "settings", "size_conditioning", "control", "memory", "determinism", "environment", "limits", "metrics"), "配置")
+             "prompt", "settings", "size_conditioning", "control", "memory", "determinism", "limits", "metrics"), "配置")
     need(c["schema"] == SCHEMA, f"schema 须为 {SCHEMA}")
     need(isinstance(c["name"], str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{2,40}", c["name"]), "name 须为 3 到 41 位小写字母、数字或连字符")
     for f in ("work_package", "purpose", "protocol_ref"):
@@ -140,13 +140,13 @@ def check(c: dict) -> dict:
     integer(c["repeats"], 1, 5, "repeats")
     keys(c["prompt"], ("positive", "negative", "language"), "prompt")
     text(c["prompt"]["positive"], "prompt.positive")
-    # 空串和 null 在 SDXL 里含义不同，前者编码空文本，后者用全零嵌入，所以禁止空串
-    if c["prompt"]["negative"] is not None:
+    # 空串和 null 在 SDXL 里含义不同，前者编码空文本，后者用全零嵌入。两种都允许，导出时用 x_negative 区分
+    if c["prompt"]["negative"] not in (None, ""):
         text(c["prompt"]["negative"], "prompt.negative")
     need(c["prompt"]["language"] == "en", "SDXL 只收英文提示")
 
     s = c["settings"]
-    keys(s, ("width", "height", "steps", "strength", "guidance_scale", "scheduler", "dtype", "vae_encode"), "settings")
+    keys(s, ("width", "height", "steps", "strength", "guidance_scale", "scheduler", "dtype", "vae_dtype", "vae_encode"), "settings")
     for f in ("width", "height"):
         integer(s[f], 256, 1536, f"settings.{f}")
         need(s[f] % 64 == 0, f"settings.{f} 须为 64 的倍数")
@@ -154,8 +154,8 @@ def check(c: dict) -> dict:
     number(s["strength"], 0.01, 1, "settings.strength")
     need(int(s["steps"] * s["strength"]) >= 1, "步数乘以强度不足 1 步")
     number(s["guidance_scale"], 0, 20, "settings.guidance_scale")
-    need(s["scheduler"] == "EulerDiscreteScheduler" and s["dtype"] == "fp16" and s["vae_encode"] == "mode",
-         "首轮只支持 EulerDiscreteScheduler、fp16 和 VAE 编码取 mode")
+    need(s["scheduler"] == "EulerDiscreteScheduler" and (s["dtype"], s["vae_dtype"], s["vae_encode"]) == ("fp16", "fp32", "mode"),
+         "首轮只支持 EulerDiscreteScheduler、主干 fp16、VAE fp32 且编码取 mode")
     keys(c["size_conditioning"], ("original_size", "crops_top_left", "target_size"), "size_conditioning")
     for f, v in c["size_conditioning"].items():
         pair(v, f"size_conditioning.{f}")
@@ -166,30 +166,20 @@ def check(c: dict) -> dict:
     need(c["control"]["start"] < c["control"]["end"], "control.start 须小于 end")
 
     m = c["memory"]
-    keys(m, ("strategy", "vae_tile_px", "reserve_mib", "min_total_mib"), "memory")
+    keys(m, ("strategy", "vae_tile_px"), "memory")
     need(m["strategy"] in MEMORY, f"memory.strategy 须为 {MEMORY}")
     need(m["vae_tile_px"] is None or m["vae_tile_px"] in (256, 512), "memory.vae_tile_px 须为 null、256 或 512")
-    integer(m["reserve_mib"], 0, 8192, "memory.reserve_mib")
-    integer(m["min_total_mib"], 1024, 200000, "memory.min_total_mib")
     keys(c["determinism"], ("generator_device", "attention", "deterministic_algorithms"), "determinism")
     need(c["determinism"]["generator_device"] == "cpu" and c["determinism"]["attention"] in ("sdpa_math", "sdpa_default")
          and type(c["determinism"]["deterministic_algorithms"]) is bool, "determinism 取值无效")
-    keys(c["environment"], ("python", "torch", "cuda", "packages"), "environment")
-    for f in ("python", "torch", "cuda"):
-        text(c["environment"][f], f"environment.{f}", 40)
-    need(isinstance(c["environment"]["packages"], dict) and c["environment"]["packages"], "environment.packages 须为非空对象")
-    for k, v in c["environment"]["packages"].items():
-        text(v, f"environment.packages.{k}", 40)
-
     lim = c["limits"]
-    keys(lim, ("max_runs", "max_attempts", "heartbeat_s", "block_timeout_s", "total_timeout_s", "min_free_disk_mib", "idle_max_util_percent"), "limits")
+    keys(lim, ("max_runs", "max_attempts", "heartbeat_s", "block_timeout_s", "total_timeout_s", "min_free_disk_mib"), "limits")
     integer(lim["max_runs"], 1, MAX_RUNS, "limits.max_runs")
     integer(lim["max_attempts"], 1, 3, "limits.max_attempts")
     integer(lim["heartbeat_s"], 1, 1800, "limits.heartbeat_s")
     integer(lim["block_timeout_s"], lim["heartbeat_s"], 7200, "limits.block_timeout_s")
     integer(lim["total_timeout_s"], lim["block_timeout_s"], 6 * 3600, "limits.total_timeout_s")
     integer(lim["min_free_disk_mib"], 0, 10 ** 6, "limits.min_free_disk_mib")
-    integer(lim["idle_max_util_percent"], 0, 100, "limits.idle_max_util_percent")
     m = c["metrics"]  # 交给 R12b，容差须在看结果之前写定
     keys(m, ("reference_source", "canny", "tolerances_px", "lines"), "metrics")
     need(m["reference_source"] == "model_geometry", "三组对照须以模型几何为参照。源图 Canny 就是 canny 组的输入，会偏向该组")
@@ -250,17 +240,16 @@ def load_weights(path: Path = WEIGHTS) -> dict:
     keys(w, ("schema", "queried_on", "license", "repos"), "权重清单")
     seen = set()
     for repo in w["repos"]:
-        keys(repo, ("model_id", "revision", "folder", "arms", "files"), "权重仓库")
+        keys(repo, ("model_id", "revision", "arms", "files"), "权重仓库")
         need(re.fullmatch(r"[0-9a-f]{40}", repo["revision"]), "revision 须为完整提交号")
-        need(re.fullmatch(r"[a-z0-9][a-z0-9.-]+", repo["folder"]) and set(repo["arms"]) <= set(ARMS), "权重目录名或组别无效")
+        need(set(repo["arms"]) <= set(ARMS), "权重组别无效")
         for f in repo["files"]:
-            keys(f, ("path", "bytes", "sha256", "git_sha1"), "权重文件")
+            keys(f, ("path", "bytes", "sha256"), "权重文件")
             parts = f["path"].split("/")
             need(all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.]*", p) for p in parts), "权重路径无效")
-            need(f["path"].endswith((".safetensors", ".json", ".txt")), "只接收 safetensors、json 和 txt")
-            need((f["sha256"] is None) != (f["git_sha1"] is None), "每个文件须有且只有一种摘要")
-            need((repo["folder"], f["path"]) not in seen, "权重文件重复")
-            seen.add((repo["folder"], f["path"]))
+            need(f["path"].endswith(".safetensors") and re.fullmatch(r"[0-9a-f]{64}", f["sha256"]), "只接收带 SHA-256 的 safetensors")
+            need((repo["model_id"], f["path"]) not in seen, "权重文件重复")
+            seen.add((repo["model_id"], f["path"]))
     return w
 
 

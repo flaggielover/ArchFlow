@@ -15,7 +15,8 @@ import subprocess
 import sys
 import threading
 import time
-from hashlib import sha1, sha256
+from hashlib import sha256
+from datetime import datetime, timezone
 from pathlib import Path
 
 from packages.B.EXP import backends, records
@@ -79,36 +80,6 @@ def open_folder(out: Path, plan: Plan, resume: bool) -> Path:
     for name in ("shared", "attempts", "logs"):
         (folder / name).mkdir(exist_ok=True)
     return folder
-
-
-def file_digests(path: Path):
-    """分块读取，返回（字节数，SHA-256，git blob SHA-1）。"""
-    size = path.stat().st_size
-    a, b = sha256(), sha1(f"blob {size}\0".encode())
-    with open(path, "rb") as f:
-        while chunk := f.read(8 << 20):
-            a.update(chunk)
-            b.update(chunk)
-    return size, a.hexdigest(), b.hexdigest()
-
-
-def weight_problems(weights: dict, root: Path) -> list:
-    """逐文件核对大小和摘要，并要求目录里没有清单以外的文件。只读，不下载。"""
-    out = []
-    for repo in weights["repos"]:
-        base = root / repo["folder"]
-        listed = {f["path"] for f in repo["files"]}
-        found = {p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file()} if base.is_dir() else set()
-        # huggingface_hub 下载时自带的 .cache 不会被读取，不算多余
-        out += [f"{repo['folder']} 有清单以外的文件 {p}" for p in sorted(found - listed) if not p.startswith(".cache/")]
-        for f in repo["files"]:
-            if f["path"] not in found:
-                out.append(f"{repo['folder']} 缺少 {f['path']}")
-                continue
-            size, full, blob = file_digests(base / f["path"])
-            if size != f["bytes"] or (full != f["sha256"] if f["sha256"] else blob != f["git_sha1"]):
-                out.append(f"{repo['folder']}/{f['path']} 的大小或摘要不符")
-    return out
 
 
 # ---- 子进程 ----
@@ -178,6 +149,8 @@ def ask(job, log, limits, wanted):
 # ---- 状态。全部从日志重算，不另存 ----
 
 class State:
+    synthetic, budget, entry = True, None, None  # 本包的调度只跑模拟。导入 PR #54 的结果时由 handoff 改写
+
     def __init__(self, plan, journal):
         self.plan, self.journal = plan, journal
 
@@ -220,6 +193,12 @@ class Runner:
         self.journal = Journal(folder / "journal.jsonl")
         self.state = State(plan, self.journal)
         self.limits, self.clock, self.began = plan.config["limits"], clock, clock()
+        # 总时限从首次会话算起，含中断后的停顿。续跑不会重新计时
+        first = self.journal.rows[0]["at"] if self.journal.rows else records.now()
+        self.before = max(0.0, (datetime.now(timezone.utc) - datetime.fromisoformat(first)).total_seconds())
+
+    def elapsed(self):
+        return self.before + self.clock() - self.began
 
     def log_path(self, name):
         n = 1
@@ -240,7 +219,7 @@ class Runner:
         try:
             self.check_environment()
             for block in self.plan.blocks:
-                if self.state.stopped() or self.clock() - self.began > self.limits["total_timeout_s"]:
+                if self.state.stopped() or self.elapsed() > self.limits["total_timeout_s"]:
                     break
                 if self.runnable(block):
                     self.run_block(block, self.prepare(block))
@@ -252,7 +231,7 @@ class Runner:
     def finish(self, stopped):
         done = [self.state.last_event(self.plan.run_id(b, n)) for b in self.plan.blocks for n in range(self.plan.config["repeats"])]
         good = sum(bool(e) and e["status"] == "succeeded" for e in done)
-        if stopped is None and good < len(done) and self.clock() - self.began > self.limits["total_timeout_s"]:
+        if stopped is None and good < len(done) and self.elapsed() > self.limits["total_timeout_s"]:
             stopped = "达到总时限"
         self.journal.add("session_end", succeeded=good, planned=len(done), stopped=stopped)
         return {"experiment_id": self.plan.experiment_id, "planned": len(done), "succeeded": good, "stopped": stopped,
@@ -265,10 +244,6 @@ class Runner:
         need(not before or before[0]["env_ref"] == env_ref, "环境与首次运行不同，不能续跑。请用新目录重开整组")
         self.journal.add("environment", env_ref=env_ref, **env)
         self.env_ref = env_ref
-        if not self.backend.synthetic:
-            problems = records.environment_problems(self.plan.config, env)
-            if problems:
-                raise Failure("environment", "validate", "；".join(problems))
 
     def close_interrupted(self):
         """上次没有写完的尝试记为 interrupted，保留原行，另起一次尝试。"""
@@ -300,7 +275,7 @@ class Runner:
         self.freeze(block.pair, value)
         for name, want in value["files"].items():
             path = folder / name
-            if not path.is_file() or file_digests(path)[1] != want:
+            if not path.is_file() or sha256(path.read_bytes()).hexdigest() != want:
                 raise Failure("storage", "preprocess", f"共用文件 {name} 缺失或被改动")
         return value
 
@@ -331,7 +306,7 @@ class Runner:
         run_id = self.plan.run_id(block, repeat)
         ref = next(r["request_sha256"] for r in self.state.rows("request") if r["run_id"] == run_id)
         event_no = 1 + sum(r["event"]["run_id"] == run_id and r["event"]["attempt_id"] == attempt_id for r in self.state.rows("attempt"))
-        row = records.attempt_event(self.plan, block, repeat, self.state, synthetic=self.backend.synthetic, env_ref=self.current_env(),
+        row = records.attempt_event(self.plan, block, repeat, synthetic=self.backend.synthetic, env_ref=self.current_env(),
                                     attempt_id=attempt_id, event_no=event_no, retry_of=retry_of, params_ref=ref,
                                     operator=self.operator, status=status, **more)
         self.journal.add("attempt", event=row, detail=detail)
@@ -361,7 +336,7 @@ class Runner:
             run_id = self.plan.run_id(block, repeat)
             before = self.state.last_event(run_id)["attempt_id"]
             self.event(block, repeat, "running", attempt_id="att_" + digest([run_id, n])[:24], retry_of=before)
-        left = self.limits["total_timeout_s"] - (self.clock() - self.began)
+        left = self.limits["total_timeout_s"] - self.elapsed()
         try:
             for m in launch(self.job("block", block=block.key, prepared=prepared, out=str(out), shared=str(self.folder / "shared" / block.pair)),
                             self.log_path(f"{block.key}-a{n}"), self.limits["heartbeat_s"], min(self.limits["block_timeout_s"], max(left, 1))):
@@ -395,32 +370,23 @@ class Runner:
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="按审查过的配置运行三组对照实验")
+    p = argparse.ArgumentParser(description="在 CPU 上用模拟后端演练三组对照的调度与记录。真实推理只由 packages/A/GPU/run.py 执行")
     sub = p.add_subparsers(dest="command", required=True)
     for name, text in (("plan", "校验配置，列出将要执行的任务和实验编号，不运行"), ("run", "运行，或用 --resume 续跑")):
         s = sub.add_parser(name, help=text)
         s.add_argument("--config", type=Path, required=True)
-        s.add_argument("--backend", default="mock")
     s.add_argument("--out", type=Path, required=True, help="仓库之外的已有目录")
     s.add_argument("--operator", required=True, help="匿名代号，例如 OP-001")
     s.add_argument("--confirm", required=True, help="申请中写明的实验编号，不一致则拒绝运行")
     s.add_argument("--resume", action="store_true")
-    w = sub.add_parser("weights", help="核对本机权重的大小和摘要，不下载")
-    w.add_argument("--dir", type=Path, required=True)
     a = p.parse_args(argv)
     try:
-        if a.command == "weights":
-            from packages.B.EXP.config import load_weights
-            problems = weight_problems(load_weights(), a.dir)
-            print(json.dumps({"ok": not problems, "problems": problems}, ensure_ascii=False, indent=1))
-            return 1 if problems else 0
-        plan = make_plan(a.config, a.backend)
+        plan = make_plan(a.config, "mock")
         if a.command == "plan":
             runs = [{"block": b.key, "sample": b.sample_id, "seed": b.seed, "arm": b.arm, "repeats": plan.config["repeats"]} for b in plan.blocks]
             print(json.dumps({"experiment_id": plan.experiment_id, "identity": plan.identity, "blocks": runs}, ensure_ascii=False, indent=1))
             return 0
         need(a.confirm == plan.experiment_id, f"实验编号应为 {plan.experiment_id}，与 --confirm 不符。配置、代码或样本与申请时不同")
-        backends.make(a.backend)
         folder = open_folder(a.out, plan, a.resume)
         with exclusive(folder / "lock"):
             result = Runner(plan, folder, a.config, a.operator).run()

@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from packages.B.EXP import backends, records
+from packages.B.EXP import records
 from packages.B.EXP.config import ConfigError, digest, make_plan, need, png_array
 from packages.B.EXP.runner import State, write_new
 
@@ -54,7 +54,7 @@ def output(folder, event):
 def refusals(plan, state):
     """不能比较的理由。空列表才允许给出组间差异。"""
     out, rows = [], [r for r in finals(state) if r["event"]["status"] == "succeeded"]
-    if any(r["event"]["mode"] != "real" for r in rows) or backends.make(plan.backend).synthetic:
+    if any(r["event"]["mode"] != "real" for r in rows) or state.synthetic:
         out.append("含模拟或诊断记录，不能作为对照结果")
     if len({r["env_ref"] for r in state.rows("environment")}) != 1:
         out.append("环境不一致")
@@ -70,6 +70,9 @@ def refusals(plan, state):
                 out.append(f"{pair} 的 {f} 在组间不同")
         if any(d["effective"] != records.expected_effective(plan, b) for b, d in found):
             out.append(f"{pair} 的实际参数与配置不符")
+        if len({by_run[plan.run_id(b, n)]["event"]["output_sha256"] for b, n in want if b.pair == pair and n == 0 and plan.run_id(b, n) in by_run}) < len(
+                {b.arm for b, d in found}):
+            out.append(f"{pair} 有两组输出完全相同，控制可能没有生效")
     return out
 
 
@@ -97,26 +100,31 @@ def compare(plan, folder, state):
 
 
 def metrics(plan, folder, state):
-    """调用 R12b 的结构指标，参照为模型几何边。R12b 未安装时如实写未运行。"""
+    """调用 R12b 的结构指标，参照为模型几何边。R12b 未安装时如实写未运行。
+
+    source_score 是原图自己的得分。原图边缘含阴影，达不到满分，读输出的得分时须与它并列。
+    """
     try:
         from packages.B.R12b.image import compare_images
     except ImportError as exc:
-        return {"status": "not_run", "reason": f"R12b 不可用：{records.redact(exc)}", "rows": []}
-    rows = []
+        return {"status": "not_run", "reason": f"R12b 不可用：{records.redact(exc)}", "source_score": {}, "rows": []}
+    rows, source = [], {}
     for b in plan.blocks:
         files = plan.samples[b.sample_id].files
+        if b.sample_id not in source:
+            source[b.sample_id] = compare_images(files["structure.png"], files["normalized.png"], files["mask.png"], plan.config["metrics"])
         for n in range(plan.config["repeats"]):
             event = state.last_event(plan.run_id(b, n))
             if event and event["status"] == "succeeded":
                 value = compare_images(files["structure.png"], output(folder, event), files["mask.png"], plan.config["metrics"])
                 rows.append({"pair": b.pair, "arm": b.arm, "repeat": n + 1, "value": value})
-    return {"status": "done", "reason": None, "rows": rows}
+    return {"status": "done", "reason": None, "source_score": source, "rows": rows}
 
 
 def summary(plan, folder, state):
     ends = finals(state)
     count = lambda s: sum(r["event"]["status"] == s for r in ends)
-    synthetic = backends.make(plan.backend).synthetic
+    synthetic = state.synthetic
     why = refusals(plan, state)
     repeat, between = compare(plan, folder, state)
     started = {r["event"]["run_id"] for r in state.rows("attempt") if r["event"]["status"] == "running"}
@@ -156,15 +164,22 @@ def contact_sheet(plan, folder, state):
 
 # ---- IF 1.0.1 ----
 
-def capability(plan, at):
-    need(plan.backend == "mock", "真实后端接入时须一并给出能力声明")
+def capability(plan, state, at):
     fields = [{"name": n, "support": "supported", "type": t, "minimum": None, "maximum": None, "allowed": None, "default": None}
               for n, t in {**records.FIELD_TYPES, "negative_prompt": "string"}.items()]
-    return {"contract": "capability", "contract_version": "1.0", "capability_id": records.CAPABILITY[plan.backend],
-            "adapter": {"name": "archflow-exp-mock", "version": "0.1"}, "provider": "local", "mode": "simulated",
-            "model": {"model_id": "archflow-exp-mock", "revision": None}, "base_weights": [], "tasks": ["image_to_image", "controlled_image_to_image"],
-            "prompt_style": "description", "tokenizers": [], "control_kinds": ["canny", "depth"], "fields": fields, "data_egress": "none",
-            "billing": "free", "evidence": {"level": "documented", "ref": "packages/B/EXP", "checked_at": at}}
+    common = {"contract": "capability", "contract_version": "1.0", "capability_id": records.CAPABILITY[plan.backend], "provider": "local",
+              "mode": "simulated" if state.synthetic else "live", "tasks": ["image_to_image", "controlled_image_to_image"],
+              "prompt_style": "description", "control_kinds": ["canny", "depth"], "fields": fields, "data_egress": "none"}
+    if plan.backend == "mock":
+        return {**common, "adapter": {"name": "archflow-exp-mock", "version": "0.2"}, "model": {"model_id": "archflow-exp-mock", "revision": None},
+                "base_weights": [], "tokenizers": [], "billing": "free",
+                "evidence": {"level": "documented", "ref": "packages/B/EXP", "checked_at": at}}
+    base = next(r for r in plan.weights["repos"] if len(r["arms"]) == 3)
+    tokenizers = [{k: c[k] for k in ("tokenizer", "revision", "limit")} for c in state.rows("request")[0]["request"]["prompt"]["token_checks"]]
+    return {**common, "adapter": {"name": "archflow-a-gpu", "version": state.entry}, "model": {k: base[k] for k in ("model_id", "revision")},
+            "base_weights": [{"model_id": base["model_id"], "revision": base["revision"], "file": f["path"], "sha256": f["sha256"]} for f in base["files"]],
+            "tokenizers": tokenizers, "billing": "free" if state.synthetic else "metered",
+            "evidence": {"level": "documented" if state.synthetic else "measured", "ref": "packages/A/GPU", "checked_at": at}}
 
 
 def contract_records(plan, folder, state):
@@ -172,7 +187,7 @@ def contract_records(plan, folder, state):
     batches = {r["batch"]["batch_id"]: r["batch"] for r in state.rows("batch")}
     need(batches, "还没有冻结批次，无记录可导出")
     events = [r["event"] for r in state.rows("attempt")]
-    synthetic, out = backends.make(plan.backend).synthetic, [capability(plan, min(b["frozen_at"] for b in batches.values()))]
+    synthetic, out = state.synthetic, [capability(plan, state, min(b["frozen_at"] for b in batches.values()))]
     for s in plan.samples.values():
         out += [r for r in s.meta["records"] if r not in out]
     out += batches.values()
@@ -208,7 +223,7 @@ def contract_records(plan, folder, state):
                             "project_id": project, "run_id": q["run_id"], "attempt_no": n, "asset_id": asset_id, "simulated": synthetic,
                             "status": "valid", "quarantine_reason": None, "created_at": last["event_at"]})
         out.append({"contract": "run", "contract_version": "1.0", "run_id": q["run_id"], "project_id": project, "idempotency_key": q["run_id"],
-                    "request": q["request"], "request_sha256": q["request_sha256"], "budget": None,
+                    "request": q["request"], "request_sha256": q["request_sha256"], "budget": state.budget,
                     "status": attempts[-1]["status"] if attempts else "queued", "attempts": attempts, "effective_attempt_no": winner,
                     "created_at": q["at"]})
     return out + events
@@ -228,26 +243,35 @@ def pretty(value):
     return (json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode()
 
 
-def export(folder: Path, target: Path):
-    """生成可交回的证据包。本机日志不进包，只附其摘要，供日后在本机对照。"""
-    folder = folder.resolve()
-    plan, state = load(folder)
-    need(not target.exists() and target.parent.is_dir(), "证据目录须是尚不存在的新目录")
-    files = {"identity.json": (folder / "identity.json").read_bytes(), "config.json": (folder / "config.json").read_bytes(),
-             "journal.jsonl": (folder / "journal.jsonl").read_bytes(), "attempts.csv": table(state),
-             "summary.json": pretty(summary(plan, folder, state)), "metrics.json": pretty(metrics(plan, folder, state)),
-             "contact-sheet.png": contact_sheet(plan, folder, state)}
+def pack(plan, folder, state):
+    """两种来源共用的部分：表格、汇总、指标、拼图、IF 记录和输出图。"""
+    files = {"attempts.csv": table(state), "summary.json": pretty(summary(plan, folder, state)),
+             "metrics.json": pretty(metrics(plan, folder, state)), "contact-sheet.png": contact_sheet(plan, folder, state)}
     if state.rows("batch"):
         files["contract-records.json"] = pretty(contract_records(plan, folder, state))
     for r in finals(state):
         if r["event"]["status"] == "succeeded":
-            files["outputs/" + r["event"]["evidence_ref"].split("/", 1)[1].replace("/", "-")] = output(folder, r["event"])
-    logs = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p.read_bytes()).hexdigest()} for p in sorted((folder / "logs").iterdir())}
-    listing = {"experiment_id": plan.experiment_id, "files": {k: sha256(v).hexdigest() for k, v in files.items()}, "local_logs": logs}
+            files["outputs/" + r["event"]["evidence_ref"].removeprefix("attempts/").replace("/", "-")] = output(folder, r["event"])
+    return files
+
+
+def save(target, files, listing):
+    """只写新目录，最后附清单。"""
+    need(not target.exists() and target.parent.is_dir(), "证据目录须是尚不存在的新目录")
+    listing = {**listing, "files": {k: sha256(v).hexdigest() for k, v in files.items()}}
     (target / "outputs").mkdir(parents=True)
     for name, raw in {**files, "manifest.json": pretty(listing)}.items():
         write_new(target / name, raw)
     return listing
+
+
+def export(folder: Path, target: Path):
+    """生成可交回的证据包。本机日志不进包，只附其摘要，供日后在本机对照。"""
+    folder = folder.resolve()
+    plan, state = load(folder)
+    files = {name: (folder / name).read_bytes() for name in ("identity.json", "config.json", "journal.jsonl")}
+    logs = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p.read_bytes()).hexdigest()} for p in sorted((folder / "logs").iterdir())}
+    return save(target, {**files, **pack(plan, folder, state)}, {"experiment_id": plan.experiment_id, "local_logs": logs})
 
 
 def main(argv=None):

@@ -1,7 +1,4 @@
-"""推理后端接口与模拟后端。
-
-真实 SDXL 后端尚未提供：Codex 可能已有未推送的首轮脚本，待其确认后接入同一接口。
-"""
+"""模拟后端。真实推理不在本包实现，唯一执行入口是 packages/A/GPU/run.py（PR #54，由 Codex 执行）。"""
 from __future__ import annotations
 
 import platform
@@ -20,8 +17,7 @@ from packages.B.EXP.records import Failure, expected_effective
 class Backend:
     """一个后端实例只在一个子进程内使用。beat(stage, step) 须在每个阶段和每步去噪后调用，否则会被判为挂起。"""
     name = ""
-    synthetic = True      # 只有真实推理可以为 False
-    needs_weights = False
+    synthetic = True
 
     def environment(self) -> dict:
         """返回 {"stable": 决定环境编号的事实, "observed": 每次会变的观测}。不得含主机名、用户名、路径、设备序列号。"""
@@ -103,7 +99,7 @@ class MockBackend(Backend):
 def make(name, fault=None) -> Backend:
     if name == "mock":
         return MockBackend(fault)
-    raise ConfigError(f"没有后端 {name}。真实推理入口等 Codex 确认后再接入")
+    raise ConfigError(f"没有后端 {name}。真实推理只由 packages/A/GPU/run.py 执行")
 
 
 def encode_png(array) -> bytes:

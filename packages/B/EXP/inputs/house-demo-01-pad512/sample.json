@@ -1,6 +1,6 @@
 {
  "brief_ref": {
-  "design_brief_id": "brf_expdemo0512",
+  "design_brief_id": "brf_expdemopad512",
   "version": 1
  },
  "control_params": {
@@ -12,21 +12,21 @@
     "low_threshold": 100
    },
    "gray": "opencv-rgb2gray",
-   "mask_pixels_sha256": "3b874d3ba46c638fc3094f8e92fb744ca974893873f8885f54e23760f9b6311b",
+   "mask_pixels_sha256": "4262c182d0c64719a4c228c1b5ef1720855bb1be2b6677433c37c62661e18ef0",
    "normalization": {
-    "asset_id": "ast_expdemonorm0512",
+    "asset_id": "ast_expdemonormpad512",
     "crop": {
-     "height": 2048,
+     "height": 1536,
      "width": 2048,
      "x": 0,
      "y": 0
     },
     "offset": {
      "x": 0,
-     "y": 0
+     "y": 64
     },
     "scaled_size": {
-     "height": 512,
+     "height": 384,
      "width": 512
     },
     "target_size": {
@@ -40,29 +40,29 @@
    "depth": {
     "estimator_weight": null,
     "export_batch": "SELF-MADE-01",
-    "far": 74544.1062027924,
-    "near": 9757.839322499436,
+    "far": 74593.5454337377,
+    "near": 12596.749828336004,
     "near_is": "white",
     "origin": "host_channel",
     "scale": "metric",
     "unit": "mm"
    },
    "invalid": 0,
-   "mask_pixels_sha256": "7b96ab74995ec7e69a5805812f7289d6ddda52e835f55a4c34794cd43b54202c",
+   "mask_pixels_sha256": "2b9dc30107ceb8d7f94675b2e20d2b48ed96527714ae8ba0d75da6de7d7b0023",
    "normalization": {
-    "asset_id": "ast_expdemonorm0512",
+    "asset_id": "ast_expdemonormpad512",
     "crop": {
-     "height": 2048,
+     "height": 1536,
      "width": 2048,
      "x": 0,
      "y": 0
     },
     "offset": {
      "x": 0,
-     "y": 0
+     "y": 64
     },
     "scaled_size": {
-     "height": 512,
+     "height": 384,
      "width": 512
     },
     "target_size": {
@@ -84,38 +84,38 @@
   }
  },
  "controls": {
-  "canny": "ctl_expdemocanny0512",
-  "depth": "ctl_expdemodepth0512"
+  "canny": "ctl_expdemocannypad512",
+  "depth": "ctl_expdemodepthpad512"
  },
  "external_allowed": true,
  "files": {
   "canny.png": {
    "bytes": 2444,
-   "pixels_sha256": "1041d312387b61143a21dbef2cc52fc376a8f566487833d910b02cdbc21d7253",
-   "sha256": "4dac79a7d458a419d8eecf590f09d8849bbc1117eee8411a7b10d3b762c7cf52"
+   "pixels_sha256": "9072af5d50fe66e28f7f0dd73e8c8b43131b7622e82a4aee059ba37a8ef8d5d1",
+   "sha256": "8cafb9f9a6b0ab254fef468cf4985dd35429612a5817f1ec155ab1736244036b"
   },
   "depth.png": {
-   "bytes": 3534,
-   "pixels_sha256": "18e4dc3dee510382d0b1fc18a7e905f6f8e15c1304ae8b88732b75328728daa2",
-   "sha256": "07f153d81ff7e91df094e7826759207bd35373509a166baf33c72efabf76242e"
+   "bytes": 3463,
+   "pixels_sha256": "ec592b10dadc015501ae47612ef65ac46331a71b21f9a5209d6e1aa47a6bf7f5",
+   "sha256": "03b02b5958b882d5b0a9eefb28b0f3812130aae475f0e9058dadb4393fafe663"
   },
   "mask.png": {
-   "bytes": 1301,
-   "pixels_sha256": "7506caccbfe2654a31b59315999a59774a9034c664367102d9682c97960cda0b",
-   "sha256": "45b1172af9fef8be4af4a90d2259d66c9103c64ec442f0af8e47d56ed256dfbd"
+   "bytes": 1066,
+   "pixels_sha256": "33581c47e385dce544ad13152a51f52fb2bb6c7e4c1513e8f57e0b87e9d97c58",
+   "sha256": "4a964c9e51d14521e2e4d2aa22cf93e9071fa4187bd161c125a6e0d98643fd41"
   },
   "normalized.png": {
-   "bytes": 19697,
-   "pixels_sha256": "191dea05a4ce658d39d3cee558f80f2707978cd5a70f1a72b4cb244713bf01a7",
-   "sha256": "8227c320f32615776c9771ba360be270c130ddbe0ddd15485549f64599aab944"
+   "bytes": 19919,
+   "pixels_sha256": "72a9df7f69bd3440201fabcfc4e9fcfac9a9df036c7318517c29782c7bbd90ba",
+   "sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0"
   },
   "structure.png": {
-   "bytes": 2411,
-   "pixels_sha256": "bfbb44ab5e4cd9552f4ff646efe118235b24a8fd0439b5ab1e4406400c1bca1d",
-   "sha256": "6a57a1bc8cf9addde510f3acc48d033f07a113f16dc91c6631c18aad9e7e5bc2"
+   "bytes": 2399,
+   "pixels_sha256": "55a4fa64599e1c60bf422e06fe3525ad4a2ebb0ae417ba7ee99c1738912d9593",
+   "sha256": "fb233e4101a679142e2f09fe08c6c99a964c20a8083642c1a2657e76a7074b7a"
   }
  },
- "input_asset_id": "ast_expdemonorm0512",
+ "input_asset_id": "ast_expdemonormpad512",
  "project_id": "prj_expdemo0001",
  "records": [
   {
@@ -128,8 +128,8 @@
    "updated_at": "2026-12-25T16:00:00Z"
   },
   {
-   "asset_id": "ast_expdemosource",
-   "byte_length": 23706,
+   "asset_id": "ast_expdemosourcepad512",
+   "byte_length": 19370,
    "contract": "asset",
    "contract_version": "1.0",
    "created_at": "2026-12-24T03:00:00Z",
@@ -141,7 +141,7 @@
     "type": "upload"
    },
    "pixel_size": {
-    "height": 2048,
+    "height": 1536,
     "width": 2048
    },
    "project_id": "prj_expdemo0001",
@@ -153,11 +153,11 @@
     "revoked_at": null
    },
    "role": "original",
-   "sha256": "3f005001e4fda518b6d47089868334d2f4595e0c23067e9e4e62201d06a2e56d"
+   "sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07"
   },
   {
-   "asset_id": "ast_expdemodepraw",
-   "byte_length": 213291,
+   "asset_id": "ast_expdemodeprawpad512",
+   "byte_length": 209392,
    "contract": "asset",
    "contract_version": "1.0",
    "created_at": "2026-12-24T03:00:00Z",
@@ -169,7 +169,7 @@
     "type": "upload"
    },
    "pixel_size": {
-    "height": 2048,
+    "height": 1536,
     "width": 2048
    },
    "project_id": "prj_expdemo0001",
@@ -181,11 +181,11 @@
     "revoked_at": null
    },
    "role": "original",
-   "sha256": "ce4d76d6d890993ec8fd293d1b0da524a3a1d1bc022288339183118f7eb088b5"
+   "sha256": "706e19d291ea274791c30f1351c3b45c34c323ff0633fe7bb7a58bb0988d9592"
   },
   {
-   "asset_id": "ast_expdemonorm0512",
-   "byte_length": 19697,
+   "asset_id": "ast_expdemonormpad512",
+   "byte_length": 19919,
    "contract": "asset",
    "contract_version": "1.0",
    "created_at": "2026-12-25T16:00:00Z",
@@ -193,8 +193,8 @@
    "filename": "normalized.png",
    "media_type": "image/png",
    "origin": {
-    "params_sha256": "b67f656fc94ad3bf44437249e4794c2986e9b0295e7c8bfbeccb21f386d76d1a",
-    "parent_asset_id": "ast_expdemosource",
+    "params_sha256": "ca8aa8590435f181e66c23774b75622088e4b72fead2ca47058be0263b07d38b",
+    "parent_asset_id": "ast_expdemosourcepad512",
     "tool": {
      "name": "archflow-r04-normalize",
      "version": "0.1+pillow-13.0.0"
@@ -214,10 +214,10 @@
     "revoked_at": null
    },
    "role": "normalized",
-   "sha256": "8227c320f32615776c9771ba360be270c130ddbe0ddd15485549f64599aab944"
+   "sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0"
   },
   {
-   "asset_id": "ast_expdemocanny0512",
+   "asset_id": "ast_expdemocannypad512",
    "byte_length": 2444,
    "contract": "asset",
    "contract_version": "1.0",
@@ -226,8 +226,8 @@
    "filename": "canny.png",
    "media_type": "image/png",
    "origin": {
-    "params_sha256": "b54f716b161f159408eb70141841d08b207fc3ec8468f7aee349bd453847aa4c",
-    "parent_asset_id": "ast_expdemonorm0512",
+    "params_sha256": "fa51f073568052598a871f6a58c880c41e4c05a58c70ba1778b8e96f1e87e7fc",
+    "parent_asset_id": "ast_expdemonormpad512",
     "tool": {
      "name": "archflow-r05a-canny",
      "version": "0.1+opencv-5.1.0"
@@ -247,11 +247,11 @@
     "revoked_at": null
    },
    "role": "control",
-   "sha256": "4dac79a7d458a419d8eecf590f09d8849bbc1117eee8411a7b10d3b762c7cf52"
+   "sha256": "8cafb9f9a6b0ab254fef468cf4985dd35429612a5817f1ec155ab1736244036b"
   },
   {
-   "asset_id": "ast_expdemodepth0512",
-   "byte_length": 3534,
+   "asset_id": "ast_expdemodepthpad512",
+   "byte_length": 3463,
    "contract": "asset",
    "contract_version": "1.0",
    "created_at": "2026-12-25T16:00:00Z",
@@ -259,8 +259,8 @@
    "filename": "depth.png",
    "media_type": "image/png",
    "origin": {
-    "params_sha256": "edda3b7c8f42b57056538c527197495380dc7e70fecf85bcd39b9a5872d9c2a1",
-    "parent_asset_id": "ast_expdemodepraw",
+    "params_sha256": "705b4bd2d3fb2200950be04834263658d1dafe8031dd6aac74352fa7daab31ab",
+    "parent_asset_id": "ast_expdemodeprawpad512",
     "tool": {
      "name": "archflow-r05b-depth",
      "version": "0.1+numpy-2.5.5+pillow-13.0.0"
@@ -280,67 +280,67 @@
     "revoked_at": null
    },
    "role": "control",
-   "sha256": "07f153d81ff7e91df094e7826759207bd35373509a166baf33c72efabf76242e"
+   "sha256": "03b02b5958b882d5b0a9eefb28b0f3812130aae475f0e9058dadb4393fafe663"
   },
   {
    "anchors": [
     {
      "label": "首层南西角",
      "normalized": [
-      172.89168077569144,
-      370.08669227222805
+      172.55760734030952,
+      370.545290563885
      ],
      "source": [
-      691.5667231027658,
-      1480.3467690889122
+      690.2304293612381,
+      1226.18116225554
      ]
     },
     {
      "label": "雨棚南东角",
      "normalized": [
-      409.0551776969462,
-      264.2783109441418
+      409.6704189807725,
+      264.3115875619591
      ],
      "source": [
-      1636.2207107877848,
-      1057.1132437765673
+      1638.68167592309,
+      801.2463502478365
      ]
     },
     {
      "label": "屋顶南西角",
      "normalized": [
-      145.46565796642673,
-      140.81305090978768
+      145.02133918203197,
+      140.35002987708128
      ],
      "source": [
-      581.8626318657069,
-      563.2522036391507
+      580.0853567281279,
+      305.4001195083252
      ]
     },
     {
      "label": "屋顶南东角",
      "normalized": [
-      371.5245940329494,
-      158.63358484947014
+      371.98897230891384,
+      158.24219764414875
      ],
      "source": [
-      1486.0983761317975,
-      634.5343393978806
+      1487.9558892356554,
+      376.968790576595
      ]
     },
     {
      "label": "首层南东角",
      "normalized": [
-      428.1858237513362,
-      334.1530358578847
+      428.8779651663181,
+      334.4671903663413
      ],
      "source": [
-      1712.7432950053449,
-      1336.6121434315387
+      1715.5118606652725,
+      1081.8687614653652
      ]
     }
    ],
-   "asset_id": "ast_expdemosource",
+   "asset_id": "ast_expdemosourcepad512",
    "camera": {
     "parallel_height": null,
     "position": [
@@ -359,7 +359,7 @@
      0.0,
      1.0
     ],
-    "vertical_fov_deg": 42.0
+    "vertical_fov_deg": 32.0
    },
    "contract": "source_view",
    "contract_version": "1.0",
@@ -367,25 +367,25 @@
    "host": {
     "export_batch": "SELF-MADE-01",
     "exporter": null,
-    "kind": "rhino",
+    "kind": "other",
     "source_model_sha256": null,
     "version": null,
     "view_name": "自制南西透视"
    },
    "normalization": {
-    "asset_id": "ast_expdemonorm0512",
+    "asset_id": "ast_expdemonormpad512",
     "crop": {
-     "height": 2048,
+     "height": 1536,
      "width": 2048,
      "x": 0,
      "y": 0
     },
     "offset": {
      "x": 0,
-     "y": 0
+     "y": 64
     },
     "scaled_size": {
-     "height": 512,
+     "height": 384,
      "width": 512
     },
     "target_size": {
@@ -395,11 +395,11 @@
    },
    "project_id": "prj_expdemo0001",
    "projection": "perspective",
-   "source_view_id": "viw_expdemo0512",
+   "source_view_id": "viw_expdemopad512",
    "variant_id": null,
    "verification": {
     "reason": null,
-    "registered_sha256": "3f005001e4fda518b6d47089868334d2f4595e0c23067e9e4e62201d06a2e56d",
+    "registered_sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07",
     "registration_ref": "REG-DEMO-1",
     "status": "verified"
    },
@@ -416,7 +416,7 @@
    "contract": "design_brief",
    "contract_version": "1.0",
    "created_at": "2026-12-25T16:00:00Z",
-   "design_brief_id": "brf_expdemo0512",
+   "design_brief_id": "brf_expdemopad512",
    "height": {
     "unit": "m",
     "value": 6.62
@@ -435,7 +435,7 @@
    "project_id": "prj_expdemo0001",
    "projection": "perspective",
    "site": "平整场地",
-   "source_view_id": "viw_expdemo0512",
+   "source_view_id": "viw_expdemopad512",
    "style": "建筑写实",
    "subject": "两层住宅",
    "template": {
@@ -447,7 +447,7 @@
    "weather": "overcast"
   },
   {
-   "asset_id": "ast_expdemocanny0512",
+   "asset_id": "ast_expdemocannypad512",
    "canny": {
     "aperture": 3,
     "high_threshold": 200,
@@ -456,43 +456,43 @@
    },
    "contract": "control",
    "contract_version": "1.0",
-   "control_id": "ctl_expdemocanny0512",
+   "control_id": "ctl_expdemocannypad512",
    "created_at": "2026-12-25T16:00:00Z",
    "depth": null,
-   "input_asset_id": "ast_expdemonorm0512",
+   "input_asset_id": "ast_expdemonormpad512",
    "kind": "canny",
    "processor": {
     "name": "archflow-r05a-canny",
     "version": "0.1+opencv-5.1.0"
    },
    "project_id": "prj_expdemo0001",
-   "source_view_id": "viw_expdemo0512"
+   "source_view_id": "viw_expdemopad512"
   },
   {
-   "asset_id": "ast_expdemodepth0512",
+   "asset_id": "ast_expdemodepthpad512",
    "canny": null,
    "contract": "control",
    "contract_version": "1.0",
-   "control_id": "ctl_expdemodepth0512",
+   "control_id": "ctl_expdemodepthpad512",
    "created_at": "2026-12-25T16:00:00Z",
    "depth": {
     "estimator_weight": null,
     "export_batch": "SELF-MADE-01",
-    "far": 74544.1062027924,
-    "near": 9757.839322499436,
+    "far": 74593.5454337377,
+    "near": 12596.749828336004,
     "near_is": "white",
     "origin": "host_channel",
     "scale": "metric",
     "unit": "mm"
    },
-   "input_asset_id": "ast_expdemodepraw",
+   "input_asset_id": "ast_expdemodeprawpad512",
    "kind": "depth",
    "processor": {
     "name": "archflow-r05b-depth",
     "version": "0.1+numpy-2.5.5+pillow-13.0.0"
    },
    "project_id": "prj_expdemo0001",
-   "source_view_id": "viw_expdemo0512"
+   "source_view_id": "viw_expdemopad512"
   },
   {
    "contract": "experiment_sample",
@@ -501,21 +501,21 @@
    "external_allowed": true,
    "family_id": "house-demo-01",
    "rights_ref": "SELF-MADE-HOUSE-DEMO-01",
-   "sample_id": "house-demo-01-512",
-   "source_sha256": "3f005001e4fda518b6d47089868334d2f4595e0c23067e9e4e62201d06a2e56d",
-   "source_view_ref": "viw_expdemo0512",
+   "sample_id": "house-demo-01-pad512",
+   "source_sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07",
+   "source_view_ref": "viw_expdemopad512",
    "split": "development",
-   "standard_sha256": "8227c320f32615776c9771ba360be270c130ddbe0ddd15485549f64599aab944",
+   "standard_sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0",
    "withdrawn_at": null
   }
  ],
  "rights_ref": "SELF-MADE-HOUSE-DEMO-01",
- "sample_id": "house-demo-01-512",
+ "sample_id": "house-demo-01-pad512",
  "schema": "exp-sample 0.1",
  "size": [
   512,
   512
  ],
- "source_view_id": "viw_expdemo0512",
+ "source_view_id": "viw_expdemopad512",
  "synthetic_geometry": true
 }
