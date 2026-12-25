@@ -199,7 +199,8 @@ def summary(tmp_path, budget=BUDGET, **run):
 
 @pytest.mark.parametrize("last,recorded", [
     ({"failure": "cuda_oom", "stage": "denoise_decode"}, "cuda_oom,inference"), ({"failure": "FAKE text", "stage": "FAKE"}, "crash,inference"),
-    ({"failure": "worker_exit", "stop_reason": "timeout"}, "hang,"), ({"failure": "ValueError", "stage": "preprocess"}, "condition,preprocess")])
+    ({"failure": "worker_exit", "stop_reason": "timeout"}, "hang,"), ({"failure": "ValueError", "stage": "preprocess"}, "condition,preprocess"),
+    ({"failure": "preflight_expired", "stage": "preflight"}, "interrupted,validate")])
 def test_failures_stay_in_the_denominator(tmp_path, last, recorded):
     s, table = summary(tmp_path, count=3, status="failed", **last)
     assert s["counts"] == {"planned": 6, "started": 3, "succeeded": 2, "failed": 1, "not_started": 3}

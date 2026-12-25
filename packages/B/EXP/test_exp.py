@@ -564,6 +564,35 @@ def test_import_keeps_failures_in_the_denominator(tmp_path, last, recorded):
     assert checker().validate(report.contract_records(plan, tmp_path / "r", state), as_of="2027-02-01T00:00:00Z") == []
 
 
+def test_expired_preflight_is_an_interruption_before_inference(tmp_path):
+    """首行遇到回执过期：计入一次失败尝试，其余五次未开始，契约记录合格，不带出原文。"""
+    folder = a_run(tmp_path / "r", False, 1, status="failed", failure="preflight_expired", stage="preflight")
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    s = report.summary(plan, folder, state)
+    assert s["counts"] == {"planned_tasks": 6, "started_tasks": 1, "succeeded_tasks": 0, "attempts": 1, "failed_attempts": 1}
+    assert s["failures_by_block"] == {"interrupted": 1} and not s["comparable"]
+    event = state.rows("attempt")[-1]["event"]
+    assert (event["status"], event["failure_stage"], event["reason"]) == ("failed", "validate", "interrupted: INTERRUPTED")
+    rows = report.contract_records(plan, folder, state)
+    assert checker().validate(rows, as_of="2027-02-01T00:00:00Z") == [] and "preflight_expired" not in json.dumps(rows)
+
+
+@pytest.mark.parametrize("failure,stage,want", [
+    ("preflight_expired", "preflight", ("interrupted", "validate")),
+    # 只认上面这一对，其余组合与改动前相同
+    ("preflight_expired", "preprocess", ("condition", "preprocess")), ("preflight_expired", None, ("crash", "inference")),
+    ("ValueError", "preflight", ("crash", "inference")), ("PREFLIGHT_EXPIRED", "preflight", ("crash", "inference")),
+    ("ValueError", "preprocess", ("condition", "preprocess")), ("ValueError", "components", ("crash", "load")),
+    ("budget", "preprocess", ("interrupted", "preprocess")), ("budget", "denoise_decode", ("interrupted", "inference")),
+    ("numeric", "denoise_decode", ("numeric", "inference")), ("blank_output", "denoise_decode", ("blank_output", "inference")),
+    ("cuda_oom", "components", ("cuda_oom", "load")), ("MemoryError", "components", ("host_oom", "load")),
+    ("OSError", "save", ("crash", "store")), ("worker_exit", None, ("crash", "inference"))])
+def test_failure_mapping(failure, stage, want):
+    assert handoff.failure({"failure": failure, "stage": stage}) == want
+    if failure == "worker_exit":
+        assert handoff.failure({"failure": failure, "stop_reason": "timeout"}) == ("hang", "inference")
+
+
 def test_import_rejects_blank_and_foreign_runs(tmp_path):
     folder = a_run(tmp_path / "blank", False)
     raw = backends.encode_png(np.full((512, 512, 3), 127, np.uint8))

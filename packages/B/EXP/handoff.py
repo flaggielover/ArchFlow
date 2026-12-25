@@ -142,6 +142,8 @@ def check_rows(plan, folder, rows):
 
 def failure(row):
     """失败行换成（受控类别，阶段）。未知原因一律记为 crash，不转述原文。"""
+    if (row["failure"], row.get("stage")) == ("preflight_expired", "preflight"):
+        return "interrupted", "validate"  # 预检回执过期，推理没有开始，不是条件图或进程出错
     kind = KINDS.get(row["failure"], "crash")
     if row["failure"] == "worker_exit" and row.get("stop_reason") == "timeout":
         kind = "hang"
