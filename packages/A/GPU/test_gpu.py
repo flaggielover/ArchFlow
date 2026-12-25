@@ -389,3 +389,26 @@ class Protocol(unittest.TestCase):
             self.assertFalse(published.exists())
             self.assertTrue(wc.gather(self.path))
             self.assertEqual(wc.sha(published),wc.sha(source))
+
+    def test_workspace_release_does_not_hide_other_live_allocations(self):
+        for residual in (0,512):
+            torch=Mock()
+            torch.__version__='2.6.0+cu124'
+            torch.version.cuda='12.4'
+            cuda=torch.cuda
+            cuda.device_count.return_value=1
+            cuda.get_device_name.return_value='NVIDIA GeForce RTX 4090 D'
+            cuda.get_device_properties.return_value.total_memory=24*2**30
+            cuda.max_memory_allocated.return_value=13764096
+            cuda.memory_allocated.side_effect=[0,8519680,residual]
+            from unittest.mock import MagicMock
+            tensor=MagicMock()
+            tensor.__matmul__.return_value.__eq__.return_value.all.return_value=True
+            torch.ones.return_value=tensor
+            if residual:
+                self.assertRaisesRegex(ValueError,'allocation',pe.cuda_probe,torch)
+            else:
+                data=pe.cuda_probe(torch)
+                self.assertEqual((data['before'],data['after_tensors'],data['after']),(0,8519680,0))
+                self.assertTrue(data['cleared_cublas_workspace'])
+            torch._C._cuda_clearCublasWorkspaces.assert_called_once()

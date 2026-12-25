@@ -83,11 +83,23 @@ def cuda_probe(torch):
     require(bool((y == 1024).all()), 'FP16')
     peak = torch.cuda.max_memory_allocated()
     del x, y
+    torch.cuda.synchronize()
     torch.cuda.empty_cache()
+    after_tensors = torch.cuda.memory_allocated()
+    # First GEMM may retain a cuBLAS workspace until process teardown.
+    # In this dedicated probe only, explicitly clear it, then still require
+    # a return to the original allocation. Never relax the byte threshold.
+    clear = getattr(torch._C, '_cuda_clearCublasWorkspaces', None)
+    cleared = after_tensors > before and callable(clear)
+    if cleared:
+        clear()
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
     after = torch.cuda.memory_allocated()
     require(after <= before and peak > before, 'allocation')
     return dict(name=name, runtime=torch.version.cuda, capability=torch.cuda.get_device_capability(),
-                before=before, after=after, peak=peak)
+                before=before, after=after, peak=peak, after_tensors=after_tensors,
+                cleared_cublas_workspace=cleared)
 
 
 def validate(report,network=True):
