@@ -96,6 +96,16 @@ def validate(records):
         require(row['telemetry'] and row['total_s']>0 and row['peak_reserved']>=row['peak_allocated']>0,'performance')
 
 
+    # Different workers may enumerate default names in different orders.
+    # The warm call must preserve its own worker's exact scheduler evidence.
+    for cold,warm in zip(records[::2],records[1::2]):
+        raw=cold.get('scheduler_raw')
+        names=cold.get('scheduler_defaults')
+        require(isinstance(raw,str) and len(raw)==64 and all(c in '0123456789abcdef' for c in raw)
+                and warm.get('scheduler_raw')==raw,'raw scheduler mismatch')
+        require(isinstance(names,list) and all(isinstance(n,str) and n for n in names)
+                and len(names)==len(set(names)) and warm.get('scheduler_defaults')==names
+                and sorted(names)==sorted(records[0]['scheduler_defaults']),'scheduler defaults mismatch')
     for offset in (0,1):
         require(len({row['output'] for row in records[offset::2]})==3,'identical arms')
 

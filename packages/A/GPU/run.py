@@ -201,6 +201,8 @@ def worker(arm,a,base):
         monitor=threading.Thread(target=telemetry,args=(stop,row['telemetry']),daemon=True)
         monitor.start()
         try:
+            if arm=='N' and run=='cold':
+                fresh_probe(a.probe,row['start'])
             reserve(a.stop_epoch)
             torch.cuda.set_per_process_memory_fraction(base['fraction'])
             torch.cuda.reset_peak_memory_stats()
@@ -266,6 +268,11 @@ def authorize_input(meta,images):
                    int(images['depth'][y,x])==value,'depth polarity')
 
 
+def fresh_probe(report,now=None):
+    now=time.time() if now is None else now
+    qa.require(report['status']=='probe_ok' and 0<=now-report['time']<1800,'preflight')
+
+
 def main(a):
     os.umask(0o077)
     os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1')
@@ -277,8 +284,10 @@ def main(a):
     qa.require(not host.is_symlink() and host.is_file() and host.stat().st_uid==0,'host key file')
     check_binding(a.digest,host.read_bytes())
     qa.require(len(a.revision)==40 and a.revision!='0'*40 and all(c in '0123456789abcdef' for c in a.revision),'revision')
-    report=json.loads(a.report.read_bytes())
-    qa.require(report['status']=='probe_ok' and 0<=time.time()-report['time']<1800,'preflight')
+    receipt=a.report.read_bytes()
+    report=json.loads(receipt)
+    a.probe={k:report[k] for k in ('time','status')}
+    fresh_probe(report)
     preflight.validate(report,network=False)
     qa.require(preflight.package_list()==report['packages'],'runtime changed')
     preflight.check_lock(report['packages'])
@@ -297,13 +306,14 @@ def main(a):
         qa.validate(smoke)
         qa.require(smoke[0]['phase']=='smoke' and smoke[0]['environment']==report['environment']
                    and smoke[0]['inputs']==a.digest,'smoke identity')
+    fresh_probe(report)  # Full model verification can outlast the receipt.
     a.output.mkdir(exist_ok=False)
     fraction=round(min(.92,(int(current.split(',')[-2])-1024)/int(current.split(',')[3])),6)
     qa.require(fraction>.5,'free memory')
     scripts={p.name:qa.sha(p.read_bytes()) for p in qa.HERE.glob('*.py')}
     common=dict(environment=report['environment'],config=qa.CONFIG_SHA,inputs=a.digest,phase=a.phase,
                 script=fingerprint(scripts),fraction=fraction,weights=fingerprint(checked),
-                commit=a.revision,commit_source='operator-supplied',deadline=a.stop_epoch,preflight=qa.sha(a.report.read_bytes()),
+                commit=a.revision,commit_source='operator-supplied',deadline=a.stop_epoch,preflight=qa.sha(receipt),
                 lock=qa.sha((qa.HERE/'linux.lock').read_bytes()),encoding=ENCODING)
     if a.phase=='paired':
         qa.require(all(smoke[0][k]==common[k] for k in ('weights','script','config','lock','commit','encoding')),'smoke version')
@@ -312,6 +322,7 @@ def main(a):
         (a.output/(name+'.json')).write_text(json.dumps(obj,indent=2))
     qa.counts(a.output)
     try:
+        fresh_probe(report)
         dispatch(a,common)
     finally:
         qa.counts(a.output)

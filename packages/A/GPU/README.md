@@ -15,10 +15,10 @@ python -I -B packages/A/GPU/weights.py metadata
 仅 Codex 在负责人批准的指定实例执行。每一步前确认账户、主机公钥、预算和下一阶段输入。普通 CI、共享环境和其他 Agent 均不持有远端能力。本文不含连接方式，不允许用仓库内容触发远程作业。
 
 1. 控制台核实订单起点、计价和关机保护。只读核对容器内活动任务、监听、授权和挂载。先用基础环境运行 `preflight.py MOUNT PRIVATE_JSON` 记录清单。输出可能含硬件唯一标识、进程及监听信息，只在权限受限的私有目录保存。容器内存和核心以 cgroup 配额为准，系统可见总量另记。核实数据盘可用空间、挂载与关机后保留方式，不使用未确认的路径。
-2. `bash packages/A/GPU/install.sh MOUNT` 使用单独前缀。仅限 Ubuntu 22.04、x86_64。检查官方仓库使用资格，遇协议或版本不符即停。锁含 52 个 Linux 目标 Python 软件包，沿用 #17 直接依赖，按官方 Linux 软件包元数据补 CUDA 依赖，Windows 包摘要不适用。安装后另存实际 Conda 显式清单和 pip freeze。此锁尚待在目标系统安装验证。
+2. `bash packages/A/GPU/install.sh MOUNT` 使用单独前缀。仅限 Ubuntu 22.04、x86_64。检查官方仓库使用资格，遇协议或版本不符即停。锁含 52 个 Linux 目标 Python 软件包，沿用 #17 直接依赖，按官方 Linux 软件包元数据补 CUDA 依赖，Windows 包摘要不适用。安装后另存实际 Conda 显式清单和 pip freeze。以目标系统实际安装和 pip check 结果为准。
 3. 使用新前缀的 Python 3.11。GPU 独占，静置后运行 `preflight.py MOUNT NEW_JSON --verify` 两次，分别在运行前静置至少 120 秒，独立保存和核验。核实 CPU、驱动、工具链、挂载、进程、网络、包版本、计算能力和实际读数。仅有 probe_ok 不能代替人工审查、原始证据或授权。
 4. 在已核实持久卷中使用全新专用模型目录。仅在复核完成后执行 `weights.py fetch --folder MODEL_DIR --stop-epoch STOP --receipts R1 R2`，重定向标准输出至私有回执。STOP 取计费上限前 15 分钟与平台保护前留足安全写入余量的较早时间，以 Unix 秒表示。按清单逐文件核对字节，LFS 核 SHA-256，其他文件核 Git 对象，最终记录所有文件 SHA-256。中断的 partial 不会自动重试，已核验文件可复用。检查许可证、模型配置及专用目录无额外文件后执行 `weights.py verify --folder MODEL_DIR`。下载授权与输入授权分别核实。
-5. 只在上述步骤完成后用 `run.py --revision REVIEWED_SHA --phase smoke --report R2 --inputs INPUT --digest APPROVED_MANIFEST_SHA256 --models MODEL_DIR --output NEW_DIR --stop-epoch STOP`。启动前独立记录目录、脚本、锁文件哈希及固定提交，核准本批次的源图授权、输入清单、深度含义和截止时间。INPUT 限 input.json、input.png、canny.png、depth.png、mask.png。预处理复用 R04a、R05a、R05b。完整核验冷、热各一轮后另开空目录，改用 `--phase paired --smoke SMOKE_DIR`。两次都仅限技术试验。禁止据此签收宿主或正式研究质量。缺授权或条件不齐不运行。
+5. 只在上述步骤完成后用 `run.py --revision REVIEWED_SHA --phase smoke --report R2 --inputs INPUT --digest APPROVED_MANIFEST_SHA256 --models MODEL_DIR --output NEW_DIR --stop-epoch STOP`。启动前独立记录目录、脚本、锁文件哈希及固定提交，核准本批次的源图授权、输入清单、深度含义和截止时间。INPUT 限 input.json、input.png、canny.png、depth.png、mask.png。预处理复用 R04a、R05a、R05b。完整核验冷、热各一轮后指定另一个尚不存在的输出目录，改用 `--phase paired --smoke SMOKE_DIR`。两次都仅限技术试验。禁止据此签收宿主或正式研究质量。缺授权或条件不齐不运行。
 6. 错误留在独立目录，JSONL 只追加。进程中断则保留目录、记录故障阶段和分母，禁止截取此前成功记录拼组。程序未实现自动降档或续算。人工排查后在预算内重新整组运行。不同环境、底模、输入或策略分组报告。所有阶段由平台的定时关机独立兜底，脚本本身没有开机、改配置或释放能力。
 7. 归档时逐件读取备份。在源端冻结写入后先执行 `restore_check.py snapshot SOURCE BASELINE`。清单须在源目录之外，打印的摘要经独立可信渠道留存。复制到持久化存储后，在另一新目录执行 `restore_check.py restore BACKUP BASELINE PINNED_SHA NEW_RESTORE NEW_MANIFEST`。缺件、额外文件、内容或清单变化均拒绝，并复算文件集、字节与 SHA-256，解码 PNG / JSON。源端清单是否覆盖全部重要文件仍需独立盘点。另核查批次完整性、三组输出、人工标注、费用和异地副本。仅通过文件恢复不足以释放。未获准数据不得进入仓库。
 
@@ -60,3 +60,9 @@ python -I -B packages/A/GPU/weights.py metadata
 离线复算使用 reconcile.py。输入包括只读回传目录、原先授权的输入包、真实预检回执、原始固定提交和批次名。仅报告条件边缘遵循度与测量统计，不将其解释为几何真值。计费须另凭实际账单核对。
 
 当下载阶段已独立核验成功且所有依赖和权重均已安装，可用 `preflight.py MOUNT NEW_JSON --verify --installed models` 做推理前的离线复检。仍采集各站点实际状态，实际推理不访问站点。该模式不能授权获取或更新任何模型，必须对本轮固定安装目录的完整集合、配置和全部内容重新核验。结果摘要写入回执，运行前再次独立核验并匹配摘要。仍需两次空闲预检、检查 GPU、锁文件与 pip check，并确认 SSH 和持久化备份通道正常。连接中断使运维或备份不可用时停止。
+
+## 复核时的边界
+
+- 上述命令给出入口名称。仓库中的脚本位于 `packages/A/GPU/`。在隔离执行目录内使用经审查的同版脚本及锁文件。文件路径相对于实际工作目录。预检和输出的父目录须存在，回执文件及 `--output` 指向的最终目录均须尚不存在。禁止复用上轮输出。
+- 预检回执在启动前、权重核验后、调度前均须未满 1800 秒。工作进程在首条记录开始时再核一次，离线复算按实际首条记录时间核对。使用已安装模型的回执时，复算还要核对回执中的资产摘要和运行清单摘要。
+- 调度器仅规范化默认字段名称集合，保留参数与数值序列顺序。同组冷、热两行的原始指纹和默认字段列表须完全一致。跨进程允许名称次序不同，名称集合与规范指纹仍须相同。缺少原始字段的旧批次须用当时的版本核查，禁止补写记录。

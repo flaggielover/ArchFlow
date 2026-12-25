@@ -63,6 +63,8 @@ def inspect(folder, inputs, approved, receipt, revision):
         return qa.sha(json.dumps(obj,sort_keys=True,separators=(',',':')).encode())
     qa.require(run['script']==digest(read(folder/'scripts.json')) and
                run['weights']==digest(read(folder/'models.json')),'manifest drift')
+    if pe.get('model_transport')=='offline-installed':
+        qa.require(pe.get('local_assets',{}).get('sha256')==run['weights'],'probe asset drift')
     metrics=read(folder/'metrics.json')
     saved=metrics['records']
     with tempfile.TemporaryDirectory() as d:

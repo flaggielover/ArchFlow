@@ -17,7 +17,8 @@ def synthetic():
               scheduler='Euler',noise='n',initial='a',latent='l',embedding='e',script='s',
               fraction=.8,phase='smoke',steps=12,status='ok',total_s=1,denoise_s=.4,
               peak_reserved=3,peak_allocated=2,telemetry=[{'gpu_pct':3}])
-    return [dict(base,output=q.sha(k.encode()),arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
+    return [dict(base,scheduler_raw=q.sha(('raw-'+k).encode()),scheduler_defaults=['a','b'] if k=='N' else ['b','a'],
+                 output=q.sha(k.encode()),arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
             for k in 'NCD' for r in cfg['passes']]
 
 
@@ -105,6 +106,29 @@ class Protocol(unittest.TestCase):
             bad=copy.deepcopy(rows)
             bad[2][key]=value
             self.assertRaises(ValueError,q.validate,bad)
+
+    def test_scheduler_evidence_is_per_worker(self):
+        q.validate(synthetic())
+        for key,value in [('scheduler_raw','0'*64),('scheduler_defaults',['a','b'])]:
+            for k in (2,3):
+                rows=synthetic()
+                rows[k][key]=value
+                self.assertRaises(ValueError,q.validate,rows)
+                del rows[k][key]
+                self.assertRaises(ValueError,q.validate,rows)
+        for value in (None,['a','a'],['a',1],['a','c']):
+            rows=synthetic()
+            for row in rows[-2:]:
+                row['scheduler_defaults']=value
+            self.assertRaises(ValueError,q.validate,rows)
+
+    def test_probe_expires_during_verification(self):
+        receipt=dict(status='probe_ok',time=100)
+        self.assertRaises(ValueError,run.fresh_probe,receipt,1900)
+        with patch.object(run.time,'time',side_effect=[1899.9,1900,99]):
+            run.fresh_probe(receipt)
+            for _ in range(2):
+                self.assertRaises(ValueError,run.fresh_probe,receipt)
 
     def test_failure_denominator(self):
         run.append(self.path,dict(status='failed',failure='cuda_oom'))
@@ -473,6 +497,15 @@ class Protocol(unittest.TestCase):
             self.assertRaises(ValueError,rec.reconcile,*args)
             self.assertEqual(len(rec.reconcile(*args,receipts[1])['paired']),6)
             self.assertEqual(manifest(self.path),before)
+            # Simulate a consistently rewritten local model manifest, without changing the receipt.
+            original=rec.read
+            def drift(path):
+                data=original(path)
+                if path==receipts[1]:
+                    data.update(model_transport='offline-installed',local_assets={'sha256':'0'*64})
+                return data
+            with patch.object(rec,'read',side_effect=drift):
+                self.assertRaisesRegex(ValueError,'probe asset drift',rec.reconcile,*args,receipts[1])
             path=self.path/'paired'/'metrics.json'
             data=json.loads(path.read_bytes())
             data['summary']['peak_allocated']=0
