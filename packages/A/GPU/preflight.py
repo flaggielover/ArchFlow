@@ -1,0 +1,128 @@
+"""Inside the authorized Linux container only. Output is private, never upload."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def cmd(*args):
+    try:
+        return subprocess.run(args, timeout=8, capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def device():
+    return cmd('nvidia-smi', '--query-gpu=name,uuid,driver_version,memory.total,memory.used,memory.free,utilization.gpu',
+               '--format=csv,noheader,nounits')
+
+
+def inventory(mount):
+    import re
+    text = cmd('nvidia-smi') or ''
+    version = re.search(r'CUDA Version:\s*([\d.]+)', text)
+    limits = {}
+    for key in ('cpu.max', 'memory.max', 'memory.current', 'cpuset.cpus.effective'):
+        p = Path('/sys/fs/cgroup') / key
+        if p.is_file():
+            limits[key] = p.read_text().strip()
+    return dict(kernel=platform.release(), os=platform.freedesktop_os_release()['PRETTY_NAME'],
+                python=platform.python_version(), conda=cmd('conda', '--version'),
+                cpu=next((l.split(':', 1)[1].strip() for l in Path('/proc/cpuinfo').read_text().splitlines()
+                          if l.startswith('model name')), None),
+                affinity=len(os.sched_getaffinity(0)), limits=limits,
+                memory=[l for l in Path('/proc/meminfo').read_text().splitlines()
+                        if l.startswith(('MemTotal:', 'MemAvailable:'))],
+                disks={str(d):shutil.disk_usage(d)._asdict() for d in ('/', mount)},
+                mounted=os.path.ismount(mount), gpu=device(),
+                driver_cuda_max=version.group(1) if version else None,
+                toolkit=cmd('nvcc', '--version'), listeners=cmd('ss', '-lntu'),
+                processes=cmd('ps', '-eo', 'pid,comm'), gpu_pids=cmd('nvidia-smi',
+                '--query-compute-apps=pid,used_memory', '--format=csv,noheader,nounits'),
+                https={site:cmd('curl', '-q', '-sS', '-o', '/dev/null', '--max-time', '6',
+                               '-w', '%{http_code}', 'https://'+site+'/')
+                       for site in ('huggingface.co','github.com','pypi.org','download.pytorch.org')})
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def cuda_probe(torch):
+    require(torch.cuda.is_available() and torch.cuda.device_count() == 1, 'GPU unavailable')
+    require(torch.__version__ == '2.6.0+cu124' and torch.version.cuda == '12.4', 'torch build')
+    name = torch.cuda.get_device_name(0)
+    require('4090D' in name.replace(' ', '') and torch.cuda.get_device_properties(0).total_memory >= 23*2**30,
+            'GPU profile')
+    before = torch.cuda.memory_allocated()
+    x = torch.ones((1024,1024), device='cuda', dtype=torch.float16)
+    y = x @ x
+    torch.cuda.synchronize()
+    require(bool((y == 1024).all()), 'FP16')
+    peak = torch.cuda.max_memory_allocated()
+    del x, y
+    torch.cuda.empty_cache()
+    after = torch.cuda.memory_allocated()
+    require(after <= before and peak > before, 'allocation')
+    return dict(name=name, runtime=torch.version.cuda, capability=torch.cuda.get_device_capability(),
+                before=before, after=after, peak=peak)
+
+
+def validate(report):
+    require(report['mounted'] and 'Ubuntu 22.04' in report['os'], 'mount or OS')
+    require(report['python'].startswith('3.11.'), 'python')
+    require(report['gpu_pids'] == '' and report['gpu'], 'GPU processes or telemetry')
+    require(report['listeners'] is not None and report['processes'], 'missing inventory')
+    require(all(v and v[0] in '23' for v in report['https'].values()), 'network')
+
+
+def verify(report):
+    validate(report)
+    require(cmd(sys.executable, '-I', '-m', 'pip', 'check') == 'No broken requirements found.', 'pip check')
+    import torch, torchvision, diffusers, accelerate, transformers, safetensors, cv2, numpy
+    require(diffusers.__version__ == '0.35.1', 'diffusers')
+    packages = cmd(sys.executable,'-I','-m','pip','list','--format=json','--disable-pip-version-check')
+    require(packages, 'packages')
+    report['packages'] = json.loads(packages)
+    report['idle'] = []
+    for i in range(5):
+        if i:
+            time.sleep(1)
+        line = device()
+        require(line and '\n' not in line, 'GPU count')
+        report['idle'].append(int(line.split(',')[-1]))
+    require(max(report['idle']) <= 10, 'busy GPU')
+    report['cuda'] = cuda_probe(torch)
+    keys = ['os','kernel','python','packages']
+    identity = [report[k] for k in keys] + report['gpu'].split(',')[:4]
+    report['environment'] = hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('mount', type=Path)
+    p.add_argument('output', type=Path)
+    p.add_argument('--verify', action='store_true')
+    args = p.parse_args()
+    os.umask(0o077)
+    report = {'status':'incomplete','time':time.time()}
+    with args.output.open('x',encoding='utf8') as f:
+        try:
+            report.update(inventory(args.mount.resolve(strict=True)))
+            if args.verify:
+                verify(report)
+                report['status']='probe_ok'
+        except Exception as exc:
+            report['error']=type(exc).__name__
+            report['status']='fail'
+            raise
+        finally:
+            json.dump(report,f,indent=2)
