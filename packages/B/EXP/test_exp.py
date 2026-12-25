@@ -511,6 +511,7 @@ def a_run(folder, synthetic=True, count=6, **last):
         rows.append(dict(run, arm=arm, run=name, condition=kind, control=kind and {"scale": .8, "start": 0, "end": 1}, status="ok", stage="save",
                          synthetic=synthetic, start=1.8e9 + 10 * n, end=1.8e9 + 10 * n + 9, total_s=9., load_s=1., preprocess_s=.1, denoise_s=6.,
                          decode_s=1., save_s=.1, step_s=[.5] * 12, steps=12, noise="n", initial="x", latent="l", embedding="e", scheduler="h",
+                         scheduler_raw=sha256(("fixture-" + arm).encode()).hexdigest(), scheduler_defaults=["fixture"],
                          peak_allocated=2 ** 30 + 1, peak_reserved=2 ** 31, telemetry=[{"device_used_mib": 5000}], output=sha256(image).hexdigest()))
     rows[-1].update(last)
     if last.get("failure") == "worker_exit":
