@@ -27,6 +27,18 @@ def fingerprint(x):
     return qa.sha(json.dumps(x,sort_keys=True,separators=(',',':')).encode())
 
 
+def scheduler_identity(config):
+    # Diffusers derives these field names from a set. No numerical sequences
+    # (trained betas, sigmas, timesteps, ...) may be reordered.
+    values=dict(config)
+    names=values.get('_use_default_values')
+    if names is not None:
+        qa.require(isinstance(names,(list,tuple)) and all(isinstance(n,str) for n in names)
+                   and len(names)==len(set(names)), 'default field names')
+        values['_use_default_values']=sorted(names)
+    return fingerprint(values)
+
+
 def tensor_sha(tensor):
     return qa.sha(tensor.detach().cpu().contiguous().numpy().tobytes())
 
@@ -109,7 +121,9 @@ def components(root,arm,cfg,shared,source,stats):
         return model
     unet=offload(load(UNet2DConditionModel,base/'unet'))
     scheduler=EulerDiscreteScheduler.from_pretrained(str(base/'scheduler'),local_files_only=True)
-    stats['scheduler']=fingerprint(dict(scheduler.config))
+    stats['scheduler_raw']=fingerprint(dict(scheduler.config))
+    stats['scheduler_defaults']=list(scheduler.config.get('_use_default_values',()))
+    stats['scheduler']=scheduler_identity(scheduler.config)
     stats['attention']=sorted({type(v).__name__ for v in unet.attn_processors.values()})
     stats['deterministic_algorithms']=torch.are_deterministic_algorithms_enabled()
     stats['tf32']=torch.backends.cuda.matmul.allow_tf32
@@ -198,7 +212,7 @@ def worker(arm,a,base):
                     t=CLOCK()
                     pipe,params=components(a.models,arm,cfg,a.output/'latent.safetensors',images['input'],row)
                     row['components_s']=CLOCK()-t
-                    common.update({k:row[k] for k in ('embedding','latent','scheduler','attention','deterministic_algorithms','tf32')})
+                    common.update({k:row[k] for k in ('embedding','latent','scheduler','scheduler_raw','scheduler_defaults','attention','deterministic_algorithms','tf32')})
                 row['stage']='denoise_decode'
                 image=predict(pipe,params,arm,images,cfg,row,a.stop_epoch)
             row['stage']='save'

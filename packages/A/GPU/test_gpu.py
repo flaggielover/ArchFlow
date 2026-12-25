@@ -511,3 +511,12 @@ class Protocol(unittest.TestCase):
                 self.assertEqual(r['local_assets']['sha256'],run.fingerprint([{'bytes':3}]))
                 (models/'extra').write_bytes(b'x')
                 self.assertRaises(ValueError,pe.verify_local_assets,r,models)
+
+    def test_scheduler_identity_sorts_only_default_field_names(self):
+        cfg=dict(_use_default_values=['b','a'],a=0,b=1,trained_betas=[.01,.02])
+        key=run.scheduler_identity(cfg)
+        self.assertEqual(cfg['_use_default_values'],['b','a'])
+        self.assertEqual(key,run.scheduler_identity(dict(cfg,_use_default_values=['a','b'])))
+        for d in (dict(trained_betas=[.02,.01]),dict(a=1),dict(_use_default_values=['b'])):
+            self.assertNotEqual(key,run.scheduler_identity(dict(cfg,**d)))
+        self.assertRaises(ValueError,run.scheduler_identity,dict(cfg,_use_default_values=['a','a']))
