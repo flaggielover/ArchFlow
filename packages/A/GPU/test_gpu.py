@@ -1,0 +1,183 @@
+"""CPU only. Never start a cloud job or read any credentials."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import Mock
+import numpy as np
+from PIL import Image
+from packages.A.GPU import analysis as q, weights as w, preflight as pe, run
+
+
+def synthetic():
+    cfg=q.config(q.HERE/'technical.json')
+    base=dict(synthetic=False,environment='fixture',config=q.CONFIG_SHA,inputs='fixture',weights='x',
+              scheduler='Euler',noise='n',initial='a',latent='l',embedding='e',script='s',
+              fraction=.8,phase='smoke',steps=12,status='ok',total_s=1,denoise_s=.4,
+              peak_reserved=3,peak_allocated=2,telemetry=[{'gpu_pct':3}])
+    return [dict(base,arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
+            for k in 'NCD' for r in cfg['passes']]
+
+
+class Protocol(unittest.TestCase):
+    def setUp(self):
+        d=tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.path=Path(d.name)
+
+    def test_config_frozen(self):
+        p=self.path/'test.json'
+        raw=(q.HERE/'technical.json').read_bytes()
+        p.write_bytes(raw)
+        self.assertEqual(q.config(p)['seed'],42)
+        p.write_bytes(raw.replace(b'42',b'-1'))
+        self.assertRaises(ValueError,q.config,p)
+
+    def test_deadline(self):
+        run.reserve(time.time()+120)
+        for remaining in (-1,0,59,11000):
+            self.assertRaises(ValueError,run.reserve,time.time()+remaining)
+
+    def test_weight_manifest(self):
+        rows=w.files()
+        self.assertEqual(sum(bool(r['sha256']) for r in rows),6)
+        self.assertEqual(len({r['revision'] for r in rows}),3)
+        self.assertEqual(len({w.target(self.path,r) for r in rows}),26)
+        self.assertRaises(ValueError,w.target,self.path,dict(rows[0],path='../../a'))
+
+    def test_model_missing(self):
+        self.assertRaises(FileNotFoundError,w.verify,self.path)
+
+    def test_corrupt_blob(self):
+        path=self.path/'tiny'
+        path.write_bytes(b'abc')
+        row={'bytes':3,'blob':'f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f','sha256':''}
+        self.assertEqual(w.digest(path,row),q.sha(b'abc'))
+        path.write_bytes(b'bad')
+        self.assertRaises(ValueError,w.digest,path,row)
+        self.assertRaises(ValueError,w.digest,path,dict(row,sha256=q.sha(b'abc')))
+
+    def test_bad_gpu(self):
+        gpu=Mock()
+        gpu.cuda.is_available.return_value=False
+        self.assertRaises(ValueError,pe.cuda_probe,gpu)
+        gpu.cuda.is_available.return_value=True
+        gpu.cuda.device_count.return_value=2
+        self.assertRaises(ValueError,pe.cuda_probe,gpu)
+        gpu.cuda.device_count.return_value=1
+        gpu.__version__='2.6.0+cpu'
+        self.assertRaises(ValueError,pe.cuda_probe,gpu)
+
+    def test_missing_inventory(self):
+        self.assertRaises(ValueError,pe.validate,{'mounted':False})
+
+    def test_distances(self):
+        x=np.zeros((24,24),np.uint8)
+        x[3:14,4]=255
+        self.assertEqual(q.metrics(x,x)['f1'],1)
+        y=np.roll(x,3,axis=1)
+        self.assertAlmostEqual(q.metrics(x,y)['chamfer_px'],3)
+        self.assertEqual(q.metrics(x,y)['f1'],0)
+        self.assertEqual(q.metrics(x,y,3)['f1'],1)
+        self.assertIsNone(q.metrics(x,x*0)['recall'])
+        self.assertRaises(ValueError,q.metrics,x,y,-1)
+        self.assertRaises(ValueError,q.metrics,x,y[:5])
+
+    def test_precision_recall(self):
+        x=np.zeros((24,24),np.uint8)
+        x[4,4]=255
+        y=x.copy()
+        y[18,18]=255
+        result=q.metrics(x,y)
+        self.assertEqual(result['precision'],.5)
+        self.assertEqual(result['recall'],1)
+        self.assertAlmostEqual(result['f1'],2/3)
+
+    def test_pair_rejection(self):
+        rows=synthetic()
+        q.validate(rows)
+        self.assertRaises(ValueError,q.validate,rows[:-1])
+        for key,value in [('phase','paired'),('status','failed'),('steps',11),('noise','other'),
+                          ('initial','other'),('synthetic',True),('condition','depth'),('control',None),
+                          ('environment','other'),('peak_allocated',5),('arm','N'),('telemetry',[])]:
+            bad=copy.deepcopy(rows)
+            bad[2][key]=value
+            self.assertRaises(ValueError,q.validate,bad)
+
+    def test_failure_denominator(self):
+        run.append(self.path,dict(status='failed',failure='cuda_oom'))
+        self.assertRaises(ValueError,q.export,self.path,{})
+        self.assertEqual(json.loads((self.path/'counts.json').read_text())['oom'],1)
+        self.assertFalse((self.path/'metrics.json').exists())
+
+    def test_pixel_checks(self):
+        d=self.path
+        a=np.full((512,512,3),255,np.uint8)
+        a[100:300,150:300]=0
+        c=np.zeros(a.shape[:2],np.uint8)
+        c[64:448]=q.edges(a[64:448])
+        self.assertTrue(c.any())
+        self.assertFalse(c[:64].any())
+        imgs=dict(input=a,canny=c,depth=c,mask=c)
+        data=dict(sample='AF-H02',scope='technical-only',resolution=512,
+                  use_until='2099-01-01T00:00:00+00:00',depth_source='same-camera CPU projection, axial mm',
+                  near=10,far=20,canny=[100,200],valid_pixels=int((c>0).sum()),files={})
+        def write():
+            for k,v in imgs.items():
+                path=d/(k+'.png')
+                Image.fromarray(v).save(path)
+                data['files'][k]=q.sha(path.read_bytes())
+            p=d/'input.json'
+            p.write_text(json.dumps(data))
+            return q.sha(p.read_bytes())
+        digest=write()
+        self.assertRaises(ValueError,q.inputs,d,digest)
+        imgs['mask']=c.copy()
+        imgs['mask'][150,175]=255
+        data['valid_pixels']+=1
+        digest=write()
+        q.inputs(d,digest)
+        for key in ('mask','canny','depth'):
+            tmp=imgs[key]
+            imgs[key]=np.roll(tmp,4,axis=1)
+            self.assertRaises(ValueError,q.inputs,d,write())
+            imgs[key]=tmp
+        data['use_until']='2020-01-01T00:00:00+00:00'
+        self.assertRaises(ValueError,q.inputs,d,write())
+        self.assertRaises(ValueError,q.inputs,d,'0'*64)
+
+    def test_restore_roundtrip(self):
+        from packages.A.GPU.restore_check import restore
+        src=self.path/'src'
+        src.mkdir()
+        (src/'attempts.jsonl').write_text('{"synthetic":true}\n')
+        Image.new('L',(3,2)).save(src/'mask.png')
+        out=self.path/'copy'
+        log=self.path/'sha.json'
+        self.assertEqual(restore(src,out,log),2)
+        self.assertRaises(FileExistsError,restore,src,out,log)
+        self.assertRaises(ValueError,restore,src,src/'nested',self.path/'other.json')
+
+    def test_no_automatic_download(self):
+        self.assertRaises(ValueError,w.fetch,self.path,time.time()-1)
+        self.assertEqual(list(self.path.iterdir()),[])
+
+    def test_configuration_arms(self):
+        cfg=q.config(q.HERE/'technical.json')
+        self.assertEqual(cfg['order'],list(run.CONTROL))
+        self.assertEqual(cfg['passes'],['cold','warm'])
+        self.assertEqual(cfg['canny'],[100,200])
+        self.assertEqual(cfg['tiles'],[512,64])
+
+    def test_no_empty_metrics(self):
+        empty=np.zeros((5,5),dtype=np.uint8)
+        self.assertEqual(q.metrics(empty,empty)['status'],'empty')
+
+    def test_model_digest(self):
+        path=self.path/'a'
+        path.write_bytes(b'abc')
+        row={'bytes':3,'sha256':q.sha(b'abc')}
+        self.assertEqual(w.digest(path,row),row['sha256'])
+        self.assertRaises(ValueError,w.digest,path,dict(row,bytes=4))

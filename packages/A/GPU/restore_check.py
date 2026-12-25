@@ -1,0 +1,67 @@
+"""Private run directory only. Never overwrite or delete a destination."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+from PIL import Image
+
+
+def manifest(folder):
+    out={}
+    for path in sorted(folder.rglob('*')):
+        if path.is_symlink() or getattr(path,'is_junction',lambda:False)():
+            raise ValueError('link')
+        if path.is_dir():
+            continue
+        if not path.is_file():
+            raise ValueError('not regular')
+        h=hashlib.sha256()
+        with path.open('rb') as f:
+            for chunk in iter(lambda:f.read(2**20),b''):
+                h.update(chunk)
+        out[path.relative_to(folder).as_posix()]=[path.stat().st_size,h.hexdigest()]
+    if not out:
+        raise ValueError('empty')
+    return out
+
+
+def restore(source,target,record):
+    source=source.resolve(strict=True)
+    target=target.resolve()
+    record=record.resolve()
+    if target.is_relative_to(source) or record.is_relative_to(source) or record.is_relative_to(target):
+        raise ValueError('overlap')
+    if record.exists() or target.exists():
+        raise FileExistsError('new destination required')
+    before=manifest(source)
+    target.mkdir(mode=0o700,parents=True)
+    for name in before:
+        out=target/name
+        out.parent.mkdir(exist_ok=True,parents=True)
+        with (source/name).open('rb') as src,out.open('xb') as dst:
+            shutil.copyfileobj(src,dst)
+            dst.flush()
+            os.fsync(dst.fileno())
+        if out.suffix.lower()=='.png':
+            with Image.open(out) as im:
+                im.load()
+        elif out.suffix=='.json':
+            json.loads(out.read_bytes())
+        elif out.suffix=='.jsonl':
+            for line in out.read_bytes().splitlines():
+                json.loads(line)
+    if before!=manifest(target) or before!=manifest(source):
+        raise ValueError('restore differs')
+    with record.open('x',encoding='utf8') as f:
+        json.dump(before,f,indent=2)
+    return len(before)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    for field in ('source','target','record'):
+        p.add_argument(field,type=Path)
+    a=p.parse_args()
+    print('Files copied, decoded and verified:',restore(a.source,a.target,a.record))
