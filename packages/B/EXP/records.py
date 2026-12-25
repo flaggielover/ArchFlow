@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -39,12 +38,16 @@ def now():
 
 
 def redact(message) -> str:
-    """错误首行去掉本机路径、网址和疑似口令，截到 300 字。完整内容只留在本机日志。"""
-    line = (str(message).strip().splitlines() or ["无说明"])[0]
-    line = re.sub(r"\w+://\S+", "<网址>", line)
-    line = re.sub(r"(?i)\b(token|key|secret|password|cookie)\b\s*[=:]\s*\S+", r"\1=<略>", line)
-    line = re.sub(r"[A-Za-z]:[\\/][^\s'\"]*|(?<![\w.])/(?:[^\s'\"/]+/)+[^\s'\"]*|\\\\[^\s'\"]+", "<路径>", line)
-    return line[:300]
+    """只输出受控分类。异常文本可能包含路径、头、令牌或多行请求，禁止转述。"""
+    if isinstance(message, Failure) and message.kind in FAILURES:
+        return FAILURES[message.kind][0]
+    return "细节已隐藏"
+
+
+def reason(kind: str, *, related=False) -> str:
+    """只凭失败分类生成可导出的说明，保留 IF 需要的分类前缀。"""
+    need(kind in FAILURES, "未知失败类别")
+    return f"{kind}: {FAILURES[kind][0]}" + ("（同组中止）" if related else "")
 
 
 # ---- 事件日志 ----

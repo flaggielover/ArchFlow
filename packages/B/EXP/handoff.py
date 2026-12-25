@@ -22,7 +22,8 @@ USE_UNTIL = "2027-01-31T00:00:00+00:00"
 ARMS = {"N": "none", "C": "canny", "D": "depth"}
 RUNS = ("cold", "warm")
 STAGES = {"preprocess": "preprocess", "components": "load", "denoise_decode": "inference", "save": "store"}
-KINDS = {"cuda_oom": "cuda_oom", "MemoryError": "host_oom", "worker_exit": "crash"}
+KINDS = {"budget": "interrupted", "numeric": "numeric", "blank_output": "blank_output",
+         "cuda_oom": "cuda_oom", "MemoryError": "host_oom", "worker_exit": "crash"}
 FIXED = ("environment", "config", "inputs", "phase", "script", "fraction", "weights")
 # 提示原文摘要 -> 两个分词器的计数，含首尾符号。词表的 git 摘要与固定修订一致，两个分词器共用同一词表。
 # run.py 会截断超长提示但不记录计数，所以在这里补。换提示须重新计数
@@ -101,6 +102,7 @@ def check_run(plan, folder, rows):
     for row in rows:
         need(row.get("arm") in ARMS and row.get("status") in ("ok", "failed"), "attempts.jsonl 有无法识别的行")
         if row.get("failure") == "worker_exit":  # 子进程没来得及写记录，只知道是哪一组
+            need(row["status"] == "failed", "退出事件不能代表有效输出")
             row.setdefault("run", RUNS[sum(a == row["arm"] for a, _ in seen)] if sum(a == row["arm"] for a, _ in seen) < 2 else None)
         else:
             need(all(row.get(k) == run[k] for k in FIXED), "同一目录内的记录不属于同一次运行")
@@ -138,7 +140,10 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
     folder = folder.resolve()
     plan, rows = make_plan(config, "a-gpu"), read_rows(folder)
     run = check_run(plan, folder, rows)
-    synthetic = any(r.get("synthetic", False) for r in rows)
+    flags = [r.get("synthetic") for r in rows if r.get("failure") != "worker_exit"]
+    need(all(type(flag) is bool for flag in flags) and len(set(flags)) <= 1, "执行来源缺失或混合")
+    # 只有退出码或无尝试记录时，保留失败分母，禁止判成真实运行。
+    synthetic = not flags or flags[0]
     need(synthetic or budget, "真实运行按量计费，须写明获准预算")
     began = next((r["start"] for r in rows if "start" in r), (folder / "run.json").stat().st_mtime)
     plan = dataclasses.replace(plan, experiment_id=f"exp-{plan.config['name']}-{run['phase']}-{digest([run, stamp(began)])[:12]}")
@@ -177,15 +182,17 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
             name = f"{row['arm']}-{row['run']}.png"
             raw = report.output(folder, {"evidence_ref": name, "output_sha256": row["output"]})
             if png_array(raw).reshape(-1, 3).std(axis=0).max() < 2:
-                problem = ("blank_output", "decode", f"输出近似纯色，图像摘要 {row['output'][:12]}")
+                problem = ("blank_output", "decode")
         else:
             kind = KINDS.get(row["failure"], "crash")
+            if row["failure"] == "worker_exit" and row.get("stop_reason") == "timeout":
+                kind = "hang"
             if kind == "crash" and row.get("stage") == "preprocess":
                 kind = "condition"
-            problem = (kind, STAGES.get(row.get("stage"), "inference"), row["failure"] + ("" if "end" in row else "，未记录时间，取上一条的时刻"))
+            problem = (kind, STAGES.get(row.get("stage"), "inference"))
         if problem:
-            kind, stage, why = problem
-            event(b, n, end, "failed", attempt, 2, elapsed_ms=elapsed, failure_stage=stage, reason=f"{kind}: {records.redact(why)}")
+            kind, stage = problem
+            event(b, n, end, "failed", attempt, 2, elapsed_ms=elapsed, failure_stage=stage, reason=records.reason(kind))
             log.add("block_end", block=b.key, attempt_no=1, outcome="failed", failure=kind)
             continue
         used = [t["device_used_mib"] for t in row["telemetry"]]

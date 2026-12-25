@@ -323,9 +323,8 @@ class Runner:
                 open_runs.append((repeat, last))
         culprit = exc.repeat if exc.repeat is not None else (open_runs[0][0] if open_runs else None)
         for repeat, last in open_runs:
-            why = redact(exc) if repeat == culprit else f"同组第 {culprit + 1} 次失败后未完成：{redact(exc)}"
             self.event(block, repeat, "failed", attempt_id=last["attempt_id"], retry_of=last["retry_of"], failure_stage=exc.stage,
-                       reason=f"{exc.kind}: {why}")
+                       reason=records.reason(exc.kind, related=repeat != culprit))
 
     def run_block(self, block, prepared):
         n = len(self.state.attempts(block)) + 1
@@ -390,8 +389,8 @@ def main(argv=None):
         folder = open_folder(a.out, plan, a.resume)
         with exclusive(folder / "lock"):
             result = Runner(plan, folder, a.config, a.operator).run()
-    except ConfigError as exc:
-        print(f"拒绝：{exc}", file=sys.stderr)
+    except (ConfigError, OSError, ValueError) as exc:
+        print(f"拒绝：{redact(exc)}", file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=1))
     return 0 if result["succeeded"] == result["planned"] else 1

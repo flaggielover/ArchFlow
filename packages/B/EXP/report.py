@@ -273,8 +273,24 @@ def export(folder: Path, target: Path):
     """生成可交回的证据包。本机日志不进包，只附其摘要，供日后在本机对照。"""
     folder = folder.resolve()
     plan, state = load(folder)
-    files = {name: (folder / name).read_bytes() for name in ("identity.json", "config.json", "journal.jsonl")}
-    logs = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p.read_bytes()).hexdigest()} for p in sorted((folder / "logs").iterdir())}
+    # 原始日志在本机保留，不重写摘要链。旧消息即便通过链校验也不允许带入导出。
+    need(not state.journal.damaged, "原始日志有残行")
+    for row in state.journal.rows:
+        if row["kind"] == "attempt" and row["event"]["reason"] is not None:
+            why = row["event"]["reason"]
+            key = why.split(":", 1)[0]
+            need(why in (records.reason(key), records.reason(key, related=True)), "旧失败文本不可导出")
+    files = {"identity.json": pretty({"experiment_id": plan.experiment_id, **plan.identity}),
+             "config.json": pretty(plan.config)}
+    # 仅保留本地日志摘要，不导出文件名、目录或原始行。
+    log_dir = folder / "logs"
+    need(not log_dir.is_symlink(), "日志目录不能为链接")
+    logs = {}
+    for i, path in enumerate(sorted(log_dir.iterdir())):
+        need(not path.is_symlink() and path.is_file(), "无效日志文件")
+        raw = path.read_bytes()
+        logs[str(i)] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    logs["journal"] = {"sha256": sha256((folder / "journal.jsonl").read_bytes()).hexdigest()}
     return save(target, {**files, **pack(plan, folder, state)}, {"experiment_id": plan.experiment_id, "local_logs": logs})
 
 

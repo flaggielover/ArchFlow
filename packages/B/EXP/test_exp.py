@@ -431,7 +431,7 @@ def test_journal_detects_edits_and_repairs_torn_tail(tmp_path):
 
 def test_redact():
     text = records.redact("open /home/li/x.bin C:\\Users\\li\\k.txt https://a.b/c?d token=abc 0.5/1\nsecond")
-    assert "li" not in text and "abc" not in text and "a.b" not in text and "second" not in text and "0.5/1" in text
+    assert "li" not in text and "abc" not in text and "a.b" not in text and "second" not in text and "0.5/1" not in text
 
 
 # ---- 边界 ----
@@ -551,6 +551,9 @@ def test_import_command(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("last,recorded", [
+    ({"status": "failed", "failure": "budget", "stage": "denoise_decode"}, "interrupted"),
+    ({"status": "failed", "failure": "numeric", "stage": "denoise_decode"}, "numeric"),
+    ({"status": "failed", "failure": "blank_output", "stage": "denoise_decode"}, "blank_output"),
     ({"status": "failed", "failure": "cuda_oom", "stage": "denoise_decode"}, "cuda_oom"),
     ({"status": "failed", "failure": "ValueError", "stage": "preprocess"}, "condition"), ({"failure": "worker_exit"}, "crash")])
 def test_import_keeps_failures_in_the_denominator(tmp_path, last, recorded):
@@ -611,3 +614,69 @@ def test_against_the_real_entry(tmp_path):
     analysis.export(run, images)
     (run / "run.json").write_text(json.dumps({**json.loads((run / "run.json").read_text("utf-8")), "config": analysis.CONFIG_SHA}), "utf-8")
     assert report.summary(*(lambda p, s: (p, run, s))(*handoff.load_run(run, "OP-001", BUDGET)))["comparable"]
+
+@pytest.mark.parametrize("message", [
+    "api_key=FAKE", "access_token: FAKE", "Authorization: Bearer FAKE", "X-Auth: FAKE",
+    '{"password": "FAKE"}', "Cookie: session=FAKE", "abc\\path with space\\FAKE",
+    "first\nsecond FAKE", "query?sig=FAKE", "unstructured FAKE"
+])
+def test_no_external_error_text(message):
+    assert records.redact(message) == records.redact(RuntimeError(message)) == "细节已隐藏"
+    err = records.Failure("numeric", "inference", message)
+    assert records.redact(err) == "NUMERIC_ANOMALY"
+    assert records.reason(err.kind) == "numeric: NUMERIC_ANOMALY"
+
+
+def test_error_export_contains_only_safe_fields(tmp_path):
+    _, folder, _ = start(tmp_path, fault=fault("bug"))
+    (folder / "logs" / "FAKE-user.log").write_bytes(b"FAKE")
+    journal = folder / "journal.jsonl"
+    before = journal.read_bytes()
+    target = tmp_path / "external"
+    report.export(folder, target)
+    assert not (target / "journal.jsonl").exists() and journal.read_bytes() == before
+    contents = b"".join(p.read_bytes() for p in target.rglob("*") if p.is_file() and p.suffix != ".png")
+    assert b"FAKE" not in contents and b"PROVIDER_REJECTED" in contents
+    assert sha256(before).hexdigest().encode() in contents
+
+
+def test_old_failure_text_rejected_before_export(tmp_path):
+    _, folder, _ = start(tmp_path, fault=fault("bug"))
+    journal = records.Journal(folder / "journal.jsonl")
+    event = next(r["event"] for r in journal.rows if r["kind"] == "attempt" and r["event"]["status"] == "failed")
+    journal.add("attempt", event={**event, "reason": "crash: FAKE"})
+    target = tmp_path / "external"
+    with pytest.raises(config.ConfigError):
+        report.export(folder, target)
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("flag", [True, None, "false", 0])
+def test_mixed_or_ambiguous_origin_refused(tmp_path, flag):
+    folder = a_run(tmp_path / "trial", False)
+    path = folder / "attempts.jsonl"
+    rows = [json.loads(x) for x in path.read_text("utf8").splitlines()]
+    if flag is None:
+        del rows[-1]["synthetic"]
+    else:
+        rows[-1]["synthetic"] = flag
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf8")
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(folder, "OP-001", BUDGET)
+
+
+def test_exit_cannot_disguise_success(tmp_path):
+    folder = a_run(tmp_path / "trial", False)
+    path = folder / "attempts.jsonl"
+    rows = [json.loads(x) for x in path.read_text("utf8").splitlines()]
+    rows[-1].update(failure="worker_exit", synthetic=True)
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf8")
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(folder, "OP-001", BUDGET)
+
+
+def test_import_does_not_relay_unknown_failure(tmp_path):
+    folder = a_run(tmp_path / "r", False, 3, status="failed", failure="FAKE-opaque")
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    assert b"FAKE" not in report.table(state)
+    assert "FAKE" not in json.dumps(report.contract_records(plan, folder, state))
