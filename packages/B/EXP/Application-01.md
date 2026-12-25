@@ -11,7 +11,7 @@
 |工作包|WP-CLAUDE-02，优先级高|
 |提交者|B（Claude）。执行者 A（Codex），也是唯一可以操作服务器的一方|
 |执行代码|[PR #54](https://github.com/flaggielover/ArchFlow/pull/54)，`packages/A/GPU/`，固定提交 `4f34abd82b3c2970e59f7e9e3a786fd55d0245d3`|
-|输入与记录代码|[PR #53](https://github.com/flaggielover/ArchFlow/pull/53)，`packages/B/EXP/`，固定提交 `de98643463561ebee41edcced8f0e40fa56d0767`|
+|输入与记录代码|[PR #53](https://github.com/flaggielover/ArchFlow/pull/53)，`packages/B/EXP/`，固定提交 `dbde3f46ab5293f51d13c6c4a4f3d944d3264bce`|
 |目标|确认三组能在同一服务器环境跑通，测出重复噪声、峰值显存和每步耗时|
 |假设|同一配置下三组都能产出有效图像，同组冷热两次的差异小到可以忽略。任一组失败，或冷热差异明显，即不支持|
 |不回答|ControlNet 是否更好。一个场景、一个种子不足以比较|
@@ -55,7 +55,7 @@ python packages/A/GPU/run.py --phase smoke --report R2 --inputs INPUT \
 |输出|6 张 512 RGB PNG、`attempts.jsonl`、`run.json`、`settings.json`、`models.json`、`input.json`、对照图|
 |失败处理|保留目录并停止。改动任何参数都须重新申请|
 
-结果交回后，由 B 用 `handoff import` 转成 IF 记录，并以几何边重算指标。
+结果交回后，由 B 用 `handoff import` 转成 IF 记录，并以几何边重算指标。汇总会注明输入是自制合成场景。
 
 ## 三、资源信息
 
@@ -120,7 +120,7 @@ python packages/A/GPU/run.py --phase smoke --report R2 --inputs INPUT \
 |G-8、G-11|P2|回执 30 分钟失效；安装限时 720 秒，依赖约 3.2 GB，平均须约 4.4 MB/s|下载后预计要重做一次预检；安装前先测速|
 |G-9、G-10|P2|指标以输入 Canny 为参照；组名为 N、C、D|导入时以几何边重算，并换成 IF 组名|
 
-另有一条不在上述审查内（P2）：提示是 R01b 的编辑指令（“Change only…”），而 SDXL 按描述理解提示。冒烟可用，正式对照前须另定描述式提示。
+另有一条由本线程提出（P2）：提示是 R01b 的编辑指令（“Change only…”），而 SDXL 按描述理解提示。冒烟可用，正式对照前须另定描述式提示并重新冻结，结果不能写成“模型不遵守指令”。审查线程已记为 G-14。
 
 ## 八、对独立审查的回应
 
