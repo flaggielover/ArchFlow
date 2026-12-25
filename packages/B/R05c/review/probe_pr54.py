@@ -50,5 +50,9 @@ try:
 except Exception as x: print('抛出',type(x).__name__,x)
 rows=[json.loads(l) for l in (O/'attempts.jsonl').read_text().splitlines()]
 for r in rows: print(r['arm'],r['run'],r['status'],r.get('failure'),r['stage'],'steps',r.get('steps'),'noise',r.get('noise','')[:8],'initial',r.get('initial','')[:8],'out',r.get('output','')[:8])
-if all(r['status']=='ok' for r in rows): qa.export(O,qa.inputs(I,dig)[1]); s=json.loads((O/'metrics.json').read_text()); print('export 通过',s['summary']); print([r['metrics']['status'] for r in s['records']])
+if all(r['status']=='ok' for r in rows):
+    try:
+        qa.export(O,qa.inputs(I,dig)[1]); s=json.loads((O/'metrics.json').read_text()); print('export 通过',s['summary'])
+        print([(r.get('condition_adherence') or r['metrics'])['status'] for r in s['records']])
+    except ValueError as x: print('export 拒绝：',x)
 print(sorted(p.name for p in O.iterdir()))
