@@ -1,0 +1,119 @@
+"""CPU-side quality checks, independent of GPU runtime."""
+import hashlib
+import json
+from pathlib import Path
+from datetime import datetime, timezone
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE=Path(__file__).resolve().parent
+NAMES=('input','canny','depth','mask')
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def config(path):
+    raw=path.read_bytes().replace(b'\r\n',b'\n')
+    require(sha(raw)==CONFIG_SHA,'unapproved experiment')
+    return json.loads(raw)
+
+
+def edges(rgb):
+    gray=cv2.cvtColor(np.ascontiguousarray(rgb),cv2.COLOR_RGB2GRAY)
+    return cv2.Canny(gray,100,200,apertureSize=3,L2gradient=False)
+
+
+def inputs(root, expected):
+    data=(root/'input.json').read_bytes()
+    require(sha(data)==expected,'input manifest')
+    meta=json.loads(data)
+    require(meta['sample']=='AF-H02' and meta['scope']=='technical-only' and meta['resolution']==512,'scope')
+    require(datetime.now(timezone.utc)<datetime.fromisoformat(meta['use_until']),'expired')
+    require(meta['depth_source']=='same-camera CPU projection, axial mm' and
+            0<meta['near']<meta['far'] and meta['canny']==[100,200], 'condition metadata')
+    images={}
+    for key in NAMES:
+        p=root/(key+'.png')
+        require(not p.is_symlink() and sha(p.read_bytes())==meta['files'][key], 'digest '+key)
+        with Image.open(p) as im:
+            require(im.format=='PNG' and im.size==(512,512) and not im.info and
+                    im.mode==('RGB' if key=='input' else 'L'),'image '+key)
+            images[key]=np.array(im)
+    mask=images['mask']
+    z=images['depth']
+    require(set(np.unique(mask))=={0,255} and np.count_nonzero(mask)==meta['valid_pixels'],'mask')
+    require(not z[mask==0].any() and np.ptp(z[mask>0])>0,'depth')
+    for key,img in images.items():
+        require(np.all(img[:64]==(255 if key=='input' else 0)) and
+                np.all(img[448:]==(255 if key=='input' else 0)),'padding')
+    require(np.array_equal(images['canny'][64:448],edges(images['input'][64:448])),'edge replay')
+    return meta,images
+
+
+def metrics(ref, result, tolerance=2):
+    require(ref.shape==result.shape and ref.ndim==2 and type(tolerance)==int and tolerance>=0,'geometry')
+    a,b=ref!=0,result!=0
+    if not a.any() or not b.any():
+        return {'status':'empty','precision':None,'recall':None,'f1':None,'chamfer_px':None}
+    def distances(src,dst):
+        return cv2.distanceTransform((~dst).astype('uint8'),cv2.DIST_L2,cv2.DIST_MASK_PRECISE)[src]
+    ab,ba=distances(a,b),distances(b,a)
+    p,r=float((ba<=tolerance).mean()),float((ab<=tolerance).mean())
+    return dict(status='ok',tolerance_px=tolerance,precision=p,recall=r,
+                f1=2*p*r/(p+r) if p+r else 0.,chamfer_px=float((ab.mean()+ba.mean())/2))
+
+
+def validate(records):
+    require(len(records)==6,'attempt count')
+    common=('environment','inputs','config','weights','scheduler','noise','latent','embedding',
+            'script','fraction','initial','steps','phase')
+    for row,(arm,run) in zip(records,[(k,t) for k in 'NCD' for t in ('cold','warm')]):
+        require((row['arm'],row['run'])==(arm,run) and row['status']=='ok' and
+                row.get('synthetic') is False,'incomplete or synthetic')
+        require(all(row[f] and row[f]==records[0][f] for f in common),'unpaired')
+        require(row['config']==CONFIG_SHA and row['steps']==12 and row['phase'] in ('smoke','paired'),'settings')
+        expected={'N':None,'C':'canny','D':'depth'}[arm]
+        require(row['condition']==expected and row['control']==(None if arm=='N' else
+                {'scale':0.8,'start':0.0,'end':1.0}),'wrong control')
+        require(row['telemetry'] and row['total_s']>0 and row['peak_reserved']>=row['peak_allocated']>0,'performance')
+
+
+def export(folder,images):
+    rows=[json.loads(x) for x in (folder/'attempts.jsonl').read_text().splitlines()]
+    summary={'attempts':len(rows),'ok':sum(x['status']=='ok' for x in rows),
+             'oom':sum(x.get('failure')=='cuda_oom' for x in rows),'human_review':None}
+    (folder/'counts.json').write_text(json.dumps(summary))
+    validate(rows)
+    result={}
+    for row in rows:
+        name=row['arm']+'-'+row['run']
+        p=folder/(name+'.png')
+        require(sha(p.read_bytes())==row['output'],'output digest')
+        with Image.open(p) as im:
+            require(im.size==(512,512) and im.mode=='RGB' and np.ptp(np.array(im))>0,'bad result')
+            result[name]=im.copy()
+            row['metrics']=metrics(images['canny'][64:448],edges(np.array(im)[64:448]))
+    for run in ('cold','warm'):
+        sheet=Image.new('RGB',(1536,1096),'white')
+        draw=ImageDraw.Draw(sheet)
+        panels=[(k,Image.fromarray(images[k])) for k in NAMES[:3]]
+        panels.extend((a,result[a+'-'+run]) for a in 'NCD')
+        for i,(label,img) in enumerate(panels):
+            x,y=i%3*512,i//3*548
+            draw.text((x+12,y+8),label+' / '+run+' / TECHNICAL ONLY',fill='black',font_size=18)
+            sheet.paste(img,(x,y+36))
+        sheet.save(folder/('comparison-'+run+'.png'))
+    summary.update(mean_denoise_s=sum(r['denoise_s'] for r in rows)/6,
+                   peak_allocated=max(r['peak_allocated'] for r in rows),
+                   repeated_pixel_file={a:rows[i]['output']==rows[i+1]['output'] for i,a in zip((0,2,4),'NCD')})
+    (folder/'metrics.json').write_text(json.dumps({'summary':summary,'records':rows},indent=2))
+
+CONFIG_SHA='57e77567bb7cbfa8e96e3fd08abb9f3a4de679588c8720e79eac982849b11f23'

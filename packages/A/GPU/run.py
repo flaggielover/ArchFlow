@@ -1,0 +1,279 @@
+"""Isolated SDXL trial. Execute only after off-host review and server authorization."""
+import argparse
+import json
+import multiprocessing
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+if __package__:
+    from . import analysis as qa, weights, preflight
+else:
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import analysis as qa, weights, preflight
+
+MODELS=('stable-diffusion-xl-base-1.0','controlnet-canny-sdxl-1.0','controlnet-depth-sdxl-1.0')
+CONTROL={'N':None,'C':'canny','D':'depth'}
+CLOCK=time.perf_counter
+
+
+def fingerprint(x):
+    return qa.sha(json.dumps(x,sort_keys=True,separators=(',',':')).encode())
+
+
+def tensor_sha(tensor):
+    return qa.sha(tensor.detach().cpu().contiguous().numpy().tobytes())
+
+
+def reserve(deadline, seconds=60):
+    qa.require(time.time()+seconds<deadline<=time.time()+9900, 'outside budget')
+
+
+def append(folder,row):
+    with (folder/'attempts.jsonl').open('a',encoding='utf8') as f:
+        f.write(json.dumps(row,allow_nan=False)+'\n')
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def telemetry(stop,values):
+    import psutil
+    proc=psutil.Process()
+    proc.cpu_percent()
+    while not stop.is_set():
+        line=preflight.device()
+        if not line or '\n' in line:
+            return
+        fields=line.split(',')
+        values.append(dict(epoch=time.time(),device_used_mib=int(fields[-3]),
+                           gpu_pct=int(fields[-1]),rss=proc.memory_info().rss,
+                           host_available=psutil.virtual_memory().available,cpu_pct=proc.cpu_percent()))
+        stop.wait(1)
+
+
+def components(root,arm,cfg,shared,source,stats):
+    import torch
+    from transformers import CLIPTokenizer, CLIPTextModel, CLIPTextModelWithProjection
+    from diffusers import (AutoencoderKL, UNet2DConditionModel, ControlNetModel,
+        EulerDiscreteScheduler, StableDiffusionXLImg2ImgPipeline,
+        StableDiffusionXLControlNetImg2ImgPipeline)
+    from safetensors.torch import load_file,save_file
+
+    base=root/MODELS[0]
+    options=dict(variant='fp16',use_safetensors=True,local_files_only=True)
+    def load(cls,path,dtype=torch.float16):
+        t=CLOCK()
+        model=cls.from_pretrained(str(path),torch_dtype=dtype,**options).eval()
+        stats['load_s']+=CLOCK()-t
+        return model
+    emb=[]
+    for suffix,cls in [('',CLIPTextModel),('_2',CLIPTextModelWithProjection)]:
+        tok=CLIPTokenizer.from_pretrained(str(base/('tokenizer'+suffix)),local_files_only=True)
+        model=load(cls,base/('text_encoder'+suffix)).to('cuda')
+        ids=tok([cfg['prompt'],cfg['negative']],padding='max_length',max_length=tok.model_max_length,
+                truncation=True,return_tensors='pt').input_ids
+        encoded=model(ids.cuda(),output_hidden_states=True)
+        emb.append(encoded.hidden_states[-2].cpu())
+        if suffix:
+            pooled=encoded.text_embeds.cpu()
+        del encoded,model
+        torch.cuda.empty_cache()
+    seq=torch.cat(emb,dim=-1)
+    stats['embedding']=tensor_sha(seq)+':'+tensor_sha(pooled)
+    vae=load(AutoencoderKL,base/'vae',torch.float32)
+    vae.enable_tiling()
+    vae.tile_sample_min_size,vae.tile_latent_min_size=cfg['tiles']
+    if arm=='N':
+        x=torch.from_numpy(source.copy()).permute(2,0,1)[None].float().cuda()/127.5-1
+        dist=vae.cuda().encode(x).latent_dist
+        lat=(dist.mode()*vae.config.scaling_factor).half().cpu().contiguous()
+        qa.require(bool(torch.isfinite(lat).all()),'invalid encoding')
+        qa.require(not shared.exists(),'latent exists')
+        save_file({'latent':lat},str(shared))
+        vae.cpu()
+        del dist,x
+        torch.cuda.empty_cache()
+    latent=load_file(str(shared),device='cpu')['latent']
+    qa.require(latent.shape==(1,4,64,64) and latent.dtype==torch.float16,'latent layout')
+    stats['latent']=tensor_sha(latent)
+
+    def offload(model):
+        model.enable_group_offload(onload_device=torch.device('cuda'),offload_device=torch.device('cpu'),
+                                   offload_type='block_level',num_blocks_per_group=1,use_stream=False)
+        return model
+    unet=offload(load(UNet2DConditionModel,base/'unet'))
+    scheduler=EulerDiscreteScheduler.from_pretrained(str(base/'scheduler'),local_files_only=True)
+    stats['scheduler']=fingerprint(dict(scheduler.config))
+    init=dict(vae=vae,text_encoder=None,text_encoder_2=None,tokenizer=None,tokenizer_2=None,
+              unet=unet,scheduler=scheduler,add_watermarker=False)
+    if arm=='N':
+        pipe=StableDiffusionXLImg2ImgPipeline(**init)
+    else:
+        control=offload(load(ControlNetModel,root/MODELS['NCD'.index(arm)]))
+        pipe=StableDiffusionXLControlNetImg2ImgPipeline(**init,controlnet=control)
+    qa.require(pipe._execution_device.type=='cuda','offload device')
+    pipe.set_progress_bar_config(disable=True)
+    args=dict(prompt_embeds=seq[:1].cuda(),negative_prompt_embeds=seq[1:].cuda(),
+              pooled_prompt_embeds=pooled[:1].cuda(),negative_pooled_prompt_embeds=pooled[1:].cuda(),
+              image=latent.cuda(),original_size=(512,512),target_size=(512,512),
+              num_inference_steps=cfg['steps'],strength=cfg['strength'],guidance_scale=cfg['guidance'],
+              output_type='latent')
+    return pipe,args
+
+
+def predict(pipe,args,arm,images,cfg,row,deadline):
+    import torch
+    span=cfg['control']
+    extra={}
+    if arm!='N':
+        extra=dict(control_image=Image.fromarray(images[CONTROL[arm]]).convert('RGB'),
+                   controlnet_conditioning_scale=span['scale'],control_guidance_start=span['start'],
+                   control_guidance_end=span['end'],height=512,width=512)
+    times=[]
+    def callback(p,i,t,kwargs):
+        reserve(deadline,25)
+        torch.cuda.synchronize()
+        times.append(CLOCK())
+        return kwargs
+    original=pipe.scheduler.add_noise
+    def traced(latents,noise,timesteps):
+        row['noise']=tensor_sha(noise)
+        result=original(latents,noise,timesteps)
+        row['initial']=tensor_sha(result)
+        return result
+    t=CLOCK()
+    pipe.scheduler.add_noise=traced
+    try:
+        out=pipe(**args,**extra,callback_on_step_end=callback,
+                 generator=torch.Generator(device='cpu').manual_seed(cfg['seed'])).images
+    finally:
+        pipe.scheduler.add_noise=original
+    torch.cuda.synchronize()
+    row.update(steps=len(times),denoise_s=CLOCK()-t,
+               step_s=[b-a for a,b in zip([t]+times,times)])
+    qa.require(len(times)==12 and row.get('noise') and row.get('initial'),'diffusion steps')
+    t=CLOCK()
+    vae=pipe.vae.cuda()
+    rgb=vae.decode(out.float()/vae.config.scaling_factor,return_dict=False)[0]
+    qa.require(bool(torch.isfinite(rgb).all()),'nonfinite decode')
+    a=(rgb[0].permute(1,2,0).float()/2+.5).clamp(0,1).mul(255).round().byte().cpu().numpy()
+    vae.cpu()
+    torch.cuda.empty_cache()
+    row['decode_s']=CLOCK()-t
+    qa.require(a.shape==(512,512,3) and np.ptp(a)>0,'blank output')
+    return Image.fromarray(a)
+
+
+def worker(arm,a,base):
+    import torch
+    cfg=qa.config(qa.HERE/'technical.json')
+    qa.require(torch.__version__=='2.6.0+cu124' and torch.cuda.is_available(),'worker runtime')
+    common=dict(base,arm=arm,condition=CONTROL[arm],control=None if arm=='N' else cfg['control'])
+    for run in cfg['passes']:
+        start=CLOCK()
+        row=dict(common,run=run,start=time.time(),status='failed',stage='preprocess',
+                 telemetry=[],load_s=0.,synthetic=False)
+        stop=threading.Event()
+        monitor=threading.Thread(target=telemetry,args=(stop,row['telemetry']),daemon=True)
+        monitor.start()
+        try:
+            reserve(a.stop_epoch)
+            torch.cuda.set_per_process_memory_fraction(base['fraction'])
+            torch.cuda.reset_peak_memory_stats()
+            _,images=qa.inputs(a.inputs,a.digest)
+            row['preprocess_s']=CLOCK()-start
+            with torch.inference_mode():
+                if run=='cold':
+                    row['stage']='components'
+                    t=CLOCK()
+                    pipe,params=components(a.models,arm,cfg,a.output/'latent.safetensors',images['input'],row)
+                    row['components_s']=CLOCK()-t
+                    common.update({k:row[k] for k in ('embedding','latent','scheduler')})
+                row['stage']='denoise_decode'
+                image=predict(pipe,params,arm,images,cfg,row,a.stop_epoch)
+            row['stage']='save'
+            t=CLOCK()
+            dest=a.output/(arm+'-'+run+'.png')
+            with dest.open('xb') as f:
+                image.save(f,format='PNG')
+                f.flush()
+                os.fsync(f.fileno())
+            row.update(output=qa.sha(dest.read_bytes()),save_s=CLOCK()-t,
+                       peak_allocated=torch.cuda.max_memory_allocated(),
+                       peak_reserved=torch.cuda.max_memory_reserved(),status='ok')
+        except Exception as exc:
+            row['failure']='cuda_oom' if isinstance(exc,torch.cuda.OutOfMemoryError) else type(exc).__name__
+            raise
+        finally:
+            stop.set()
+            monitor.join(9)
+            row.update(total_s=CLOCK()-start,end=time.time())
+            append(a.output,row)
+
+
+def main(a):
+    os.umask(0o077)
+    os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1')
+    reserve(a.stop_epoch,180)
+    qa.config(qa.HERE/'technical.json')
+    meta,_=qa.inputs(a.inputs,a.digest)
+    report=json.loads(a.report.read_bytes())
+    qa.require(report['status']=='probe_ok' and 0<=time.time()-report['time']<1800,'preflight')
+    preflight.validate(report)
+    qa.require(len(report['idle'])==5 and max(report['idle'])<=10 and
+               report['cuda']['runtime']=='12.4' and '4090D' in report['cuda']['name'].replace(' ',''),'profile')
+    current=preflight.device()
+    qa.require(current and current.split(',')[:4]==report['gpu'].split(',')[:4],'device changed')
+    qa.require(int(current.split(',')[-1])<=10 and preflight.cmd('nvidia-smi',
+               '--query-compute-apps=pid','--format=csv,noheader,nounits')=='','busy GPU')
+    checked=weights.verify(a.models)
+    if a.phase=='paired':
+        qa.require(a.smoke and (a.smoke/'metrics.json').is_file(),'smoke missing')
+        smoke=json.loads((a.smoke/'metrics.json').read_bytes())['records']
+        qa.validate(smoke)
+        qa.require(smoke[0]['phase']=='smoke' and smoke[0]['environment']==report['environment']
+                   and smoke[0]['inputs']==a.digest,'smoke identity')
+    a.output.mkdir(exist_ok=False)
+    fraction=round(min(.92,(int(current.split(',')[-2])-1024)/int(current.split(',')[3])),6)
+    qa.require(fraction>.5,'free memory')
+    scripts={p.name:qa.sha(p.read_bytes()) for p in qa.HERE.glob('*.py')}
+    common=dict(environment=report['environment'],config=qa.CONFIG_SHA,inputs=a.digest,phase=a.phase,
+                script=fingerprint(scripts),fraction=fraction,weights=fingerprint(checked))
+    if a.phase=='paired':
+        qa.require(all(smoke[0][k]==common[k] for k in ('weights','script','config')),'smoke version')
+    for name,obj in [('run',common),('models',checked),('scripts',scripts),('input',meta),
+                     ('settings',qa.config(qa.HERE/'technical.json'))]:
+        (a.output/(name+'.json')).write_text(json.dumps(obj,indent=2))
+    for arm in 'NCD':
+        reserve(a.stop_epoch,150)
+        proc=multiprocessing.get_context('spawn').Process(target=worker,args=(arm,a,common))
+        proc.start()
+        proc.join(max(0,a.stop_epoch-time.time()-20))
+        if proc.is_alive():
+            proc.terminate()
+            proc.join(5)
+            if proc.is_alive():
+                proc.kill()
+                proc.join(5)
+        if proc.exitcode!=0:
+            log=a.output/'attempts.jsonl'
+            rows=[json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+            if not rows or rows[-1]['arm']!=arm or rows[-1]['status']!='failed':
+                append(a.output,dict(arm=arm,status='failed',failure='worker_exit',code=proc.exitcode))
+            raise RuntimeError('stopped; preserve run and start a fresh triplet after investigation')
+    qa.export(a.output,qa.inputs(a.inputs,a.digest)[1])
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    for k in ('inputs','models','output','report'):
+        p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--stop-epoch',type=int,required=True)
+    p.add_argument('--digest',required=True)
+    p.add_argument('--phase',choices=['smoke','paired'],required=True)
+    p.add_argument('--smoke',type=Path)
+    main(p.parse_args())
