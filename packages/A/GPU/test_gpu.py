@@ -373,3 +373,19 @@ class Protocol(unittest.TestCase):
         self.assertTrue(any(line.startswith('torch==2.6.0+cu124 ') for line in pins.values()))
         path.write_bytes(b'invalid')
         self.assertRaises(ValueError,wheel_cache.lock,self.path)
+
+    def test_wheel_copy_interruption_never_publishes(self):
+        from packages.A.GPU import wheel_cache as wc
+        base=self.path/'cache'/'recovery'
+        base.mkdir(parents=True)
+        source=base/'fixture.whl'
+        source.write_bytes(b'testPK\x05\x06')
+        (self.path/'locks').mkdir()
+        pins={wc.sha(source):'fixture==1'}
+        with patch.object(wc,'lock',return_value=pins):
+            with patch.object(wc.shutil,'copyfileobj',side_effect=OSError('interrupted')):
+                self.assertRaises(OSError,wc.gather,self.path)
+            published=base.parent/'verified'/source.name
+            self.assertFalse(published.exists())
+            self.assertTrue(wc.gather(self.path))
+            self.assertEqual(wc.sha(published),wc.sha(source))

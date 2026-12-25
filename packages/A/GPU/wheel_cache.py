@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
+import tempfile
 import sys
 from urllib.parse import unquote
 
@@ -57,10 +58,13 @@ def gather(root):
                         raise ValueError('wheelhouse integrity')
                     continue
                 if file!=dest:
-                    with file.open('rb') as src,dest.open('xb') as dst:
+                    with file.open('rb') as src,tempfile.NamedTemporaryFile(
+                            dir=wheelhouse,suffix='.partial',delete=False) as dst:
                         shutil.copyfileobj(src,dst,4<<20)
-                    if sha(dest)!=digest:
+                    staged=Path(dst.name)
+                    if sha(staged)!=digest or dest.exists():
                         raise ValueError('copy')
+                    staged.rename(dest)
                 found.add(digest)
             except FileNotFoundError:
                 continue  # pip may have moved a temporary wheel during enumeration

@@ -77,6 +77,8 @@ def main():
             raise ValueError('hash')
         if not (dest/file).exists():
             os.link(path,dest/file)
+        if sha(dest/file)!=digest:
+            raise ValueError('existing wheel mismatch')
         print(file,'verified',flush=True)
 
 
