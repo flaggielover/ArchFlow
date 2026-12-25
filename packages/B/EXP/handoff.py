@@ -119,10 +119,18 @@ def check_run(plan, folder, rows):
         last = end
         total = row.get("total_s")
         need(type(total) in (int, float) and 0 <= total <= 10800, "尝试耗时不符")
+        # Wall clock and monotonic readings are sampled separately.
+        need(abs(total - (end - start)) <= 0.05, "起止时间与总耗时不符")
         if row["status"] == "ok":
+            need(row.get("stage") == "save", "成功记录未到保存阶段")
+            samples = row.get("telemetry")
+            need(isinstance(samples, list) and all(
+                isinstance(t, dict) and type(t.get("device_used_mib")) is int
+                and 0 <= t["device_used_mib"] <= 24576 for t in samples), "设备显存采样不符")
             times = [row[k] for k in ("load_s", "preprocess_s", "denoise_s", "decode_s", "save_s")]
             need(isinstance(row["step_s"], list) and len(row["step_s"]) == row["steps"]
                  and all(type(t) in (float, int) and 0 <= t <= total for t in times + row["step_s"]), "阶段耗时不符")
+            need(sum(times) <= total + 0.001, "阶段耗时超过总耗时")
     return run
 
 

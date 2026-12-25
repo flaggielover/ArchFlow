@@ -265,7 +265,7 @@ def check_budget(budget):
         return
     need(isinstance(budget, dict) and set(budget) == {"total", "per_attempt", "approval_ref"}, "预算字段不符")
     ref = budget["approval_ref"]
-    need(isinstance(ref, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}", ref),
+    need(isinstance(ref, str) and re.fullmatch(r"(?:FIXTURE|[A-Z]{1,8}-[0-9]{3,12})", ref),
          "批准编号只填代号，授权原文单独存档")
     for key in ("total", "per_attempt"):
         money = budget[key]
@@ -300,10 +300,18 @@ def check_export(state):
 def pack(plan, folder, state):
     """两种来源共用的部分：表格、汇总、指标、拼图、IF 记录和输出图。"""
     check_export(state)
+    if isinstance(state.journal, Frozen):
+        current = Frozen(folder / "journal.jsonl")
+        need(not current.damaged and current.rows == state.journal.rows, "模拟记录与原日志不符")
+    checked = None
+    if state.rows("batch"):
+        from contracts.v1 import check
+        checked = contract_records(plan, folder, state)
+        need(not check.validate(checked), "IF 校验失败，拒绝导出")
     files = {"attempts.csv": table(state), "summary.json": pretty(summary(plan, folder, state)),
              "metrics.json": pretty(metrics(plan, folder, state)), "contact-sheet.png": contact_sheet(plan, folder, state)}
-    if state.rows("batch"):
-        files["contract-records.json"] = pretty(contract_records(plan, folder, state))
+    if checked is not None:
+        files["contract-records.json"] = pretty(checked)
     for r in finals(state):
         if r["event"]["status"] == "succeeded":
             files["outputs/" + r["event"]["evidence_ref"].removeprefix("attempts/").replace("/", "-")] = output(folder, r["event"])

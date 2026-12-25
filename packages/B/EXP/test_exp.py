@@ -738,3 +738,40 @@ def test_unresolved_parent_failure_never_comparable(tmp_path):
     (folder / "failure.json").write_text("{}", encoding="utf8")
     with pytest.raises(config.ConfigError):
         handoff.load_run(folder, "OP-001", BUDGET)
+
+
+@pytest.mark.parametrize("value", ["FAKE", -1, True, 1.0, 24577, None])
+def test_bad_device_samples_rejected(tmp_path, value):
+    folder = a_run(tmp_path / "telemetry", telemetry=[{"device_used_mib": value}])
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(folder, "OP-001")
+
+
+@pytest.mark.parametrize("bad", [{"stage": "components"}, {"total_s": 9000}, {"load_s": 8}])
+def test_inconsistent_success_rejected(tmp_path, bad):
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(a_run(tmp_path / "times", **bad), "OP-001")
+
+
+def test_approval_reference_is_anonymous():
+    report.check_budget({**BUDGET, "approval_ref": "APP-12345"})
+    with pytest.raises(config.ConfigError):
+        report.check_budget({**BUDGET, "approval_ref": "hf_FAKE"})
+
+
+@pytest.mark.parametrize("field", ["env_ref", "model_ref", "batch_id"])
+def test_mutated_state_never_packed(finished, field):
+    _, folder, _ = finished
+    plan, state = report.load(folder)
+    state.rows("attempt")[0]["event"][field] = "FAKE"
+    with pytest.raises(config.ConfigError):
+        report.pack(plan, folder, state)
+
+
+def test_export_enforces_if_before_writing(finished, tmp_path, monkeypatch):
+    _, folder, _ = finished
+    target = tmp_path / "should-not-exist"
+    monkeypatch.setattr(report, "contract_records", lambda *args: [{"contract": "unknown"}])
+    with pytest.raises(config.ConfigError, match="IF"):
+        report.export(folder, target)
+    assert not target.exists()
