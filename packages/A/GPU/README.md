@@ -48,7 +48,7 @@ python -I -B packages/A/GPU/weights.py metadata
 ## 精简镜像和本机中转
 
 - 仅限预先核对的持久卷。没有 lsb_release 时用 /etc/os-release 确认 22.04。没有 ss 时在当前网络命名空间读取 procfs 四个表，仅记录本地 TCP 监听和未连接 UDP 地址。缺文件即失败。PyTorch 连接检查改为实际 cu124 索引。驱动支持上限、Toolkit 和框架运行时分别记录。
-- 网络不稳定时，可在安装脚本建立的专用前缀内按 linux.lock 分批下载 wheel 到 cache/wheels 或 cache/parallel。仅限官方固定来源。可在工作根目录运行 `python -I -B code/wheel_ranges.py` 从 PyPI 按锁中 SHA-256 选择大包并分段校验。脚本不安装包，不续用未验证的部分文件。记录所有中断原因和诊断日志。
+- 网络不稳定时，可在安装脚本建立的专用前缀内按 linux.lock 分批下载 wheel 到 cache/wheels 或 cache/parallel。优先从官方固定来源获取。对仅限 PyPI 的依赖，连接过慢时可从清华 PyPI 镜像补取相同的已锁定 wheel 到 cache/recovery，保持 --require-hashes、--only-binary=:all: 及 --no-deps。torch、torchvision 仍只从锁中官方地址获取，模型不经软件包镜像。可在工作根目录运行 `python -I -B code/wheel_ranges.py` 从 PyPI 按锁中 SHA-256 选择大包并分段校验。脚本不安装包，不续用未验证的部分文件。记录所有中断原因和诊断日志。
 - `python -I -B code/wheel_cache.py` 复查独立目录的已完成下载，收齐 52 项才生成 locks/offline.lock。保留精确的 torch 与 torchvision 本地版本和原始摘要。停掉自身重复下载后再次检查，然后运行 `python -I -m pip --isolated install --no-index --find-links cache/verified --require-hashes --only-binary=:all: --no-deps -r locks/offline.lock`。另跑 pip check、冻结版本、核验全部依赖与 CUDA。
 - 服务器无法直连模型源时，保留真实网络失败读数。仅在本机已核实三个官方仓库的版本、许可、字节、摘要和网络可用性后，在该实例的两次独立预检中指定 `--model-transport verified-transfer`。此模式下禁止用服务器抓取模型。其他站点及硬件门禁照常执行。
 - 使用专用连接把两份新鲜回执保存在本机私有目录。在仓库根目录运行 `python -B -m packages.A.GPU.staging MODEL_DIR R1 R2 --stop-epoch STOP --manifest NEW_MANIFEST`。回执须同环境且相距至少 120 秒。模型目录及其同级分块目录均限本机授权存储。仅从固定官方仓库获取，通过完整摘要后文件才可见。仅复制最终模型文件，不传分块、日志或其他数据。服务器端重新执行 weights.py verify，逐项对照两端摘要。回执过期后须重新预检才能启动推理。

@@ -38,7 +38,7 @@ def gather(root):
     wheelhouse=root/'cache/verified'
     wheelhouse.mkdir(exist_ok=True)
     found=set()
-    for base in [wheelhouse,root/'cache/parallel',root/'cache/wheels',root/'tmp']:
+    for base in [wheelhouse,root/'cache/parallel',root/'cache/wheels',root/'cache/recovery',root/'tmp']:
         for file in base.rglob('*.whl'):
             if file.is_symlink() or not file.resolve().is_relative_to(base.resolve()):
                 raise ValueError('path')

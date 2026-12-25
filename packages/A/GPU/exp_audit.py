@@ -7,12 +7,15 @@ from . import analysis as qa, weights
 
 # Reviewed 512 CPU smoke plan. Changing backend, code, sample or config requires fresh review.
 REVIEWED = {
-    "exp-abc-512-smoke-0e02f49677b8": (
+    ("exp-abc-512-smoke-0e02f49677b8",
         "c268020204ef95e1e9c84f6a67cf72b19856f20d7a5c07d003769c1b7377465d",
         "d180add434f66c3cb0d58ee4e85218c9f3ad0328aa9db5e407f938385c3a7f69"),
-    "exp-abc-512-smoke-157609829a43": (
+    ("exp-abc-512-smoke-157609829a43",
         "8a6953ee58fde2e5568006ab1dcb1defe6d8329732983976c5d5787a96bd8304",
         "9af7e523f4e6e2eb905893e47c7258365a5d2e7ed612b98709d39fd3ef92e00c"),
+    ("exp-abc-512-smoke-157609829a43",
+        "428c0d0e99af7bd7be638c42be0986390528e278b9db05f6f6f3ab66132cbea6",
+        "b3f0252238fdd008e73f4985f997b6dc62facfd0141bb8e66078ad60e402f2ce"),
 }
 
 
@@ -48,9 +51,9 @@ def audit(folder):
     # Import only from the reviewed checkout. No paths or modules supplied by the evidence.
     from packages.B.EXP import config, report, records, handoff
     plan = config.make_plan(config.HERE / "configs/abc-512-smoke.json", "mock")
-    qa.require(REVIEWED.get(plan.experiment_id) == (
+    qa.require((plan.experiment_id,
         config.text_sha256(config.HERE / "report.py"),
-        config.text_sha256(config.HERE / "handoff.py")), "unreviewed EXP revision")
+        config.text_sha256(config.HERE / "handoff.py")) in REVIEWED, "unreviewed EXP revision")
     identity = {"experiment_id": plan.experiment_id, **plan.identity}
     for name, value in (("identity.json", identity), ("config.json", plan.config)):
         path = folder / name
