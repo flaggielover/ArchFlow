@@ -23,16 +23,16 @@ kw=dict(image=latent,prompt_embeds=torch.randn(1,8,16),negative_prompt_embeds=to
     pooled_prompt_embeds=torch.randn(1,8),negative_pooled_prompt_embeds=torch.randn(1,8),
     strength=.6,num_inference_steps=20,guidance_scale=5.,original_size=(64,64),target_size=(64,64),output_type='latent')
 seen=[]
-for kind in 'NCD':
+for kind in ('none','canny','depth'):
     sch=EulerDiscreteScheduler()
     init=dict(vae=vae,text_encoder=None,text_encoder_2=None,tokenizer=None,tokenizer_2=None,
               unet=unet,scheduler=sch,add_watermarker=False)
     extra={}
-    if kind=='N':pipe=StableDiffusionXLImg2ImgPipeline(**init)
+    if kind=='none':pipe=StableDiffusionXLImg2ImgPipeline(**init)
     else:
         control=ControlNetModel.from_unet(unet,conditioning_embedding_out_channels=(4,8,8,8))
         pipe=StableDiffusionXLControlNetImg2ImgPipeline(**init,controlnet=control)
-        extra=dict(control_image=torch.full((1,3,64,64),1. if kind=='D' else 0.),
+        extra=dict(control_image=torch.full((1,3,64,64),1. if kind=='depth' else 0.),
                    height=64,width=64,controlnet_conditioning_scale=.8,control_guidance_start=0,control_guidance_end=1)
     pipe.set_progress_bar_config(disable=True)
     original=sch.add_noise

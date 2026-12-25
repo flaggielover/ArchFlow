@@ -17,7 +17,7 @@ def synthetic():
               scheduler='Euler',noise='n',initial='a',latent='l',embedding='e',script='s',
               fraction=.8,phase='smoke',steps=12,status='ok',total_s=1,denoise_s=.4,
               peak_reserved=3,peak_allocated=2,telemetry=[{'gpu_pct':3}])
-    return [dict(base,arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
+    return [dict(base,output=q.sha(k.encode()),arm=k,run=r,condition=run.CONTROL[k],control=None if k=='N' else cfg['control'])
             for k in 'NCD' for r in cfg['passes']]
 
 
@@ -149,16 +149,56 @@ class Protocol(unittest.TestCase):
         self.assertRaises(ValueError,q.inputs,d,'0'*64)
 
     def test_restore_roundtrip(self):
-        from packages.A.GPU.restore_check import restore
+        from packages.A.GPU.restore_check import restore,snapshot
         src=self.path/'src'
         src.mkdir()
         (src/'attempts.jsonl').write_text('{"synthetic":true}\n')
         Image.new('L',(3,2)).save(src/'mask.png')
         out=self.path/'copy'
         log=self.path/'sha.json'
-        self.assertEqual(restore(src,out,log),2)
-        self.assertRaises(FileExistsError,restore,src,out,log)
-        self.assertRaises(ValueError,restore,src,src/'nested',self.path/'other.json')
+        baseline=self.path/'baseline.json'
+        digest=snapshot(src,baseline)
+        self.assertEqual(restore(src,out,log,baseline,digest),2)
+        self.assertRaises(FileExistsError,restore,src,out,log,baseline,digest)
+        self.assertRaises(ValueError,restore,src,src/'nested',self.path/'other.json',baseline,digest)
+
+    def test_missing_corrupt_extra_and_replaced_baseline(self):
+        from packages.A.GPU.restore_check import restore,snapshot
+        src=self.path/'source'
+        src.mkdir()
+        (src/'keep').write_bytes(b'keep')
+        (src/'file').write_bytes(b'good')
+        baseline=self.path/'manifest'
+        digest=snapshot(src,baseline)
+        target=self.path/'new'
+        def reject():
+            self.assertRaises(ValueError,restore,src,target,self.path/'result',baseline,digest)
+            self.assertFalse(target.exists())
+        (src/'file').write_bytes(b'evil')
+        reject()
+        (src/'file').rename(src/'wrong')
+        reject()
+        (src/'file').write_bytes(b'good')
+        reject()
+        (src/'wrong').rename(self.path/'outside')
+        baseline.write_bytes(b'{}')
+        reject()
+
+    def test_exp_simulation_only(self):
+        from packages.A.GPU.exp_audit import slots,check_events
+        events=[dict(arm=a,run_phase=p,seed=s,run_id=str(i),env_ref='fixture',
+                     status='succeeded',mode='simulation',output_valid=True)
+                for i,(a,p,s) in enumerate(slots())]
+        check_events(events)
+        for k,v in [('seed',41),('mode','real'),('run_id','1'),('env_ref','other'),
+                    ('arm','depth'),('status','failed'),('output_valid',False)]:
+            self.assertRaises(ValueError,check_events,[dict(events[0],**{k:v}),*events[1:]])
+
+    def test_identical_arms(self):
+        rows=synthetic()
+        rows[4]['output']=rows[0]['output']
+        self.assertRaises(ValueError,q.validate,rows)
+
 
     def test_no_automatic_download(self):
         self.assertRaises(ValueError,w.fetch,self.path,time.time()-1)
@@ -181,3 +221,24 @@ class Protocol(unittest.TestCase):
         row={'bytes':3,'sha256':q.sha(b'abc')}
         self.assertEqual(w.digest(path,row),row['sha256'])
         self.assertRaises(ValueError,w.digest,path,dict(row,bytes=4))
+
+    def test_input_authority_and_depth(self):
+        z=np.array([[255,1]],np.uint8)
+        imgs=dict(mask=z>0,depth=z)
+        meta=dict(sample='AF-H02',rights_ref='owner-20261226-one-instance-technical',
+                  depth_map='inverse near-white, invalid black',depth_pins=[[0,0,255],[0,1,1]])
+        run.authorize_input(meta,imgs)
+        for change in [dict(rights_ref=None),dict(sample='house-demo-01-pad512'),dict(depth_pins=[])]:
+            self.assertRaises(ValueError,run.authorize_input,dict(meta,**change),imgs)
+        self.assertRaises(ValueError,run.authorize_input,meta,dict(imgs,depth=z[:,::-1]))
+
+    def test_dispatch_order_and_deadline(self):
+        from unittest.mock import patch
+        args=Mock(stop_epoch=time.time()+3000)
+        with patch.object(run.multiprocessing,'get_context') as ctx:
+            process=ctx.return_value.Process
+            process.return_value.is_alive.return_value=False
+            process.return_value.exitcode=0
+            run.dispatch(args,{})
+            self.assertEqual([c.kwargs['args'][0] for c in process.call_args_list],list(run.CONTROL))
+            process.return_value.join.assert_called_with(1200)

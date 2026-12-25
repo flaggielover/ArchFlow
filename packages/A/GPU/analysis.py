@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 HERE=Path(__file__).resolve().parent
+LABELS={'N':'none','C':'canny','D':'depth'}
 NAMES=('input','canny','depth','mask')
 
 
@@ -31,11 +32,18 @@ def edges(rgb):
     return cv2.Canny(gray,100,200,apertureSize=3,L2gradient=False)
 
 
+# Public fixture is accepted for offline interoperability only. The runner has a separate gate.
+DEMO_SHA='8f1f27b3eaf39cd1cb030401fd553e09bdd1136251cd7b9f1955509001e52c66'
+
+
 def inputs(root, expected):
+    require(not root.is_symlink() and not (root/'input.json').is_symlink() and
+            {p.name for p in root.iterdir()}=={'input.json',*(k+'.png' for k in NAMES)},'input set')
     data=(root/'input.json').read_bytes()
     require(sha(data)==expected,'input manifest')
     meta=json.loads(data)
-    require(meta['sample']=='AF-H02' and meta['scope']=='technical-only' and meta['resolution']==512,'scope')
+    sample_ok=meta['sample']=='AF-H02' or (meta['sample']=='house-demo-01-pad512' and expected==DEMO_SHA)
+    require(sample_ok and meta['scope']=='technical-only' and meta['resolution']==512,'scope')
     require(datetime.now(timezone.utc)<datetime.fromisoformat(meta['use_until']),'expired')
     require(meta['depth_source']=='same-camera CPU projection, axial mm' and
             0<meta['near']<meta['far'] and meta['canny']==[100,200], 'condition metadata')
@@ -62,7 +70,7 @@ def metrics(ref, result, tolerance=2):
     require(ref.shape==result.shape and ref.ndim==2 and type(tolerance)==int and tolerance>=0,'geometry')
     a,b=ref!=0,result!=0
     if not a.any() or not b.any():
-        return {'status':'empty','precision':None,'recall':None,'f1':None,'chamfer_px':None}
+        return {'status':'empty','reference_empty':not a.any(),'candidate_empty':not b.any(),'precision':None,'recall':None,'f1':None,'chamfer_px':None}
     def distances(src,dst):
         return cv2.distanceTransform((~dst).astype('uint8'),cv2.DIST_L2,cv2.DIST_MASK_PRECISE)[src]
     ab,ba=distances(a,b),distances(b,a)
@@ -86,11 +94,21 @@ def validate(records):
         require(row['telemetry'] and row['total_s']>0 and row['peak_reserved']>=row['peak_allocated']>0,'performance')
 
 
-def export(folder,images):
-    rows=[json.loads(x) for x in (folder/'attempts.jsonl').read_text().splitlines()]
-    summary={'attempts':len(rows),'ok':sum(x['status']=='ok' for x in rows),
+    for offset in (0,1):
+        require(len({row['output'] for row in records[offset::2]})==3,'identical arms')
+
+
+def counts(folder):
+    log=folder/'attempts.jsonl'
+    rows=[json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    summary={'planned':6,'not_started':6-len(rows),'attempts':len(rows),'ok':sum(x['status']=='ok' for x in rows),
              'oom':sum(x.get('failure')=='cuda_oom' for x in rows),'human_review':None}
     (folder/'counts.json').write_text(json.dumps(summary))
+    return rows,summary
+
+
+def export(folder,images):
+    rows,summary=counts(folder)
     validate(rows)
     result={}
     for row in rows:
@@ -100,20 +118,33 @@ def export(folder,images):
         with Image.open(p) as im:
             require(im.size==(512,512) and im.mode=='RGB' and np.ptp(np.array(im))>0,'bad result')
             result[name]=im.copy()
-            row['metrics']=metrics(images['canny'][64:448],edges(np.array(im)[64:448]))
+            row['condition_adherence']=metrics(images['canny'][64:448],edges(np.array(im)[64:448]))
     for run in ('cold','warm'):
         sheet=Image.new('RGB',(1536,1096),'white')
         draw=ImageDraw.Draw(sheet)
         panels=[(k,Image.fromarray(images[k])) for k in NAMES[:3]]
-        panels.extend((a,result[a+'-'+run]) for a in 'NCD')
+        panels.extend((LABELS[a],result[a+'-'+run]) for a in 'NCD')
         for i,(label,img) in enumerate(panels):
             x,y=i%3*512,i//3*548
             draw.text((x+12,y+8),label+' / '+run+' / TECHNICAL ONLY',fill='black',font_size=18)
             sheet.paste(img,(x,y+36))
         sheet.save(folder/('comparison-'+run+'.png'))
+    summary.update(reference_source='source_canny',
+                   empty_edge_outputs=sum(r['condition_adherence']['status']=='empty' for r in rows),
+                   condition_reference='input Canny, not structural truth',
+                   structural_accuracy=None, input_origin='synthetic CPU projection',
+                   repeat_delta={})
+    for i,a in zip((0,2,4),'NCD'):
+        cold=np.asarray(result[a+'-cold'],dtype=np.int16)
+        warm=np.asarray(result[a+'-warm'],dtype=np.int16)
+        diff=np.abs(cold-warm)
+        scores=[r['condition_adherence']['f1'] for r in rows[i:i+2]]
+        summary['repeat_delta'][LABELS[a]]=dict(mean_abs=float(diff.mean()),max_abs=int(diff.max()),
+            changed_pixels=int(np.any(diff,axis=2).sum()),
+            delta_f1=None if None in scores else float(scores[1]-scores[0]))
     summary.update(mean_denoise_s=sum(r['denoise_s'] for r in rows)/6,
                    peak_allocated=max(r['peak_allocated'] for r in rows),
-                   repeated_pixel_file={a:rows[i]['output']==rows[i+1]['output'] for i,a in zip((0,2,4),'NCD')})
+                   repeated_pixel_file={LABELS[a]:rows[i]['output']==rows[i+1]['output'] for i,a in zip((0,2,4),'NCD')})
     (folder/'metrics.json').write_text(json.dumps({'summary':summary,'records':rows},indent=2))
 
 CONFIG_SHA='57e77567bb7cbfa8e96e3fd08abb9f3a4de679588c8720e79eac982849b11f23'

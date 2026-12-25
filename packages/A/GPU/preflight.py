@@ -76,12 +76,19 @@ def cuda_probe(torch):
                 before=before, after=after, peak=peak)
 
 
-def validate(report):
+def validate(report,network=True):
     require(report['mounted'] and 'Ubuntu 22.04' in report['os'], 'mount or OS')
     require(report['python'].startswith('3.11.'), 'python')
     require(report['gpu_pids'] == '' and report['gpu'], 'GPU processes or telemetry')
     require(report['listeners'] is not None and report['processes'], 'missing inventory')
-    require(all(v and v[0] in '23' for v in report['https'].values()), 'network')
+    if network:
+        require(all(v and v[0] in '23' for v in report['https'].values()), 'network')
+
+
+def package_list():
+    data=cmd(sys.executable,'-I','-m','pip','list','--format=json','--disable-pip-version-check')
+    require(data,'packages')
+    return json.loads(data)
 
 
 def verify(report):
@@ -89,9 +96,7 @@ def verify(report):
     require(cmd(sys.executable, '-I', '-m', 'pip', 'check') == 'No broken requirements found.', 'pip check')
     import torch, torchvision, diffusers, accelerate, transformers, safetensors, cv2, numpy
     require(diffusers.__version__ == '0.35.1', 'diffusers')
-    packages = cmd(sys.executable,'-I','-m','pip','list','--format=json','--disable-pip-version-check')
-    require(packages, 'packages')
-    report['packages'] = json.loads(packages)
+    report['packages'] = package_list()
     report['idle'] = []
     for i in range(5):
         if i:

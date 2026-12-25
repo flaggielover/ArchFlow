@@ -17,6 +17,8 @@ else:
     import analysis as qa, weights, preflight
 
 MODELS=('stable-diffusion-xl-base-1.0','controlnet-canny-sdxl-1.0','controlnet-depth-sdxl-1.0')
+ENCODING=dict(original_size=[512,512],target_size=[512,512],crop=[0,0],
+              negative_encoding='explicit_empty_text',vae_encode='mode',input_origin='synthetic CPU projection')
 CONTROL={'N':None,'C':'canny','D':'depth'}
 CLOCK=time.perf_counter
 
@@ -108,6 +110,9 @@ def components(root,arm,cfg,shared,source,stats):
     unet=offload(load(UNet2DConditionModel,base/'unet'))
     scheduler=EulerDiscreteScheduler.from_pretrained(str(base/'scheduler'),local_files_only=True)
     stats['scheduler']=fingerprint(dict(scheduler.config))
+    stats['attention']=sorted({type(v).__name__ for v in unet.attn_processors.values()})
+    stats['deterministic_algorithms']=torch.are_deterministic_algorithms_enabled()
+    stats['tf32']=torch.backends.cuda.matmul.allow_tf32
     init=dict(vae=vae,text_encoder=None,text_encoder_2=None,tokenizer=None,tokenizer_2=None,
               unet=unet,scheduler=scheduler,add_watermarker=False)
     if arm=='N':
@@ -119,7 +124,8 @@ def components(root,arm,cfg,shared,source,stats):
     pipe.set_progress_bar_config(disable=True)
     args=dict(prompt_embeds=seq[:1].cuda(),negative_prompt_embeds=seq[1:].cuda(),
               pooled_prompt_embeds=pooled[:1].cuda(),negative_pooled_prompt_embeds=pooled[1:].cuda(),
-              image=latent.cuda(),original_size=(512,512),target_size=(512,512),
+              image=latent.cuda(),original_size=tuple(cfg['original_size']),target_size=tuple(cfg['target_size']),
+              crops_coords_top_left=tuple(cfg['crop']),
               num_inference_steps=cfg['steps'],strength=cfg['strength'],guidance_scale=cfg['guidance'],
               output_type='latent')
     return pipe,args
@@ -170,9 +176,9 @@ def predict(pipe,args,arm,images,cfg,row,deadline):
 
 def worker(arm,a,base):
     import torch
-    cfg=qa.config(qa.HERE/'technical.json')
+    cfg=dict(qa.config(qa.HERE/'technical.json'),**ENCODING)
     qa.require(torch.__version__=='2.6.0+cu124' and torch.cuda.is_available(),'worker runtime')
-    common=dict(base,arm=arm,condition=CONTROL[arm],control=None if arm=='N' else cfg['control'])
+    common=dict(base,arm_name=qa.LABELS[arm],arm=arm,condition=CONTROL[arm],control=None if arm=='N' else cfg['control'])
     for run in cfg['passes']:
         start=CLOCK()
         row=dict(common,run=run,start=time.time(),status='failed',stage='preprocess',
@@ -192,7 +198,7 @@ def worker(arm,a,base):
                     t=CLOCK()
                     pipe,params=components(a.models,arm,cfg,a.output/'latent.safetensors',images['input'],row)
                     row['components_s']=CLOCK()-t
-                    common.update({k:row[k] for k in ('embedding','latent','scheduler')})
+                    common.update({k:row[k] for k in ('embedding','latent','scheduler','attention','deterministic_algorithms','tf32')})
                 row['stage']='denoise_decode'
                 image=predict(pipe,params,arm,images,cfg,row,a.stop_epoch)
             row['stage']='save'
@@ -206,7 +212,12 @@ def worker(arm,a,base):
                        peak_allocated=torch.cuda.max_memory_allocated(),
                        peak_reserved=torch.cuda.max_memory_reserved(),status='ok')
         except Exception as exc:
-            row['failure']='cuda_oom' if isinstance(exc,torch.cuda.OutOfMemoryError) else type(exc).__name__
+            reasons={'outside budget':'budget','blank output':'blank_output',
+                     'invalid encoding':'numeric','nonfinite decode':'numeric'}
+            row['failure']=reasons.get(str(exc),type(exc).__name__)
+            if isinstance(exc,torch.cuda.OutOfMemoryError):
+                row.update(failure='cuda_oom',peak_allocated=torch.cuda.max_memory_allocated(),
+                           peak_reserved=torch.cuda.max_memory_reserved())
             raise
         finally:
             stop.set()
@@ -215,15 +226,29 @@ def worker(arm,a,base):
             append(a.output,row)
 
 
+def authorize_input(meta,images):
+    qa.require(meta['sample']=='AF-H02' and
+               meta.get('rights_ref')=='owner-20261226-one-instance-technical','unapproved sample')
+    qa.require(meta.get('depth_map')=='inverse near-white, invalid black','depth convention')
+    pins=meta.get('depth_pins',[])
+    qa.require(len(pins)==2 and pins[0][2]>pins[1][2],'depth anchors')
+    for y,x,value in pins:
+        qa.require(0<=y<512 and 0<=x<512 and images['mask'][y,x] and
+                   int(images['depth'][y,x])==value,'depth polarity')
+
+
 def main(a):
     os.umask(0o077)
     os.environ.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1')
     reserve(a.stop_epoch,180)
     qa.config(qa.HERE/'technical.json')
-    meta,_=qa.inputs(a.inputs,a.digest)
+    meta,images=qa.inputs(a.inputs,a.digest)
+    authorize_input(meta,images)
+    qa.require(len(a.revision)==40 and all(c in '0123456789abcdef' for c in a.revision),'revision')
     report=json.loads(a.report.read_bytes())
     qa.require(report['status']=='probe_ok' and 0<=time.time()-report['time']<1800,'preflight')
-    preflight.validate(report)
+    preflight.validate(report,network=False)
+    qa.require(preflight.package_list()==report['packages'],'runtime changed')
     qa.require(len(report['idle'])==5 and max(report['idle'])<=10 and
                report['cuda']['runtime']=='12.4' and '4090D' in report['cuda']['name'].replace(' ',''),'profile')
     current=preflight.device()
@@ -242,30 +267,41 @@ def main(a):
     qa.require(fraction>.5,'free memory')
     scripts={p.name:qa.sha(p.read_bytes()) for p in qa.HERE.glob('*.py')}
     common=dict(environment=report['environment'],config=qa.CONFIG_SHA,inputs=a.digest,phase=a.phase,
-                script=fingerprint(scripts),fraction=fraction,weights=fingerprint(checked))
+                script=fingerprint(scripts),fraction=fraction,weights=fingerprint(checked),
+                commit=a.revision,deadline=a.stop_epoch,preflight=qa.sha(a.report.read_bytes()),
+                lock=qa.sha((qa.HERE/'linux.lock').read_bytes()),encoding=ENCODING)
     if a.phase=='paired':
         qa.require(all(smoke[0][k]==common[k] for k in ('weights','script','config')),'smoke version')
     for name,obj in [('run',common),('models',checked),('scripts',scripts),('input',meta),
                      ('settings',qa.config(qa.HERE/'technical.json'))]:
         (a.output/(name+'.json')).write_text(json.dumps(obj,indent=2))
-    for arm in 'NCD':
+    qa.counts(a.output)
+    try:
+        dispatch(a,common)
+    finally:
+        qa.counts(a.output)
+    qa.export(a.output,qa.inputs(a.inputs,a.digest)[1])
+
+
+def dispatch(a,common):
+    for arm in CONTROL:
         reserve(a.stop_epoch,150)
         proc=multiprocessing.get_context('spawn').Process(target=worker,args=(arm,a,common))
         proc.start()
-        proc.join(max(0,a.stop_epoch-time.time()-20))
+        proc.join(min(1200,max(0,a.stop_epoch-time.time()-20)))
+        timed_out=proc.is_alive()
         if proc.is_alive():
             proc.terminate()
             proc.join(5)
             if proc.is_alive():
                 proc.kill()
                 proc.join(5)
-        if proc.exitcode!=0:
+        if timed_out or proc.exitcode!=0:
             log=a.output/'attempts.jsonl'
             rows=[json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
             if not rows or rows[-1]['arm']!=arm or rows[-1]['status']!='failed':
-                append(a.output,dict(arm=arm,status='failed',failure='worker_exit',code=proc.exitcode))
+                append(a.output,dict(arm=arm,status='failed',failure='worker_exit',stop_reason='timeout' if timed_out else 'exit',code=proc.exitcode))
             raise RuntimeError('stopped; preserve run and start a fresh triplet after investigation')
-    qa.export(a.output,qa.inputs(a.inputs,a.digest)[1])
 
 
 if __name__=='__main__':
@@ -273,6 +309,7 @@ if __name__=='__main__':
     for k in ('inputs','models','output','report'):
         p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--stop-epoch',type=int,required=True)
+    p.add_argument('--revision',required=True)
     p.add_argument('--digest',required=True)
     p.add_argument('--phase',choices=['smoke','paired'],required=True)
     p.add_argument('--smoke',type=Path)

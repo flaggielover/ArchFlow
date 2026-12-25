@@ -18,9 +18,9 @@ python -I -B packages/A/GPU/weights.py metadata
 2. `bash packages/A/GPU/install.sh MOUNT` 使用单独前缀。仅限 Ubuntu 22.04、x86_64。检查官方仓库使用资格，遇协议或版本不符即停。锁含 52 个 Linux 目标 Python 软件包，沿用 #17 直接依赖，按官方 Linux 软件包元数据补 CUDA 依赖，Windows 包摘要不适用。安装后另存实际 Conda 显式清单和 pip freeze。此锁尚待在目标系统安装验证。
 3. 使用新前缀的 Python 3.11。GPU 独占，静置后运行 `preflight.py MOUNT NEW_JSON --verify` 两次，分别在运行前静置至少 120 秒，独立保存和核验。核实 CPU、驱动、工具链、挂载、进程、网络、包版本、计算能力和实际读数。仅有 probe_ok 不能代替人工审查、原始证据或授权。
 4. 在已核实持久卷中使用全新专用模型目录。仅在复核完成后执行 `weights.py fetch --folder MODEL_DIR --stop-epoch STOP --receipts R1 R2`，重定向标准输出至私有回执。STOP 取计费上限前 15 分钟与平台保护前留足安全写入余量的较早时间，以 Unix 秒表示。按清单逐文件核对字节，LFS 核 SHA-256，其他文件核 Git 对象，最终记录所有文件 SHA-256。中断的 partial 不会自动重试，已核验文件可复用。检查许可证、模型配置及专用目录无额外文件后执行 `weights.py verify --folder MODEL_DIR`。下载授权与输入授权分别核实。
-5. 只在上述步骤完成后用 `run.py --phase smoke --report R2 --inputs INPUT --digest APPROVED_MANIFEST_SHA256 --models MODEL_DIR --output NEW_DIR --stop-epoch STOP`。启动前独立记录目录、脚本、锁文件哈希及固定提交，核准本批次的源图授权、输入清单、深度含义和截止时间。INPUT 限 input.json、input.png、canny.png、depth.png、mask.png。预处理复用 R04a、R05a、R05b。完整核验冷、热各一轮后另开空目录，改用 `--phase paired --smoke SMOKE_DIR`。两次都仅限技术试验。禁止据此签收宿主或正式研究质量。缺授权或条件不齐不运行。
+5. 只在上述步骤完成后用 `run.py --revision REVIEWED_SHA --phase smoke --report R2 --inputs INPUT --digest APPROVED_MANIFEST_SHA256 --models MODEL_DIR --output NEW_DIR --stop-epoch STOP`。启动前独立记录目录、脚本、锁文件哈希及固定提交，核准本批次的源图授权、输入清单、深度含义和截止时间。INPUT 限 input.json、input.png、canny.png、depth.png、mask.png。预处理复用 R04a、R05a、R05b。完整核验冷、热各一轮后另开空目录，改用 `--phase paired --smoke SMOKE_DIR`。两次都仅限技术试验。禁止据此签收宿主或正式研究质量。缺授权或条件不齐不运行。
 6. 错误留在独立目录，JSONL 只追加。进程中断则保留目录、记录故障阶段和分母，禁止截取此前成功记录拼组。程序未实现自动降档或续算。人工排查后在预算内重新整组运行。不同环境、底模、输入或策略分组报告。所有阶段由平台的定时关机独立兜底，脚本本身没有开机、改配置或释放能力。
-7. 归档时逐件读取备份，使用 `restore_check.py SOURCE NEW_RESTORE NEW_MANIFEST` 复制到空目录复算文件集、字节与 SHA-256 并解码 PNG / JSON。另核查批次完整性、三组输出、人工标注、费用和异地副本。仅通过文件恢复不足以释放。未获准数据不得进入仓库。
+7. 归档时逐件读取备份，使用 在源端冻结写入后先执行 `restore_check.py snapshot SOURCE BASELINE`。清单须在源目录之外，打印的摘要经独立可信渠道留存。复制到持久化存储后，在另一新目录执行 `restore_check.py restore BACKUP BASELINE PINNED_SHA NEW_RESTORE NEW_MANIFEST`。缺件、额外文件、内容或清单变化均拒绝，并复算文件集、字节与 SHA-256，解码 PNG / JSON。源端清单是否覆盖全部重要文件仍需独立盘点。另核查批次完整性、三组输出、人工标注、费用和异地副本。仅通过文件恢复不足以释放。未获准数据不得进入仓库。
 
 ## 观测与归因
 
@@ -28,3 +28,11 @@ python -I -B packages/A/GPU/weights.py metadata
 - 三臂每臂新进程后复用一次模型。控制组复用首臂编码，首臂总耗时包含首次编码，因此跨臂应另报加载、预处理、去噪和解码时间。设备总占用每秒采样，可能漏峰。PyTorch allocated 和 reserved 峰值分列。账户费用应以结算为准，生成单价应另报整批费用除以成功张数，零成功时无定义。
 - 双向欧氏距离在去除留边的内容区计算。以 2 像素为工程容差，Precision 以输出边缘为分母，Recall 以输入边缘为分母，F1 取调和平均。Chamfer 为双向平均距离的均值。空边缘不评分。纹理、材质、光照、高对比阴影都可能改变指标，无法单凭边缘推断几何精度。窗角、门洞及屋顶偏移与人工评分待另行复核。无生成图可靠深度，无法报告输出深度一致性。六格对照按冷热分别生成，只接受完整且同源的记录。
 - 新增工具不提供模型训练、云端账户管理或远端命令代理。尚未实测的内容包括云端挂载、真实安装、完整模型、CPU/GPU 卸载交互、正式配对、故障恢复和每张成本。
+
+## 与 EXP 的离线核对
+
+- [#53](https://github.com/flaggielover/ArchFlow/pull/53) 的 `4c5b88800c40055858a4d224c65779ceccb52763` 与 [#50](https://github.com/flaggielover/ArchFlow/pull/50) 的 `d06fe53c9baaf365437cc6b6f621549ec2892b1f` 在隔离目录联测。仅在审查过的源码下运行。使用 EXP 的 512 模拟计划与本地模拟输出目录，执行 `python -B -m packages.A.GPU.exp_audit EXP_DIR`。核对配置、六个权重清单项、计划编号、报告和交接模块摘要、日志链与终态、实参、顺序和六个输出文件。固定返回模拟、不可比较、未授权 GPU。清单相同不能证明模型已下载或加载。摘要校验不能证明记录出自真实设备。
+- 兼容旧交接格式，文件及日志键保留 N、C、D，依次对应 none、canny、depth。新增 arm_name 和具名对照图标签。统一记录尺寸、裁切、空负提示编码、VAE 众数、注意力处理器、确定性和 TF32。原图边缘只报告条件遵循度，几何精度留空。同组冷热差异单列。任一轮跨组文件摘要相同，拒绝通过。配置不变的重复只说明重复性。
+- 负责人 2026-12-26 单独授权仅一份原创住宅衍生输入用于单实例技术验证。原始文件、样本清单、校验点与授权原文留在私有存储。独立复算输入并固定清单摘要，检查有效期、用途、近白远黑及两个校验点。校验点仅用于发现方向错误，不能独立证明相机配准。真实入口按样本和授权范围另行拒绝其他数据。不得将 EXP 自制场景改名后运行，也不能把住宅结果按自制场景导入。当前授权不包含向协作者发送住宅图像或原始日志。
+- REVIEWED_SHA 填入经独立核对的完整 Git 提交号，运行时同时记录各脚本、环境回执、锁文件摘要和总截止时间。提交号需与受审源文件逐项比对。每组上限 1200 秒，同时服从更早的总截止时间。超过 30 分钟或环境变化须重新取得预检回执。运行中每次启动前比对包版本，执行阶段仅用离线权重。计数文件在开始和退出时保存，强制断电后仍需核对原始逐次记录。
+- [#51](https://github.com/flaggielover/ArchFlow/pull/51) 的 G-1 已有范围有限的许可，G-2 已增加源端清单与独立摘要，实际服务器回传与恢复尚待验证。G-11 安装限时和缓存恢复、G-14 正式描述式提示及真实设备验证仍待处理。EXP 的错误转述会漏掉部分复合字段和授权头。证据包禁止自动外发，需采用允许字段清单并独立复查。

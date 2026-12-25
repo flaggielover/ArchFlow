@@ -8,7 +8,14 @@ import shutil
 from PIL import Image
 
 
+def regular_path(path):
+    if path.is_symlink() or getattr(path,'is_junction',lambda:False)():
+        raise ValueError('link')
+    return path.resolve()
+
+
 def manifest(folder):
+    regular_path(folder)
     out={}
     for path in sorted(folder.rglob('*')):
         if path.is_symlink() or getattr(path,'is_junction',lambda:False)():
@@ -27,15 +34,33 @@ def manifest(folder):
     return out
 
 
-def restore(source,target,record):
-    source=source.resolve(strict=True)
-    target=target.resolve()
-    record=record.resolve()
+def snapshot(source,baseline):
+    source,baseline=map(regular_path,(source,baseline))
+    if baseline.is_relative_to(source):
+        raise ValueError('baseline inside source')
+    data=json.dumps(manifest(source),sort_keys=True,ensure_ascii=True,indent=2).encode()
+    with baseline.open('xb') as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    return hashlib.sha256(data).hexdigest()
+
+
+def restore(source,target,record,baseline,digest):
+    source,target,record,baseline=map(regular_path,(source,target,record,baseline))
+    if baseline.is_relative_to(source) or baseline.is_relative_to(target):
+        raise ValueError('baseline inside copy')
+    data=baseline.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=digest:
+        raise ValueError('untrusted baseline')
+    expected=json.loads(data)
     if target.is_relative_to(source) or record.is_relative_to(source) or record.is_relative_to(target):
         raise ValueError('overlap')
     if record.exists() or target.exists():
         raise FileExistsError('new destination required')
     before=manifest(source)
+    if before!=expected:
+        raise ValueError('source differs from original inventory')
     target.mkdir(mode=0o700,parents=True)
     for name in before:
         out=target/name
@@ -61,7 +86,17 @@ def restore(source,target,record):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for field in ('source','target','record'):
-        p.add_argument(field,type=Path)
+    commands=p.add_subparsers(dest='command',required=True)
+    capture=commands.add_parser('snapshot')
+    check=commands.add_parser('restore')
+    for command in (capture,check):
+        command.add_argument('source',type=Path)
+        command.add_argument('baseline',type=Path)
+    check.add_argument('digest')
+    check.add_argument('target',type=Path)
+    check.add_argument('record',type=Path)
     a=p.parse_args()
-    print('Files copied, decoded and verified:',restore(a.source,a.target,a.record))
+    if a.command=='snapshot':
+        print(snapshot(a.source,a.baseline))
+    else:
+        print('Files copied, decoded and verified:',restore(a.source,a.target,a.record,a.baseline,a.digest))
