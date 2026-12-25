@@ -425,3 +425,14 @@ class Protocol(unittest.TestCase):
                       dict(telemetry=[dict(sample,epoch=110)]),dict(telemetry=[dict(sample,gpu_pct=101)]),
                       dict(telemetry=[dict(sample,device_used_mib=True)]),dict(telemetry=[])]:
             self.assertRaises(ValueError,perf,dict(row,**delta))
+
+    def test_cdn_transfer_validates_approved_object(self):
+        from packages.A.GPU import cdn_transfer as transfer
+        rows=w.files()
+        item={'idx':7,'url':'https://us.aws.cdn.hf.co/public-object'}
+        self.assertEqual(transfer.source(item,rows),rows[7])
+        for bad in ({'idx':0},{'idx':True},{'idx':-1},{'idx':100},
+                    {'url':'http://us.aws.cdn.hf.co/x'},{'url':'https://us.aws.cdn.hf.co.example.org/x'},
+                    {'url':'https://example.org/x'}):
+            self.assertRaises(ValueError,transfer.source,dict(item,**bad),rows)
+        self.assertRaises(ValueError,transfer.Direct().redirect_request,None)
