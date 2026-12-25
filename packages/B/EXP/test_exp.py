@@ -497,7 +497,7 @@ def a_run(folder, synthetic=True, count=6, **last):
     folder.mkdir()
     plan = config.make_plan(SMOKE, "mock")
     sample = plan.samples["house-demo-01-pad512"]
-    run = dict(environment="fixture", config="c", inputs="i", phase="smoke", script="s" * 64, fraction=.9, weights="w")
+    run = dict(environment="e" * 64, config="c", inputs="i", phase="smoke", script="a" * 64, fraction=.9, weights="w")
     models = [{"repo": r["model_id"], "revision": r["revision"], **f} for r in plan.weights["repos"] for f in r["files"]]
     for name, value in (("run", run), ("settings", handoff.technical(plan)), ("models", models),
                         ("input", json.loads(handoff.package(sample)["input.json"]))):
@@ -514,7 +514,7 @@ def a_run(folder, synthetic=True, count=6, **last):
                          peak_allocated=2 ** 30 + 1, peak_reserved=2 ** 31, telemetry=[{"device_used_mib": 5000}], output=sha256(image).hexdigest()))
     rows[-1].update(last)
     if last.get("failure") == "worker_exit":
-        rows[-1] = {"arm": rows[-1]["arm"], "status": "failed", "failure": "worker_exit", "code": -9}
+        rows[-1].update(status="failed", code=-9)
     (folder / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
     return folder
 
@@ -680,3 +680,61 @@ def test_import_does_not_relay_unknown_failure(tmp_path):
     plan, state = handoff.load_run(folder, "OP-001", BUDGET)
     assert b"FAKE" not in report.table(state)
     assert "FAKE" not in json.dumps(report.contract_records(plan, folder, state))
+
+
+def test_import_requires_anonymous_metadata(tmp_path):
+    folder = a_run(tmp_path / "r", False)
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(folder, "FAKE-private-label", BUDGET)
+    for bad in ({"approval_ref": "Authorization: FAKE"}, {"total": {"currency": "USD", "amount": "FAKE"}},
+                {"other": "FAKE"}, {"per_attempt": {"currency": "CNY", "amount": "1", "secret": "FAKE"}}):
+        with pytest.raises(config.ConfigError):
+            handoff.load_run(folder, "OP-001", {**BUDGET, **bad})
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    state.rows("attempt")[0]["event"]["operator"] = "FAKE"
+    with pytest.raises(config.ConfigError):
+        report.pack(plan, folder, state)
+
+
+def test_exit_only_never_assumes_simulated_or_free(tmp_path):
+    f = a_run(tmp_path / "exited", False, 1, failure="worker_exit", stop_reason="timeout")
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(f, "OP-001")
+    plan, state = handoff.load_run(f, "OP-001", BUDGET)
+    assert not state.synthetic and report.summary(plan, f, state)["failures_by_block"] == {"hang": 1}
+    for content in ("", '{"arm":"N","failure":"worker_exit","status":"failed","code":9}\n'):
+        (f / "attempts.jsonl").write_text(content, encoding="utf8")
+        with pytest.raises(config.ConfigError):
+            handoff.load_run(f, "OP-001", BUDGET)
+
+
+@pytest.mark.parametrize("change", [{"failure": "cuda_oom"}, {"failure": "numeric"}, {"stop_reason": "timeout"},
+                                    {"failure": {}}, {"total_s": -1}, {"start": None}, {"start": 10**20},
+                                    {"start": 1.0}, {"end": 1.0}, {"save_s": -1}])
+def test_ambiguous_run_refused(tmp_path, change):
+    f = a_run(tmp_path / "trial", False, **change)
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(f, "OP-001", BUDGET)
+
+
+@pytest.mark.parametrize("field", ["validity_reason", "missing_reason", "failure_stage", "operator"])
+def test_dirty_event_not_exported(finished, field):
+    _, folder, _ = finished
+    plan, state = report.load(folder)
+    state.rows("attempt")[0]["event"][field] = "FAKE"
+    with pytest.raises(config.ConfigError):
+        report.pack(plan, folder, state)
+
+
+def test_png_trailer_refused(tmp_path):
+    f = a_run(tmp_path / "trial")
+    raw = (f / "N-cold.png").read_bytes() + b"FAKE"
+    (f / "N-cold.png").write_bytes(raw)
+    with pytest.raises(config.ConfigError):
+        report.output(f, {"evidence_ref": "N-cold.png", "output_sha256": sha256(raw).hexdigest()})
+
+def test_unresolved_parent_failure_never_comparable(tmp_path):
+    folder = a_run(tmp_path / "r", False)
+    (folder / "failure.json").write_text("{}", encoding="utf8")
+    with pytest.raises(config.ConfigError):
+        handoff.load_run(folder, "OP-001", BUDGET)

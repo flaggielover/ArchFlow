@@ -5,6 +5,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -48,7 +49,12 @@ def output(folder, event):
     need(path.is_relative_to(folder.resolve()) and path.is_file(), "输出文件缺失")
     raw = path.read_bytes()
     need(sha256(raw).hexdigest() == event["output_sha256"], f"{event['evidence_ref']} 与记录摘要不符")
-    return raw
+    # 仅接受能逐字节复现的像素编码，附加文本块、尾部字节等不能随图导出。
+    clean = Image.fromarray(png_array(raw))
+    buf = io.BytesIO()
+    clean.save(buf, format="PNG")
+    need(buf.getvalue() == raw, "输出 PNG 含附加数据或编码版本不同，须在原环境复核")
+    return buf.getvalue()
 
 
 def refusals(plan, state):
@@ -129,6 +135,8 @@ def summary(plan, folder, state):
     notice = "模拟结果，只证明调度与记录可用，不是实验证据" if synthetic else "单场景、少量种子，只说明流程能否跑通，不说明哪组更好"
     if made_up:
         notice += "。输入是自制合成场景，不代表真实项目"
+    if getattr(state, "parent_window", False):
+        notice += "。子进程异常退出的耗时是父进程观测区间，并非推理耗时"
     why = refusals(plan, state)
     repeat, between = compare(plan, folder, state)
     started = {r["event"]["run_id"] for r in state.rows("attempt") if r["event"]["status"] == "running"}
@@ -247,8 +255,51 @@ def pretty(value):
     return (json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode()
 
 
+def check_operator(operator):
+    need(isinstance(operator, str) and re.fullmatch(r"[A-Z]{1,3}-[0-9]{3,6}", operator),
+         "操作员必须使用匿名编号")
+
+
+def check_budget(budget):
+    if budget is None:
+        return
+    need(isinstance(budget, dict) and set(budget) == {"total", "per_attempt", "approval_ref"}, "预算字段不符")
+    ref = budget["approval_ref"]
+    need(isinstance(ref, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}", ref),
+         "批准编号只填代号，授权原文单独存档")
+    for key in ("total", "per_attempt"):
+        money = budget[key]
+        need(isinstance(money, dict) and set(money) == {"amount", "currency"}, "金额字段不符")
+        need(isinstance(money["currency"], str) and re.fullmatch(r"[A-Z]{3}", money["currency"]), "币种不符")
+        need(isinstance(money["amount"], str) and re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,6})?", money["amount"]), "金额不符")
+
+
+def check_export(state):
+    check_budget(state.budget)
+    for row in state.rows("setup_failure") + state.rows("block_end"):
+        need(row.get("failure") is None or row["failure"] in records.FAILURES, "未知失败类别")
+    for row in state.rows("attempt"):
+        event = row["event"]
+        need(event["failure_stage"] in (None, *records.STAGES), "失败阶段不符")
+        need(event["missing_reason"] in (None, "模拟运行，未测资源", "执行入口没有回报显存"), "缺失说明不符")
+        need(event["validity_reason"] in (None, "可解码，尺寸相符，不是近似纯色，配置与申请一致。未评价画质",
+             "可解码，尺寸相符，不是近似纯色，实际参数与配置一致。未评价画质"), "有效性说明不符")
+        if event["evidence_ref"] is not None:
+            need(re.fullmatch(r"(?:attempts/p[0-9]{3}-(?:none|canny|depth)-a[0-9]+/r[0-9]+|[NCD]-(?:cold|warm))\.png",
+                              event["evidence_ref"]), "输出引用不符")
+        check_operator(event["operator"])
+        if event["reviewer"] is not None:
+            check_operator(event["reviewer"])
+        why = event["reason"]
+        if why is not None:
+            need(isinstance(why, str), "错误说明类型不符")
+            key = why.split(":", 1)[0]
+            need(why in (records.reason(key), records.reason(key, related=True)), "旧失败文本不可导出")
+
+
 def pack(plan, folder, state):
     """两种来源共用的部分：表格、汇总、指标、拼图、IF 记录和输出图。"""
+    check_export(state)
     files = {"attempts.csv": table(state), "summary.json": pretty(summary(plan, folder, state)),
              "metrics.json": pretty(metrics(plan, folder, state)), "contact-sheet.png": contact_sheet(plan, folder, state)}
     if state.rows("batch"):
@@ -275,11 +326,6 @@ def export(folder: Path, target: Path):
     plan, state = load(folder)
     # 原始日志在本机保留，不重写摘要链。旧消息即便通过链校验也不允许带入导出。
     need(not state.journal.damaged, "原始日志有残行")
-    for row in state.journal.rows:
-        if row["kind"] == "attempt" and row["event"]["reason"] is not None:
-            why = row["event"]["reason"]
-            key = why.split(":", 1)[0]
-            need(why in (records.reason(key), records.reason(key, related=True)), "旧失败文本不可导出")
     files = {"identity.json": pretty({"experiment_id": plan.experiment_id, **plan.identity}),
              "config.json": pretty(plan.config)}
     # 仅保留本地日志摘要，不导出文件名、目录或原始行。
@@ -301,8 +347,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         listing = export(a.experiment, a.to)
-    except (ConfigError, OSError, ValueError) as exc:
-        print(f"拒绝：{records.redact(exc)}", file=sys.stderr)
+    except (ConfigError, OSError, ValueError, KeyError, TypeError, OverflowError, AttributeError, IndexError) as exc:
+        print("拒绝", "EXP_FILE" if isinstance(exc, OSError) else "EXP_REPORT_INVALID", file=sys.stderr)
         return 2
     print(json.dumps({"experiment_id": listing["experiment_id"], "files": len(listing["files"])}, ensure_ascii=False))
     return 0

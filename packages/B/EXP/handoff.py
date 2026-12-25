@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -98,16 +99,30 @@ def check_run(plan, folder, rows):
     for repo in plan.weights["repos"]:
         for f in repo["files"]:
             need(listed.get((repo["model_id"], repo["revision"], f["path"])) == f["sha256"], f"权重 {f['path']} 与清单不符")
-    seen = []
-    for row in rows:
-        need(row.get("arm") in ARMS and row.get("status") in ("ok", "failed"), "attempts.jsonl 有无法识别的行")
-        if row.get("failure") == "worker_exit":  # 子进程没来得及写记录，只知道是哪一组
-            need(row["status"] == "failed", "退出事件不能代表有效输出")
-            row.setdefault("run", RUNS[sum(a == row["arm"] for a, _ in seen)] if sum(a == row["arm"] for a, _ in seen) < 2 else None)
+    need(run["phase"] in ("smoke", "paired"), "未知运行阶段")
+    for k in ("script", "environment"):
+        need(isinstance(run[k], str) and re.fullmatch(r"[a-f0-9]{64}", run[k]), "运行摘要格式不符")
+    schedule = [(a, repeat) for a in ARMS for repeat in RUNS]
+    need(0 < len(rows) <= len(schedule), "尝试记录缺失或多余")
+    last = 0
+    for i, row in enumerate(rows):
+        need(isinstance(row, dict) and row.get("status") in ("ok", "failed"), "无效尝试记录")
+        need(all(row.get(k) == run[k] for k in FIXED), "同一目录内的记录不属于同一次运行")
+        need((row.get("arm"), row.get("run")) == schedule[i], "执行顺序或分组不一致")
+        if row["status"] == "ok":
+            need("failure" not in row and "stop_reason" not in row, "成功记录含失败字段")
         else:
-            need(all(row.get(k) == run[k] for k in FIXED), "同一目录内的记录不属于同一次运行")
-        need(row["run"] in RUNS and (row["arm"], row["run"]) not in seen, "同一组的同一次运行有重复记录")
-        seen.append((row["arm"], row["run"]))
+            need(i == len(rows)-1 and isinstance(row.get("failure"), str) and row["failure"], "失败须为最后一条记录")
+        start, end = row.get("start"), row.get("end")
+        need(all(type(t) in (int, float) and 0 < t < 4102444800 for t in (start, end))
+             and last <= start <= end, "尝试时间缺失、倒序或越界")
+        last = end
+        total = row.get("total_s")
+        need(type(total) in (int, float) and 0 <= total <= 10800, "尝试耗时不符")
+        if row["status"] == "ok":
+            times = [row[k] for k in ("load_s", "preprocess_s", "denoise_s", "decode_s", "save_s")]
+            need(isinstance(row["step_s"], list) and len(row["step_s"]) == row["steps"]
+                 and all(type(t) in (float, int) and 0 <= t <= total for t in times + row["step_s"]), "阶段耗时不符")
     return run
 
 
@@ -138,17 +153,20 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
     run.py 不写“计划”事件，这里按配置补齐，时间取首次尝试的开始时刻。没跑到的任务因此仍留在分母里。
     """
     folder = folder.resolve()
+    report.check_operator(operator)
+    report.check_budget(budget)
+    need(not (folder / "failure.json").exists(), "父进程记录了不完整或异常退出，须人工核对")
     plan, rows = make_plan(config, "a-gpu"), read_rows(folder)
     run = check_run(plan, folder, rows)
-    flags = [r.get("synthetic") for r in rows if r.get("failure") != "worker_exit"]
-    need(all(type(flag) is bool for flag in flags) and len(set(flags)) <= 1, "执行来源缺失或混合")
-    # 只有退出码或无尝试记录时，保留失败分母，禁止判成真实运行。
-    synthetic = not flags or flags[0]
+    flags = [r.get("synthetic") for r in rows]
+    need(all(type(flag) is bool for flag in flags) and len(set(flags)) == 1, "执行来源缺失或混合")
+    synthetic = flags[0]
     need(synthetic or budget, "真实运行按量计费，须写明获准预算")
-    began = next((r["start"] for r in rows if "start" in r), (folder / "run.json").stat().st_mtime)
+    began = rows[0]["start"]
     plan = dataclasses.replace(plan, experiment_id=f"exp-{plan.config['name']}-{run['phase']}-{digest([run, stamp(began)])[:12]}")
     log = Imported()
     state = State(plan, log)
+    state.parent_window = any(r.get("failure") == "worker_exit" for r in rows)
     state.synthetic, state.budget, state.entry = synthetic, budget, run["script"][:12]
     env_ref, block = "env:" + run["environment"], plan.blocks[0]
     meta, tokens = plan.samples[block.sample_id].meta, token_checks(plan)
@@ -169,12 +187,10 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
         for n in range(len(RUNS)):
             log.add("request", run_id=plan.run_id(b, n), request=body, request_sha256=refs[b.arm], at=stamp(began))
             event(b, n, began, "planned")
-    last = began
     for row in rows:
         b, n = next(b for b in plan.blocks if b.arm == ARMS[row["arm"]]), RUNS.index(row["run"])
         attempt = "att_" + digest([plan.run_id(b, n), 1])[:24]
-        start, end = row.get("start", last), row.get("end", last)
-        last = end
+        start, end = row["start"], row["end"]
         event(b, n, start, "running", attempt)
         elapsed = round(row["total_s"] * 1000) if "total_s" in row else None
         problem = None
@@ -224,8 +240,8 @@ def main(argv=None):
             budget = {"per_attempt": {"currency": currency, "amount": each}, "total": {"currency": currency, "amount": total}, "approval_ref": ref}
         plan, state = load_run(a.run, a.operator, budget)
         report.save(a.to, report.pack(plan, a.run.resolve(), state), {"experiment_id": plan.experiment_id, "entry": state.entry})
-    except (ConfigError, OSError, KeyError, ValueError) as exc:
-        print(f"拒绝：{records.redact(exc)}", file=sys.stderr)
+    except (ConfigError, OSError, KeyError, ValueError, TypeError, OverflowError, IndexError, AttributeError) as exc:
+        print("拒绝", "EXP_FILE" if isinstance(exc, OSError) else "EXP_IMPORT_INVALID", file=sys.stderr)
         return 2
     print(json.dumps({"experiment_id": plan.experiment_id, "synthetic": state.synthetic}))
     return 0
