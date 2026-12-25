@@ -496,3 +496,18 @@ class Protocol(unittest.TestCase):
         with patch.object(w,'files',return_value=[row]),patch.object(transfer,'block',side_effect=write_bytes):
             transfer.ingest(dict(idx=0,url='https://us.aws.cdn.hf.co/test'),self.path,time.time()+100)
             self.assertEqual(w.target(self.path/'models',row).read_bytes(),raw)
+
+    def test_offline_probe_requires_exact_assets_and_cannot_approve_downloads(self):
+        models=self.path/'models'
+        models.mkdir()
+        (self.path/'code').mkdir()
+        r={'model_transport':'offline-installed','mounted':True,'os':'Ubuntu 22.04',
+           'python':'3.11.18','gpu_pids':'','gpu':'gpu','listeners':'ok','processes':'ok','https':{}}
+        self.assertRaises(ValueError,pe.validate,r)
+        with patch.object(pe,'__file__',str(self.path/'code/preflight.py')):
+            self.assertRaisesRegex(ValueError,'model set',pe.verify_local_assets,r,models)
+            with patch.object(w,'files',return_value=[]),patch.object(w,'verify',return_value=[{'bytes':3}]):
+                pe.verify_local_assets(r,models)
+                self.assertEqual(r['local_assets']['sha256'],run.fingerprint([{'bytes':3}]))
+                (models/'extra').write_bytes(b'x')
+                self.assertRaises(ValueError,pe.verify_local_assets,r,models)

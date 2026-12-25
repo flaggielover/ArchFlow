@@ -275,6 +275,8 @@ def main(a):
     qa.require(int(current.split(',')[-1])<=10 and preflight.cmd('nvidia-smi',
                '--query-compute-apps=pid','--format=csv,noheader,nounits')=='','busy GPU')
     checked=weights.verify(a.models)
+    if report.get('model_transport')=='offline-installed':
+        qa.require(report['local_assets']['sha256']==fingerprint(checked),'installed models changed')
     if a.phase=='paired':
         qa.require(a.smoke and (a.smoke/'metrics.json').is_file(),'smoke missing')
         smoke=json.loads((a.smoke/'metrics.json').read_bytes())['records']

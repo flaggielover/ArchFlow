@@ -141,8 +141,29 @@ def check_lock(packages):
         require(installed.get(key(name))==version,'package outside lock: '+name)
 
 
-def verify(report):
-    validate(report)
+def verify_local_assets(report, folder):
+    """Only the post-transfer run may use this path. No downloading on this receipt."""
+    if __package__:
+        from . import weights
+    else:
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        import weights
+    require(report['model_transport']=='offline-installed', 'offline scope')
+    root=folder.resolve(strict=True)
+    require(root==Path(__file__).resolve().parent.parent/'models' and
+            folder.is_dir() and not folder.is_symlink(),'installed path')
+    paths=list(root.rglob('*'))
+    require(not any(p.is_symlink() for p in paths) and
+            {p for p in paths if p.is_file()}=={weights.target(root,r) for r in weights.files()},'model set')
+    verified=weights.verify(root)
+    report['local_assets']=dict(count=len(verified),bytes=sum(r['bytes'] for r in verified),
+        sha256=hashlib.sha256(json.dumps(verified,sort_keys=True,separators=(',',':')).encode()).hexdigest())
+
+
+def verify(report,installed=None):
+    validate(report,network=installed is None)
+    if installed is not None:
+        verify_local_assets(report,installed)
     require(cmd(sys.executable, '-I', '-m', 'pip', 'check') == 'No broken requirements found.', 'pip check')
     import torch, torchvision, diffusers, accelerate, transformers, safetensors, cv2, numpy
     require(diffusers.__version__ == '0.35.1', 'diffusers')
@@ -168,14 +189,18 @@ if __name__ == '__main__':
     p.add_argument('output', type=Path)
     p.add_argument('--verify', action='store_true')
     p.add_argument('--model-transport', choices=['direct','verified-transfer'], default='direct')
+    p.add_argument('--installed',type=Path,help='post-transfer offline check of every installed model file')
     args = p.parse_args()
+    if args.installed is not None:
+        require(args.verify and args.model_transport=='direct','incompatible options')
+        args.model_transport='offline-installed'
     os.umask(0o077)
     report = {'status':'incomplete','time':time.time(),'model_transport':args.model_transport}
     with args.output.open('x',encoding='utf8') as f:
         try:
             report.update(inventory(args.mount.resolve(strict=True)))
             if args.verify:
-                verify(report)
+                verify(report,args.installed)
                 report['status']='probe_ok'
         except Exception as exc:
             report['error']=type(exc).__name__
