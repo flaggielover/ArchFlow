@@ -412,3 +412,16 @@ class Protocol(unittest.TestCase):
                 self.assertEqual((data['before'],data['after_tensors'],data['after']),(0,8519680,0))
                 self.assertTrue(data['cleared_cublas_workspace'])
             torch._C._cuda_clearCublasWorkspaces.assert_called_once()
+
+    def test_measurement_replay_rejects_timing_and_memory_drift(self):
+        from packages.A.GPU.reconcile import perf
+        sample=dict(epoch=101,device_used_mib=8,gpu_pct=4,cpu_pct=150,rss=2**22,host_available=2**29)
+        row=dict(start=100,end=105,total_s=5,preprocess_s=.1,denoise_s=2,decode_s=.4,
+                 save_s=.1,load_s=1,steps=2,step_s=[1,1],telemetry=[sample],
+                 peak_allocated=2**20,peak_reserved=2**21)
+        result=perf(row)
+        self.assertEqual((result['allocated_mib'],result['reserved_mib'],result['device_peak_sample_mib']),(1,2,8))
+        for delta in [dict(end=104),dict(step_s=[1,2]),dict(load_s=4),dict(peak_reserved=1),
+                      dict(telemetry=[dict(sample,epoch=110)]),dict(telemetry=[dict(sample,gpu_pct=101)]),
+                      dict(telemetry=[dict(sample,device_used_mib=True)]),dict(telemetry=[])]:
+            self.assertRaises(ValueError,perf,dict(row,**delta))
