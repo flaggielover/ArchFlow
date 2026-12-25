@@ -232,9 +232,10 @@ def test_real_comparison_rules(finished):
         kept, done[0]["detail"][f] = done[0]["detail"][f], "x"
         assert any(f in why for why in report.refusals(plan, state))
         done[0]["detail"][f] = kept
-    kept, done[2]["event"]["output_sha256"] = done[2]["event"]["output_sha256"], done[0]["event"]["output_sha256"]
-    assert any("完全相同" in why for why in report.refusals(plan, state))
-    done[2]["event"]["output_sha256"] = kept
+    for n in (0, 1):  # 冷、热两次都要查
+        kept, done[2 + n]["event"]["output_sha256"] = done[2 + n]["event"]["output_sha256"], done[n]["event"]["output_sha256"]
+        assert any(f"第 {n + 1} 次有两组输出完全相同" in why for why in report.refusals(plan, state))
+        done[2 + n]["event"]["output_sha256"] = kept
     done[2]["detail"]["effective"]["control"]["scale"] = 0.5
     assert any("实际参数" in why for why in report.refusals(plan, state))
     done[0]["event"]["status"] = "failed"
@@ -537,6 +538,7 @@ def test_import_gives_valid_contract_records(tmp_path, synthetic):
     assert {r["mode"] for r in rows if r["contract"] == "experiment_attempt"} == ({"simulation"} if synthetic else {"real"})
     s = report.summary(plan, tmp_path / "r", state)
     assert s["counts"]["succeeded_tasks"] == 6 and s["comparable"] is not synthetic and s["synthetic"] is synthetic
+    assert s["synthetic_geometry"] == ["house-demo-01-pad512"] and "合成场景" in s["notice"]
 
 
 def test_import_command(tmp_path, capsys):

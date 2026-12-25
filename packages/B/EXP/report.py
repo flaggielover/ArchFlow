@@ -70,9 +70,10 @@ def refusals(plan, state):
                 out.append(f"{pair} 的 {f} 在组间不同")
         if any(d["effective"] != records.expected_effective(plan, b) for b, d in found):
             out.append(f"{pair} 的实际参数与配置不符")
-        if len({by_run[plan.run_id(b, n)]["event"]["output_sha256"] for b, n in want if b.pair == pair and n == 0 and plan.run_id(b, n) in by_run}) < len(
-                {b.arm for b, d in found}):
-            out.append(f"{pair} 有两组输出完全相同，控制可能没有生效")
+        for n in range(plan.config["repeats"]):
+            made = [by_run[i]["event"]["output_sha256"] for i in (plan.run_id(b, n) for b in plan.blocks if b.pair == pair) if i in by_run]
+            if len(set(made)) < len(made):
+                out.append(f"{pair} 第 {n + 1} 次有两组输出完全相同，控制可能没有生效")
     return out
 
 
@@ -124,7 +125,10 @@ def metrics(plan, folder, state):
 def summary(plan, folder, state):
     ends = finals(state)
     count = lambda s: sum(r["event"]["status"] == s for r in ends)
-    synthetic = state.synthetic
+    synthetic, made_up = state.synthetic, sorted(s.sample_id for s in plan.samples.values() if s.meta["synthetic_geometry"])
+    notice = "模拟结果，只证明调度与记录可用，不是实验证据" if synthetic else "单场景、少量种子，只说明流程能否跑通，不说明哪组更好"
+    if made_up:
+        notice += "。输入是自制合成场景，不代表真实项目"
     why = refusals(plan, state)
     repeat, between = compare(plan, folder, state)
     started = {r["event"]["run_id"] for r in state.rows("attempt") if r["event"]["status"] == "running"}
@@ -137,7 +141,7 @@ def summary(plan, folder, state):
     for r in state.rows("setup_failure"):
         failures[r["failure"]] = failures.get(r["failure"], 0) + 1
     return {"experiment_id": plan.experiment_id, "synthetic": synthetic,
-            "notice": "模拟结果，只证明调度与记录可用，不是实验证据" if synthetic else "单场景、少量种子，只说明流程能否跑通，不说明哪组更好",
+            "synthetic_geometry": made_up, "notice": notice,
             "counts": {"planned_tasks": planned, "started_tasks": len(started), "succeeded_tasks": len(good), "attempts": len(ends),
                        "failed_attempts": count("failed")},
             "failures_by_block": failures, "comparable": not why, "refusals": why,
