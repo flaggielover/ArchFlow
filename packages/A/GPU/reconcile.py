@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import tempfile
 import statistics
 
 from PIL import Image
@@ -62,7 +63,18 @@ def inspect(folder, inputs, approved, receipt, revision):
         return qa.sha(json.dumps(obj,sort_keys=True,separators=(',',':')).encode())
     qa.require(run['script']==digest(read(folder/'scripts.json')) and
                run['weights']==digest(read(folder/'models.json')),'manifest drift')
-    saved=read(folder/'metrics.json')['records']
+    metrics=read(folder/'metrics.json')
+    saved=metrics['records']
+    with tempfile.TemporaryDirectory() as d:
+        temp=Path(d)
+        (temp/'attempts.jsonl').write_bytes(data)
+        for item in rows:
+            name=item['arm']+'-'+item['run']+'.png'
+            path=folder/name
+            qa.require(not path.is_symlink() and path.is_file(),'PNG path')
+            (temp/name).write_bytes(path.read_bytes())
+        qa.export(temp,images)
+        qa.require(metrics['summary']==read(temp/'metrics.json')['summary'],'summary drift')
     qa.require(len(saved)==len(rows),'row count')
     out=[]
     last=pe['time']
@@ -85,12 +97,17 @@ def inspect(folder, inputs, approved, receipt, revision):
                        abs(scores[k]-old[k])<1e-4),'metric replay')
         out.append(dict(arm=qa.LABELS[row['arm']],run=row['run'],phase=row['phase'],
                         condition_adherence=scores,performance=perf(row)))
-    return run,out
+    qa.require(0<=rows[0]['start']-pe['time']<1800, 'preflight expired')
+    return run,out,rows[0]['start'],last
 
 
-def reconcile(root, inputs, approved, receipt, revision, first, second):
-    a,x=inspect(root/first,inputs,approved,receipt,revision)
-    b,y=inspect(root/second,inputs,approved,receipt,revision)
+def reconcile(root, inputs, approved, receipt, revision, first, second, paired_receipt=None):
+    for name in (first,second):
+        qa.require(Path(name).name==name and name not in ('','..','.') and
+                   not (root/name).is_symlink(),'phase directory')
+    a,x,_,end=inspect(root/first,inputs,approved,receipt,revision)
+    b,y,start,_=inspect(root/second,inputs,approved,paired_receipt or receipt,revision)
+    qa.require(end<=start,'overlapping phases')
     qa.require((a['phase'],b['phase'])==('smoke','paired'),'phase order')
     for key in ('inputs','environment','weights','config','script','commit','lock','fraction','encoding'):
         qa.require(a[key]==b[key],'cross-phase mismatch')
@@ -104,7 +121,10 @@ if __name__=='__main__':
         p.add_argument(name,type=Path)
     for name in ('approved','revision','first','second'):
         p.add_argument(name)
+    p.add_argument("--paired-receipt",type=Path)
     a=p.parse_args()
-    report=reconcile(a.root,a.inputs,a.approved,a.receipt,a.revision,a.first,a.second)
+    qa.require(not any(a.out.resolve().is_relative_to(path.resolve()) for path in (a.root,a.inputs)),
+               "write outside sources")
+    report=reconcile(a.root,a.inputs,a.approved,a.receipt,a.revision,a.first,a.second,a.paired_receipt)
     with a.out.open('x',encoding='utf8') as f:
         json.dump(report,f,indent=2,allow_nan=False)

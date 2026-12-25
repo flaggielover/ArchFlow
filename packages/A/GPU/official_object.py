@@ -10,7 +10,9 @@ class Link(u.HTTPRedirectHandler):
         self.link=newurl
         return None
 def get(idx):
-    row=w.files()[idx]
+    rows=w.files()
+    w.require(type(idx) is int and 0<=idx<len(rows) and rows[idx]['sha256'],'weight index')
+    row=rows[idx]
     bridge=Link();bridge.row=row
     url=w.HUB+row['repo']+'/resolve/'+row['revision']+'/'+row['path']
     try: u.build_opener(bridge).open(u.Request(url,method='HEAD'),timeout=20)

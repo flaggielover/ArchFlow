@@ -436,3 +436,63 @@ class Protocol(unittest.TestCase):
                     {'url':'https://example.org/x'}):
             self.assertRaises(ValueError,transfer.source,dict(item,**bad),rows)
         self.assertRaises(ValueError,transfer.Direct().redirect_request,None)
+
+    def test_two_distinct_receipts_and_replayed_summaries(self):
+        """Fabricated CPU fixtures in a temporary directory, never used as evidence."""
+        from packages.A.GPU import reconcile as rec
+        from packages.A.GPU.restore_check import manifest
+        a=np.zeros((512,512),dtype=np.uint8)
+        a[128:384,128:384]=255
+        rgb=np.repeat(a[:,:,None],3,axis=2)
+        images={'input':rgb,'canny':q.edges(rgb),'depth':a}
+        receipts=[]
+        for phase,start in [('smoke',1000),('paired',5000)]:
+            folder=self.path/phase
+            folder.mkdir()
+            receipt=self.path/(phase+'.json')
+            receipts.append(receipt)
+            receipt.write_text(json.dumps(dict(time=start-30,status='probe_ok',cuda=dict(before=0,after=0),
+                                               environment='fixture')))
+            info=dict(commit='test-only',environment='fixture',phase=phase,inputs='fixture',script=run.fingerprint({}),
+                      weights=run.fingerprint([]),preflight=q.sha(receipt.read_bytes()),lock='l',
+                      fraction=.8,encoding='unit',deadline=start+100,config=q.CONFIG_SHA)
+            for k,obj in [('input',{}),('scripts',{}),('models',[]),('run',info),('settings',q.config(q.HERE/'technical.json'))]:
+                (folder/(k+'.json')).write_text(json.dumps(obj))
+            for i,row in enumerate(synthetic()):
+                dest=folder/(row['arm']+'-'+row['run']+'.png')
+                Image.fromarray(np.roll(rgb,i,axis=1)).save(dest)
+                row.update(info)
+                row.update(start=start+i,end=start+i+1,load_s=.1,preprocess_s=.05,save_s=.05,decode_s=.05,
+                           step_s=[.03]*12,output=q.sha(dest.read_bytes()),telemetry=[dict(epoch=start+i,
+                           cpu_pct=4,gpu_pct=1,device_used_mib=12,host_available=1000,rss=100)])
+                run.append(folder,row)
+            q.export(folder,images)
+        before=manifest(self.path)
+        args=(self.path,self.path,'fixture',receipts[0],'test-only','smoke','paired')
+        with patch.object(q,'inputs',return_value=({},images)):
+            self.assertRaises(ValueError,rec.reconcile,*args)
+            self.assertEqual(len(rec.reconcile(*args,receipts[1])['paired']),6)
+            self.assertEqual(manifest(self.path),before)
+            path=self.path/'paired'/'metrics.json'
+            data=json.loads(path.read_bytes())
+            data['summary']['peak_allocated']=0
+            path.write_text(json.dumps(data))
+            self.assertRaisesRegex(ValueError,'summary drift',rec.reconcile,*args,receipts[1])
+
+    def test_official_object_refuses_wrong_index(self):
+        from packages.A.GPU import official_object
+        for i in (-1,True,0,26):
+            self.assertRaises(ValueError,official_object.get,i)
+
+    def test_cdn_creates_parent_before_download_and_checks_assembled_bytes(self):
+        from packages.A.GPU import cdn_transfer as transfer
+        import hashlib
+        raw=b'test'
+        row=dict(repo='fixture/repository',path='inner/sample.safetensors',bytes=len(raw),
+                 sha256=hashlib.sha256(raw).hexdigest())
+        def write_bytes(url,start,end,total,tmp,stop):
+            self.assertTrue((self.path/'models/repository/inner').is_dir())
+            tmp.write_bytes(raw)
+        with patch.object(w,'files',return_value=[row]),patch.object(transfer,'block',side_effect=write_bytes):
+            transfer.ingest(dict(idx=0,url='https://us.aws.cdn.hf.co/test'),self.path,time.time()+100)
+            self.assertEqual(w.target(self.path/'models',row).read_bytes(),raw)

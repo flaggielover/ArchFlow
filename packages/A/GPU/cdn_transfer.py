@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import shutil
 import time
 import urllib.parse
 import urllib.request
@@ -59,7 +60,10 @@ def ingest(item,root,stop):
     if dest.exists():
         w.digest(dest,row)
         return
+    dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    (root/'tmp').mkdir(mode=0o700,exist_ok=True)
     total=row['bytes']
+    w.require(shutil.disk_usage(root/'tmp').free>=total+5*2**30,'disk')
     tmp=root/'tmp'/f"hf-{item['idx']}-{time.time_ns()}.part"
     with tmp.open('xb') as f:
         f.truncate(total)
@@ -73,7 +77,7 @@ def ingest(item,root,stop):
             for task in tasks:
                 task.cancel()
     w.digest(tmp,row)
-    with tmp.open('rb') as f:
+    with tmp.open('r+b') as f:
         os.fsync(f.fileno())
     os.link(tmp,dest)
     w.digest(dest,row)
