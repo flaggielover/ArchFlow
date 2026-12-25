@@ -312,3 +312,64 @@ class Protocol(unittest.TestCase):
         self.assertEqual((row['run'],row['time_source'],row['failure']),
                          ('cold','parent_window','worker_exit'))
         self.assertLessEqual(row['start'],row['end'])
+
+    def test_verified_transfer_only_separates_model_route(self):
+        base={'mounted':True,'os':'Ubuntu 22.04','python':'3.11.18','gpu_pids':'','gpu':'profile',
+              'listeners':'ok','processes':'ok','https':{'pypi.org':'200','github.com':'200',
+              'download.pytorch.org/whl/cu124/torch':'200','huggingface.co':'000'}}
+        self.assertRaises(ValueError,pe.validate,base)
+        pe.validate(dict(base,model_transport='verified-transfer'))
+        self.assertRaises(ValueError,pe.validate,dict(base,model_transport='other'))
+        base['https']['pypi.org']='000'
+        self.assertRaises(ValueError,pe.validate,dict(base,model_transport='verified-transfer'))
+
+    def test_procfs_socket_inventory(self):
+        for name in ('tcp','tcp6','udp','udp6'):
+            (self.path/name).write_text('head\n1: A:B remote 0A\n2: D:E remote 07\n3: F:G remote 01\n')
+        with patch.object(pe,'cmd',return_value=None):
+            report=pe.listeners(self.path)
+        self.assertEqual(len(report['bindings']),4)
+        self.assertNotIn('remote',str(report))
+
+    def test_staging_requires_two_matched_verified_transfer_receipts(self):
+        from packages.A.GPU import staging
+        paths=[self.path/'one',self.path/'two']
+        b=dict(status='probe_ok',model_transport='verified-transfer',environment='test',
+               cuda={'runtime':'12.4'},gpu_pids='',idle=[0]*5,time=time.time()-1)
+        paths[0].write_text(json.dumps(dict(b,time=b['time']-130)))
+        paths[1].write_text(json.dumps(b))
+        staging.receipts(paths)
+        for change in [dict(status='fail'),dict(environment='other'),dict(time=b['time']-20),
+                       dict(idle=[99]*5),dict(model_transport='direct'),dict(gpu_pids='123')]:
+            paths[1].write_text(json.dumps(dict(b,**change)))
+            self.assertRaises(ValueError,staging.receipts,paths)
+
+    def test_stage_rejects_wrong_ranges(self):
+        import io
+        from packages.A.GPU import staging
+        row={'repo':'fixture','path':'test','revision':'fixed','bytes':8}
+        part=self.path/'part'
+        for status,header in ((200,'bytes 0-3/8'),(206,'bytes 4-7/8'),(206,'bytes 0-3/8')):
+            response=io.BytesIO(b'1234')
+            response.status=status
+            response.headers={'Content-Range':header}
+            with patch.object(staging.urllib.request,'build_opener') as build:
+                build.return_value.open.return_value=response
+                args=(row,part,0,3,time.time()+100)
+                if status==206 and header=='bytes 0-3/8':
+                    staging.pull(*args)
+                    self.assertEqual(part.read_bytes(),b'1234')
+                else:
+                    self.assertRaises(ValueError,staging.pull,*args)
+                    self.assertFalse(part.exists())
+
+    def test_offline_lock_matches_exact_builds(self):
+        from packages.A.GPU import wheel_cache
+        (self.path/'locks').mkdir()
+        path=self.path/'locks/linux.lock'
+        path.write_bytes((q.HERE/'linux.lock').read_bytes().replace(b'\r\n',b'\n'))
+        pins=wheel_cache.lock(self.path)
+        self.assertEqual(len(pins),52)
+        self.assertTrue(any(line.startswith('torch==2.6.0+cu124 ') for line in pins.values()))
+        path.write_bytes(b'invalid')
+        self.assertRaises(ValueError,wheel_cache.lock,self.path)

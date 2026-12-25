@@ -8,7 +8,8 @@ disk="$(realpath -e "${1:?verified mount required}")"
 mountpoint -q "$disk"
 [[ "$(findmnt -no FSTYPE --target "$disk")" != tmpfs ]]
 [[ $(df -B1 --output=avail "$disk" | tail -1) -ge 37580963840 ]]
-[[ "$(uname -m)" == x86_64 && "$(lsb_release -rs)" == 22.04 ]]
+[[ "$(uname -m)" == x86_64 ]]
+grep -qx 'VERSION_ID="22.04"' /etc/os-release
 cd "$here"
 echo 'afd072282556dbf73dd586303e1a428350cb78b81e8ed0e4e77874bf501ea7a5  linux.lock' | sha256sum -c -
 root="$disk/archflow-gpu"

@@ -24,6 +24,20 @@ def device():
                '--format=csv,noheader,nounits')
 
 
+def listeners(proc=Path('/proc/net')):
+    text = cmd('ss', '-lntu')
+    if text:
+        return text
+    # Minimal Linux images may lack iproute2. Record raw local bindings, never peers.
+    result = []
+    for name in ('tcp', 'tcp6', 'udp', 'udp6'):
+        for line in (proc/name).read_text().splitlines()[1:]:
+            cells = line.split()
+            if cells[3] == ('0A' if name.startswith('tcp') else '07'):
+                result.append({'family':name, 'local_hex':cells[1]})
+    return {'source':'procfs', 'bindings':result}
+
+
 def inventory(mount):
     import re
     text = cmd('nvidia-smi') or ''
@@ -43,12 +57,12 @@ def inventory(mount):
                 disks={str(d):shutil.disk_usage(d)._asdict() for d in ('/', mount)},
                 mounted=os.path.ismount(mount), gpu=device(),
                 driver_cuda_max=version.group(1) if version else None,
-                toolkit=cmd('nvcc', '--version'), listeners=cmd('ss', '-lntu'),
+                toolkit=cmd('nvcc', '--version'), listeners=listeners(),
                 processes=cmd('ps', '-eo', 'pid,comm'), gpu_pids=cmd('nvidia-smi',
                 '--query-compute-apps=pid,used_memory', '--format=csv,noheader,nounits'),
                 https={site:cmd('curl', '-q', '-sS', '-o', '/dev/null', '--max-time', '6',
                                '-w', '%{http_code}', 'https://'+site+'/')
-                       for site in ('huggingface.co','github.com','pypi.org','download.pytorch.org')})
+                       for site in ('huggingface.co','github.com','pypi.org','download.pytorch.org/whl/cu124/torch')})
 
 
 def require(ok, message):
@@ -82,7 +96,12 @@ def validate(report,network=True):
     require(report['gpu_pids'] == '' and report['gpu'], 'GPU processes or telemetry')
     require(report['listeners'] is not None and report['processes'], 'missing inventory')
     if network:
-        require(all(v and v[0] in '23' for v in report['https'].values()), 'network')
+        required = {'pypi.org', 'github.com', 'download.pytorch.org/whl/cu124/torch'}
+        if report.get('model_transport', 'direct') == 'direct':
+            required.add('huggingface.co')
+        else:
+            require(report['model_transport']=='verified-transfer', 'unknown transport')
+        require(all(report['https'].get(k) and report['https'][k][0] in '23' for k in required), 'network')
 
 
 def package_list():
@@ -136,9 +155,10 @@ if __name__ == '__main__':
     p.add_argument('mount', type=Path)
     p.add_argument('output', type=Path)
     p.add_argument('--verify', action='store_true')
+    p.add_argument('--model-transport', choices=['direct','verified-transfer'], default='direct')
     args = p.parse_args()
     os.umask(0o077)
-    report = {'status':'incomplete','time':time.time()}
+    report = {'status':'incomplete','time':time.time(),'model_transport':args.model_transport}
     with args.output.open('x',encoding='utf8') as f:
         try:
             report.update(inventory(args.mount.resolve(strict=True)))

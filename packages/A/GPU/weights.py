@@ -126,6 +126,7 @@ if __name__=='__main__':
             one,two=[json.loads(f.read_bytes()) for f in a.receipts]
             require(one['status']==two['status']=='probe_ok' and one['environment']==two['environment']
                     and one['time']<two['time']<=time.time() and time.time()-two['time']<1800,'PE')
+            require(all(r.get('model_transport','direct')=='direct' for r in (one,two)), 'transfer only')
             print(json.dumps(fetch(a.folder,a.stop_epoch)))
     except Exception as exc:
         raise SystemExit('Stopped: '+type(exc).__name__) from None
