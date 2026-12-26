@@ -1,0 +1,521 @@
+{
+ "brief_ref": {
+  "design_brief_id": "brf_expdemopad512",
+  "version": 1
+ },
+ "control_params": {
+  "canny": {
+   "canny": {
+    "aperture": 3,
+    "high_threshold": 200,
+    "l2_gradient": false,
+    "low_threshold": 100
+   },
+   "gray": "opencv-rgb2gray",
+   "mask_pixels_sha256": "4262c182d0c64719a4c228c1b5ef1720855bb1be2b6677433c37c62661e18ef0",
+   "normalization": {
+    "asset_id": "ast_expdemonormpad512",
+    "crop": {
+     "height": 1536,
+     "width": 2048,
+     "x": 0,
+     "y": 0
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "scaled_size": {
+     "height": 384,
+     "width": 512
+    },
+    "target_size": {
+     "height": 512,
+     "width": 512
+    }
+   },
+   "padding": 0
+  },
+  "depth": {
+   "depth": {
+    "estimator_weight": null,
+    "export_batch": "SELF-MADE-01",
+    "far": 74593.5454337377,
+    "near": 12596.749828336004,
+    "near_is": "white",
+    "origin": "host_channel",
+    "scale": "metric",
+    "unit": "mm"
+   },
+   "invalid": 0,
+   "mask_pixels_sha256": "2b9dc30107ceb8d7f94675b2e20d2b48ed96527714ae8ba0d75da6de7d7b0023",
+   "normalization": {
+    "asset_id": "ast_expdemonormpad512",
+    "crop": {
+     "height": 1536,
+     "width": 2048,
+     "x": 0,
+     "y": 0
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "scaled_size": {
+     "height": 384,
+     "width": 512
+    },
+    "target_size": {
+     "height": 512,
+     "width": 512
+    }
+   },
+   "padding": 0,
+   "resample": "nearest",
+   "source": {
+    "curve": "linear",
+    "far": 80000.0,
+    "invalid_code": 0,
+    "measure": "z_depth",
+    "near": 8000.0,
+    "near_is": "white"
+   },
+   "transform": "inverse-depth"
+  }
+ },
+ "controls": {
+  "canny": "ctl_expdemocannypad512",
+  "depth": "ctl_expdemodepthpad512"
+ },
+ "external_allowed": true,
+ "files": {
+  "canny.png": {
+   "bytes": 2444,
+   "pixels_sha256": "9072af5d50fe66e28f7f0dd73e8c8b43131b7622e82a4aee059ba37a8ef8d5d1",
+   "sha256": "8cafb9f9a6b0ab254fef468cf4985dd35429612a5817f1ec155ab1736244036b"
+  },
+  "depth.png": {
+   "bytes": 3463,
+   "pixels_sha256": "ec592b10dadc015501ae47612ef65ac46331a71b21f9a5209d6e1aa47a6bf7f5",
+   "sha256": "03b02b5958b882d5b0a9eefb28b0f3812130aae475f0e9058dadb4393fafe663"
+  },
+  "mask.png": {
+   "bytes": 1066,
+   "pixels_sha256": "33581c47e385dce544ad13152a51f52fb2bb6c7e4c1513e8f57e0b87e9d97c58",
+   "sha256": "4a964c9e51d14521e2e4d2aa22cf93e9071fa4187bd161c125a6e0d98643fd41"
+  },
+  "normalized.png": {
+   "bytes": 19919,
+   "pixels_sha256": "72a9df7f69bd3440201fabcfc4e9fcfac9a9df036c7318517c29782c7bbd90ba",
+   "sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0"
+  },
+  "structure.png": {
+   "bytes": 2399,
+   "pixels_sha256": "55a4fa64599e1c60bf422e06fe3525ad4a2ebb0ae417ba7ee99c1738912d9593",
+   "sha256": "fb233e4101a679142e2f09fe08c6c99a964c20a8083642c1a2657e76a7074b7a"
+  }
+ },
+ "input_asset_id": "ast_expdemonormpad512",
+ "project_id": "prj_expdemo0001",
+ "records": [
+  {
+   "contract": "project",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "name": "自制住宅（实验框架）",
+   "project_id": "prj_expdemo0001",
+   "status": "active",
+   "updated_at": "2026-12-25T16:00:00Z"
+  },
+  {
+   "asset_id": "ast_expdemosourcepad512",
+   "byte_length": 19370,
+   "contract": "asset",
+   "contract_version": "1.0",
+   "created_at": "2026-12-24T03:00:00Z",
+   "exif_orientation": null,
+   "filename": "view.png",
+   "media_type": "image/png",
+   "origin": {
+    "declared_source": "packages/B/EXP/sample.py 自制",
+    "type": "upload"
+   },
+   "pixel_size": {
+    "height": 1536,
+    "width": 2048
+   },
+   "project_id": "prj_expdemo0001",
+   "rights": {
+    "authorization_ref": "SELF-MADE-HOUSE-DEMO-01",
+    "expires_at": null,
+    "external_processing": "allowed",
+    "local_use": "allowed",
+    "revoked_at": null
+   },
+   "role": "original",
+   "sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07"
+  },
+  {
+   "asset_id": "ast_expdemodeprawpad512",
+   "byte_length": 209392,
+   "contract": "asset",
+   "contract_version": "1.0",
+   "created_at": "2026-12-24T03:00:00Z",
+   "exif_orientation": null,
+   "filename": "view.png",
+   "media_type": "image/png",
+   "origin": {
+    "declared_source": "packages/B/EXP/sample.py 自制",
+    "type": "upload"
+   },
+   "pixel_size": {
+    "height": 1536,
+    "width": 2048
+   },
+   "project_id": "prj_expdemo0001",
+   "rights": {
+    "authorization_ref": "SELF-MADE-HOUSE-DEMO-01",
+    "expires_at": null,
+    "external_processing": "allowed",
+    "local_use": "allowed",
+    "revoked_at": null
+   },
+   "role": "original",
+   "sha256": "706e19d291ea274791c30f1351c3b45c34c323ff0633fe7bb7a58bb0988d9592"
+  },
+  {
+   "asset_id": "ast_expdemonormpad512",
+   "byte_length": 19919,
+   "contract": "asset",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "exif_orientation": null,
+   "filename": "normalized.png",
+   "media_type": "image/png",
+   "origin": {
+    "params_sha256": "ca8aa8590435f181e66c23774b75622088e4b72fead2ca47058be0263b07d38b",
+    "parent_asset_id": "ast_expdemosourcepad512",
+    "tool": {
+     "name": "archflow-r04-normalize",
+     "version": "0.1+pillow-13.0.0"
+    },
+    "type": "derived"
+   },
+   "pixel_size": {
+    "height": 512,
+    "width": 512
+   },
+   "project_id": "prj_expdemo0001",
+   "rights": {
+    "authorization_ref": "SELF-MADE-HOUSE-DEMO-01",
+    "expires_at": null,
+    "external_processing": "allowed",
+    "local_use": "allowed",
+    "revoked_at": null
+   },
+   "role": "normalized",
+   "sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0"
+  },
+  {
+   "asset_id": "ast_expdemocannypad512",
+   "byte_length": 2444,
+   "contract": "asset",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "exif_orientation": null,
+   "filename": "canny.png",
+   "media_type": "image/png",
+   "origin": {
+    "params_sha256": "fa51f073568052598a871f6a58c880c41e4c05a58c70ba1778b8e96f1e87e7fc",
+    "parent_asset_id": "ast_expdemonormpad512",
+    "tool": {
+     "name": "archflow-r05a-canny",
+     "version": "0.1+opencv-5.1.0"
+    },
+    "type": "derived"
+   },
+   "pixel_size": {
+    "height": 512,
+    "width": 512
+   },
+   "project_id": "prj_expdemo0001",
+   "rights": {
+    "authorization_ref": "SELF-MADE-HOUSE-DEMO-01",
+    "expires_at": null,
+    "external_processing": "allowed",
+    "local_use": "allowed",
+    "revoked_at": null
+   },
+   "role": "control",
+   "sha256": "8cafb9f9a6b0ab254fef468cf4985dd35429612a5817f1ec155ab1736244036b"
+  },
+  {
+   "asset_id": "ast_expdemodepthpad512",
+   "byte_length": 3463,
+   "contract": "asset",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "exif_orientation": null,
+   "filename": "depth.png",
+   "media_type": "image/png",
+   "origin": {
+    "params_sha256": "705b4bd2d3fb2200950be04834263658d1dafe8031dd6aac74352fa7daab31ab",
+    "parent_asset_id": "ast_expdemodeprawpad512",
+    "tool": {
+     "name": "archflow-r05b-depth",
+     "version": "0.1+numpy-2.5.5+pillow-13.0.0"
+    },
+    "type": "derived"
+   },
+   "pixel_size": {
+    "height": 512,
+    "width": 512
+   },
+   "project_id": "prj_expdemo0001",
+   "rights": {
+    "authorization_ref": "SELF-MADE-HOUSE-DEMO-01",
+    "expires_at": null,
+    "external_processing": "allowed",
+    "local_use": "allowed",
+    "revoked_at": null
+   },
+   "role": "control",
+   "sha256": "03b02b5958b882d5b0a9eefb28b0f3812130aae475f0e9058dadb4393fafe663"
+  },
+  {
+   "anchors": [
+    {
+     "label": "首层南西角",
+     "normalized": [
+      172.55760734030952,
+      370.545290563885
+     ],
+     "source": [
+      690.2304293612381,
+      1226.18116225554
+     ]
+    },
+    {
+     "label": "雨棚南东角",
+     "normalized": [
+      409.6704189807725,
+      264.3115875619591
+     ],
+     "source": [
+      1638.68167592309,
+      801.2463502478365
+     ]
+    },
+    {
+     "label": "屋顶南西角",
+     "normalized": [
+      145.02133918203197,
+      140.35002987708128
+     ],
+     "source": [
+      580.0853567281279,
+      305.4001195083252
+     ]
+    },
+    {
+     "label": "屋顶南东角",
+     "normalized": [
+      371.98897230891384,
+      158.24219764414875
+     ],
+     "source": [
+      1487.9558892356554,
+      376.968790576595
+     ]
+    },
+    {
+     "label": "首层南东角",
+     "normalized": [
+      428.8779651663181,
+      334.4671903663413
+     ],
+     "source": [
+      1715.5118606652725,
+      1081.8687614653652
+     ]
+    }
+   ],
+   "asset_id": "ast_expdemosourcepad512",
+   "camera": {
+    "parallel_height": null,
+    "position": [
+     -9000.0,
+     -17000.0,
+     4200.0
+    ],
+    "target": [
+     5600.0,
+     3800.0,
+     3000.0
+    ],
+    "unit": "mm",
+    "up": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "vertical_fov_deg": 32.0
+   },
+   "contract": "source_view",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "host": {
+    "export_batch": "SELF-MADE-01",
+    "exporter": null,
+    "kind": "other",
+    "source_model_sha256": null,
+    "version": null,
+    "view_name": "自制南西透视"
+   },
+   "normalization": {
+    "asset_id": "ast_expdemonormpad512",
+    "crop": {
+     "height": 1536,
+     "width": 2048,
+     "x": 0,
+     "y": 0
+    },
+    "offset": {
+     "x": 0,
+     "y": 64
+    },
+    "scaled_size": {
+     "height": 384,
+     "width": 512
+    },
+    "target_size": {
+     "height": 512,
+     "width": 512
+    }
+   },
+   "project_id": "prj_expdemo0001",
+   "projection": "perspective",
+   "source_view_id": "viw_expdemopad512",
+   "variant_id": null,
+   "verification": {
+    "reason": null,
+    "registered_sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07",
+    "registration_ref": "REG-DEMO-1",
+    "status": "verified"
+   },
+   "view_type": "perspective"
+  },
+  {
+   "avoid": null,
+   "camera": {
+    "azimuth": null,
+    "elevation": null,
+    "focal35": null,
+    "mode": "source"
+   },
+   "contract": "design_brief",
+   "contract_version": "1.0",
+   "created_at": "2026-12-25T16:00:00Z",
+   "design_brief_id": "brf_expdemopad512",
+   "height": {
+    "unit": "m",
+    "value": 6.62
+   },
+   "light": "diffuse",
+   "materials": [
+    {
+     "finish": "浅灰砖",
+     "part": "外墙"
+    }
+   ],
+   "preserve": [
+    "门窗位置",
+    "屋顶轮廓"
+   ],
+   "project_id": "prj_expdemo0001",
+   "projection": "perspective",
+   "site": "平整场地",
+   "source_view_id": "viw_expdemopad512",
+   "style": "建筑写实",
+   "subject": "两层住宅",
+   "template": {
+    "template_id": "residential",
+    "version": 1
+   },
+   "version": 1,
+   "view": "perspective",
+   "weather": "overcast"
+  },
+  {
+   "asset_id": "ast_expdemocannypad512",
+   "canny": {
+    "aperture": 3,
+    "high_threshold": 200,
+    "l2_gradient": false,
+    "low_threshold": 100
+   },
+   "contract": "control",
+   "contract_version": "1.0",
+   "control_id": "ctl_expdemocannypad512",
+   "created_at": "2026-12-25T16:00:00Z",
+   "depth": null,
+   "input_asset_id": "ast_expdemonormpad512",
+   "kind": "canny",
+   "processor": {
+    "name": "archflow-r05a-canny",
+    "version": "0.1+opencv-5.1.0"
+   },
+   "project_id": "prj_expdemo0001",
+   "source_view_id": "viw_expdemopad512"
+  },
+  {
+   "asset_id": "ast_expdemodepthpad512",
+   "canny": null,
+   "contract": "control",
+   "contract_version": "1.0",
+   "control_id": "ctl_expdemodepthpad512",
+   "created_at": "2026-12-25T16:00:00Z",
+   "depth": {
+    "estimator_weight": null,
+    "export_batch": "SELF-MADE-01",
+    "far": 74593.5454337377,
+    "near": 12596.749828336004,
+    "near_is": "white",
+    "origin": "host_channel",
+    "scale": "metric",
+    "unit": "mm"
+   },
+   "input_asset_id": "ast_expdemodeprawpad512",
+   "kind": "depth",
+   "processor": {
+    "name": "archflow-r05b-depth",
+    "version": "0.1+numpy-2.5.5+pillow-13.0.0"
+   },
+   "project_id": "prj_expdemo0001",
+   "source_view_id": "viw_expdemopad512"
+  },
+  {
+   "contract": "experiment_sample",
+   "contract_version": "1.0",
+   "expires_at": null,
+   "external_allowed": true,
+   "family_id": "house-demo-01",
+   "rights_ref": "SELF-MADE-HOUSE-DEMO-01",
+   "sample_id": "house-demo-01-pad512",
+   "source_sha256": "113281bcb2c58c08cdd4e79afff1b0a4dccb85dfac1dabbffd6b355708293f07",
+   "source_view_ref": "viw_expdemopad512",
+   "split": "development",
+   "standard_sha256": "3f9257a8d11c8337389559cd35a872986d76b034e61fd5d021effb33a0b76ef0",
+   "withdrawn_at": null
+  }
+ ],
+ "rights_ref": "SELF-MADE-HOUSE-DEMO-01",
+ "sample_id": "house-demo-01-pad512",
+ "schema": "exp-sample 0.1",
+ "size": [
+  512,
+  512
+ ],
+ "source_view_id": "viw_expdemopad512",
+ "synthetic_geometry": true
+}

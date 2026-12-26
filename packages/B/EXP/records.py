@@ -1,0 +1,176 @@
+"""失败类别、只追加的事件日志，以及 IF 1.0.1 任务请求和台账事件的生成。只用标准库。"""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+
+from packages.B.EXP.config import ARMS, canonical, digest, need
+
+# 类别与判据取自 PX 第五节，另加 interrupted 和 storage。值为（IF 错误码，是否停止整个实验）
+FAILURES = {
+    "cuda_oom": ("OUT_OF_MEMORY", True), "host_oom": ("OUT_OF_MEMORY", True), "suspected_spill": ("OUT_OF_MEMORY", True),
+    "numeric": ("NUMERIC_ANOMALY", False), "blank_output": ("ASSET_CORRUPT", False), "hang": ("TIMEOUT", False),
+    "crash": ("PROVIDER_REJECTED", False), "weights": ("DIGEST_MISMATCH", True), "environment": ("COMPONENT_MISSING", True),
+    "condition": ("CONTROL_MISMATCH", True), "interrupted": ("INTERRUPTED", False), "storage": ("STORAGE_FAILED", True),
+}
+STAGES = ("validate", "load", "preprocess", "inference", "decode", "store")
+CAPABILITY = {"mock": "cap_expmock0001", "a-gpu": "cap_expsdxl0001"}  # a-gpu 是 packages/A/GPU/run.py，只导入它的结果
+FIELD_TYPES = {"seed": "integer", "steps": "integer", "strength": "number", "guidance_scale": "number", "width": "integer",
+               "height": "integer", "scheduler": "string", "x_dtype": "string", "x_vae_dtype": "string", "x_vae_encode": "string", "x_negative": "string", "x_original_size": "string",
+               "x_crops_top_left": "string", "x_target_size": "string", "x_memory": "string", "x_vae_tile_px": "integer",
+               "x_attention": "string", "x_deterministic": "boolean"}
+
+
+class Failure(Exception):
+    """有明确类别的失败。"""
+
+    def __init__(self, kind, stage, message, repeat=None):
+        assert kind in FAILURES and stage in STAGES
+        super().__init__(message)
+        self.kind, self.stage, self.repeat = kind, stage, repeat
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def redact(message) -> str:
+    """只输出受控分类。异常文本可能包含路径、头、令牌或多行请求，禁止转述。"""
+    if isinstance(message, Failure) and message.kind in FAILURES:
+        return FAILURES[message.kind][0]
+    return "细节已隐藏"
+
+
+def reason(kind: str, *, related=False) -> str:
+    """只凭失败分类生成可导出的说明，保留 IF 需要的分类前缀。"""
+    need(kind in FAILURES, "未知失败类别")
+    return f"{kind}: {FAILURES[kind][0]}" + ("（同组中止）" if related else "")
+
+
+# ---- 事件日志 ----
+
+class Journal:
+    """每行一个事件，写入即落盘。每行带前一行的摘要，事后删改或漏传中间行都能查出。"""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.rows, self.last, damaged = read_journal(path)
+        if damaged:
+            # 断电只会留下最后半行。截掉它，前面的完整行不动
+            with open(path, "r+b") as f:
+                f.truncate(sum(len(line) + 1 for line in self._lines()))
+
+    def _lines(self):
+        return [canonical(r) for r in self.rows]
+
+    def add(self, kind, **body):
+        row = {"seq": len(self.rows) + 1, "at": now(), "previous": self.last, "kind": kind, **body}
+        line = canonical(row)
+        with open(self.path, "ab") as f:
+            f.write(line + b"\n")
+            f.flush()
+            os.fsync(f.fileno())
+        self.rows.append(json.loads(line))
+        self.last = sha256(line).hexdigest()
+        return self.rows[-1]
+
+
+def read_journal(path: Path):
+    """返回（各行，末行摘要，末行是否残缺）。中间行损坏或次序不对时拒绝。"""
+    rows, last = [], None
+    if not path.exists():
+        return rows, last, False
+    *lines, tail = path.read_bytes().split(b"\n")
+    for n, line in enumerate(lines, 1):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            row = None
+        need(isinstance(row, dict) and row.get("seq") == n and row.get("previous") == last and canonical(row) == line,
+             f"事件日志第 {n} 行被改动或缺行")
+        rows.append(row)
+        last = sha256(line).hexdigest()
+    return rows, last, bool(tail)
+
+
+# ---- IF 记录 ----
+
+def size_text(v):
+    return f"{v[0]}x{v[1]}"
+
+
+def settings(plan, seed):
+    c = plan.config
+    s, z = c["settings"], c["size_conditioning"]
+    values = {"seed": seed, **{f: s[f] for f in ("steps", "strength", "guidance_scale", "width", "height", "scheduler")},
+              "x_dtype": s["dtype"], "x_vae_dtype": s["vae_dtype"], "x_vae_encode": s["vae_encode"], "x_original_size": size_text(z["original_size"]),
+              "x_negative": {None: "zeros", "": "encoded_empty"}.get(c["prompt"]["negative"], "text"),
+              "x_crops_top_left": size_text(z["crops_top_left"]), "x_target_size": size_text(z["target_size"]),
+              "x_memory": c["memory"]["strategy"], "x_vae_tile_px": c["memory"]["vae_tile_px"] or 0,
+              "x_attention": c["determinism"]["attention"], "x_deterministic": c["determinism"]["deterministic_algorithms"]}
+    return [{"name": k, "value": v, "source": "explicit"} for k, v in values.items()]
+
+
+def control_weight(plan, arm):
+    repo = next(r for r in plan.weights["repos"] if r["arms"] == [arm])
+    f = next(f for f in repo["files"] if f["path"].endswith(".safetensors"))
+    return {"model_id": repo["model_id"], "revision": repo["revision"], "file": f["path"], "sha256": f["sha256"]}
+
+
+def request(plan, block, token_checks):
+    """IF 的 run.request。同一对里三组只有 task 和 controls 不同。IF 不收空串，空负提示写 null，另由 x_negative 注明。"""
+    c, meta = plan.config, plan.samples[block.sample_id].meta
+    controls = [] if block.arm == "none" else [{"control_id": meta["controls"][block.arm], "weight": control_weight(plan, block.arm),
+                                                **c["control"]}]
+    return {"task": "controlled_image_to_image" if controls else "image_to_image", "capability_id": CAPABILITY[plan.backend],
+            "source_view_id": meta["source_view_id"], "input_asset_id": meta["input_asset_id"], "parent_result_id": None,
+            "brief": meta["brief_ref"],
+            "prompt": {"positive": c["prompt"]["positive"], "negative": c["prompt"]["negative"] or None, "compiler": None,
+                       "language": c["prompt"]["language"], "review_text": None, "vocabulary_version": None, "token_checks": token_checks},
+            "settings": settings(plan, block.seed), "controls": controls}
+
+
+def expected_effective(plan, block):
+    """后端须回报的实际参数。与此不符即判失败，防止配置写了但没有生效。"""
+    c, sample = plan.config, plan.samples[block.sample_id]
+    s = c["settings"]
+    return {**{x["name"]: x["value"] for x in settings(plan, block.seed)}, "x_steps_run": int(s["steps"] * s["strength"]),
+            "positive": c["prompt"]["positive"], "negative": c["prompt"]["negative"],
+            "input_sha256": sample.meta["files"]["normalized.png"]["pixels_sha256"],
+            "control": None if block.arm == "none" else {
+                "kind": block.arm, "pixels_sha256": sample.meta["files"][f"{block.arm}.png"]["pixels_sha256"],
+                "weight_sha256": control_weight(plan, block.arm)["sha256"], **c["control"]}}
+
+
+def attempt_event(plan, block, repeat, *, synthetic, env_ref, attempt_id, event_no, retry_of, params_ref, operator, status, **more):
+    """一条 IF 1.0.1 experiment_attempt。字段名与 packages/A/LOG/attempts.csv 相同。"""
+    meta, repeats = plan.samples[block.sample_id].meta, plan.config["repeats"]
+    row = {"contract": "experiment_attempt", "contract_version": "1.0", "attempt_id": attempt_id, "event_no": event_no, "event_at": now(),
+           "run_id": plan.run_id(block, repeat), "retry_of": retry_of, "batch_id": plan.batch_id(block.pair),
+           "mode": "simulation" if synthetic else plan.config["mode"], "arm": block.arm, "env_ref": env_ref,
+           "run_phase": "cold" if repeat == 0 else "warm", "output_valid": None, "validity_reason": None,
+           "model_ref": CAPABILITY[plan.backend], "control_ref": None if block.arm == "none" else meta["controls"][block.arm],
+           "params_ref": params_ref, "seed": block.seed, "status": status, "failure_stage": None, "reason": None, "missing_reason": None,
+           "elapsed_ms": None, "free_mib": None, "peak_allocated_mib": None, "peak_reserved_mib": None, "peak_device_mib": None,
+           "currency": None, "reserved_cost": None, "actual_cost": None, "output_sha256": None, "evidence_ref": None,
+           "operator": operator, "reviewer": None}
+    need(more.keys() <= row.keys() and 0 <= repeat < repeats, "台账字段不符")
+    row.update(more)
+    if status == "succeeded" and row["peak_allocated_mib"] is None:
+        row["missing_reason"] = "模拟运行，未测资源" if synthetic else "执行入口没有回报显存"
+    return row
+
+
+# ---- 判据 ----
+
+def spilled(step_ms, device_peak, device_total):
+    """PX 的“疑似溢出”：后续步中位数超过第 2 步 3 倍，或设备占用持续高于总量 98%。阈值为初始设定。"""
+    later = sorted(step_ms[2:])
+    slow = len(later) >= 3 and step_ms[1] > 0 and later[len(later) // 2] > 3 * step_ms[1]
+    return slow or bool(device_peak and device_total and device_peak > 0.98 * device_total)
+
+
+assert set(ARMS) == {"none", "canny", "depth"}

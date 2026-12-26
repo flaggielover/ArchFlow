@@ -1,0 +1,91 @@
+{
+  "schema": "exp-config 0.1",
+  "name": "abc-512-smoke",
+  "work_package": "WP-CLAUDE-02",
+  "purpose": "三组能否在同一环境跑通，并测同配置的重复噪声",
+  "protocol_ref": "docs/management/Phase-02-PoC-Supplement.md@1b80c75",
+  "mode": "real",
+  "samples": [
+    "house-demo-01-pad512"
+  ],
+  "seeds": [
+    42
+  ],
+  "arms": [
+    "none",
+    "canny",
+    "depth"
+  ],
+  "rotate_arms": false,
+  "repeats": 2,
+  "prompt": {
+    "positive": "Change only the exterior wall finish of this two-storey house to light grey brick. Preserve the window and door positions, roof outline, viewpoint, framing and lighting. Keep everything else unchanged.",
+    "negative": "",
+    "language": "en"
+  },
+  "settings": {
+    "width": 512,
+    "height": 512,
+    "steps": 20,
+    "strength": 0.6,
+    "guidance_scale": 5.0,
+    "scheduler": "EulerDiscreteScheduler",
+    "dtype": "fp16",
+    "vae_encode": "mode",
+    "vae_dtype": "fp32"
+  },
+  "size_conditioning": {
+    "original_size": [
+      512,
+      512
+    ],
+    "crops_top_left": [
+      0,
+      0
+    ],
+    "target_size": [
+      512,
+      512
+    ]
+  },
+  "control": {
+    "scale": 0.8,
+    "start": 0,
+    "end": 1
+  },
+  "memory": {
+    "strategy": "group_block",
+    "vae_tile_px": 512
+  },
+  "determinism": {
+    "generator_device": "cpu",
+    "attention": "sdpa_default",
+    "deterministic_algorithms": false
+  },
+  "limits": {
+    "max_runs": 6,
+    "max_attempts": 1,
+    "heartbeat_s": 300,
+    "block_timeout_s": 1200,
+    "total_timeout_s": 3600,
+    "min_free_disk_mib": 2048
+  },
+  "metrics": {
+    "reference_source": "model_geometry",
+    "canny": {
+      "low_threshold": 100,
+      "high_threshold": 200,
+      "aperture": 3,
+      "l2_gradient": false
+    },
+    "tolerances_px": [
+      1.28,
+      2.56
+    ],
+    "lines": {
+      "min_length": 16,
+      "angle_tolerance_deg": 5,
+      "distance_tolerance": 2.56
+    }
+  }
+}

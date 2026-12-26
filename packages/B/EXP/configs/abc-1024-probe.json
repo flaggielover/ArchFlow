@@ -1,0 +1,91 @@
+{
+  "schema": "exp-config 0.1",
+  "name": "abc-1024-probe",
+  "work_package": "WP-CLAUDE-02",
+  "purpose": "512 通过后，探测三组在 1024 的峰值显存和每步耗时",
+  "protocol_ref": "docs/management/Phase-02-PoC-Supplement.md@1b80c75",
+  "mode": "real",
+  "samples": [
+    "house-demo-01-1024"
+  ],
+  "seeds": [
+    42
+  ],
+  "arms": [
+    "none",
+    "canny",
+    "depth"
+  ],
+  "rotate_arms": true,
+  "repeats": 1,
+  "prompt": {
+    "positive": "a two-storey modern house with light grey brick walls, dark flat roof, large glass windows, wooden entrance door, overcast daylight, realistic architectural photograph",
+    "negative": "blurry, distorted geometry, warped walls, text, watermark, people",
+    "language": "en"
+  },
+  "settings": {
+    "width": 1024,
+    "height": 1024,
+    "steps": 20,
+    "strength": 0.6,
+    "guidance_scale": 5.0,
+    "scheduler": "EulerDiscreteScheduler",
+    "dtype": "fp16",
+    "vae_encode": "mode",
+    "vae_dtype": "fp32"
+  },
+  "size_conditioning": {
+    "original_size": [
+      1024,
+      1024
+    ],
+    "crops_top_left": [
+      0,
+      0
+    ],
+    "target_size": [
+      1024,
+      1024
+    ]
+  },
+  "control": {
+    "scale": 0.8,
+    "start": 0,
+    "end": 1
+  },
+  "memory": {
+    "strategy": "resident",
+    "vae_tile_px": null
+  },
+  "determinism": {
+    "generator_device": "cpu",
+    "attention": "sdpa_math",
+    "deterministic_algorithms": true
+  },
+  "limits": {
+    "max_runs": 3,
+    "max_attempts": 1,
+    "heartbeat_s": 300,
+    "block_timeout_s": 1200,
+    "total_timeout_s": 3600,
+    "min_free_disk_mib": 2048
+  },
+  "metrics": {
+    "reference_source": "model_geometry",
+    "canny": {
+      "low_threshold": 100,
+      "high_threshold": 200,
+      "aperture": 3,
+      "l2_gradient": false
+    },
+    "tolerances_px": [
+      2.56,
+      5.12
+    ],
+    "lines": {
+      "min_length": 32,
+      "angle_tolerance_deg": 5,
+      "distance_tolerance": 5.12
+    }
+  }
+}
