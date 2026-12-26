@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 from packages.A.R03a.__main__ import read_image
 from .markers import locate, overlay
@@ -18,11 +19,18 @@ def main(argv=None):
         raw = read_image(args.image)
         layer = locate(raw, single_view=args.single_view)
         png = overlay(raw, layer, single_view=args.single_view)
-        args.output.mkdir()
-        with (args.output / "overlay.png").open("xb") as stream:
-            stream.write(png)
-        with (args.output / "markers.json").open("x", encoding="utf-8", newline="\n") as stream:
-            json.dump(layer, stream, ensure_ascii=False, indent=2, allow_nan=False)
+        if args.output.exists() or args.output.is_symlink():
+            raise FileExistsError
+        with TemporaryDirectory(prefix=".r03b-", dir=args.output.parent) as scratch:
+            stage = Path(scratch) / "new"
+            stage.mkdir()
+            with (stage / "overlay.png").open("xb") as stream:
+                stream.write(png)
+            with (stage / "markers.json").open("x", encoding="utf-8", newline="\n") as stream:
+                json.dump(layer, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            if args.output.exists() or args.output.is_symlink():
+                raise FileExistsError
+            stage.rename(args.output)
     except (OSError, ValueError):
         print("生成失败，请核对输入和输出目录。未写完整的结果不可使用。", file=sys.stderr)
         return 2

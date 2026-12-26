@@ -11,7 +11,7 @@ from packages.A.R03b import markers as m
 from packages.A.R03b.__main__ import main
 
 
-@pytest.mark.parametrize("view,kind,count", [("平面", "空间", 12), ("平面", "墙", 5), ("立面", "开口", 10)])
+@pytest.mark.parametrize("view,kind,count", [("平面", "空间", 12), ("平面", "墙", 9), ("立面", "开口", 10)])
 def test_grounding(view, kind, count):
     raw = sample(view)
     doc = m.locate(raw, single_view=True)
@@ -137,3 +137,42 @@ def test_section_with_visible_inset_instead_of_open_bays():
     items, reason = m._geometry(np.asarray(im.convert("L")), "剖面")
     assert reason is None and len(items) == 1
     assert items[0][:2] == ("开口", (122, 107, 154, 142))
+
+
+@pytest.mark.parametrize("kind", ["平面", "立面", "剖面"])
+@pytest.mark.parametrize("pad", [(560, 7, 530, 9), (1200, 610, 100, 900), (6, 400, 7, 90)])
+def test_asymmetric_margins_preserve_all_evidence(kind, pad):
+    raw = sample(kind)
+    first = m.locate(raw, single_view=True)
+    other = ImageOps.expand(Image.open(BytesIO(raw)), pad, fill="white")
+    second = m.locate(encode(other), single_view=True)
+    assert first["view"] == second["view"] == kind
+    assert first["abstention"] == second["abstention"]
+    assert len(first["markers"]) == len(second["markers"])
+    for before, after in zip(first["markers"], second["markers"]):
+        assert before["candidate"] == after["candidate"]
+        assert before["supporting_pixels"] == after["supporting_pixels"]
+        assert [v+d for v, d in zip(before["box"], list(pad[:2])*2)] == after["box"]
+
+
+def test_wall_corners_and_door_gap():
+    im = Image.open(BytesIO(sample("平面")))
+    ImageDraw.Draw(im).rectangle((81, 20, 105, 30), fill="white")
+    items, _ = m._geometry(np.asarray(im.convert("L")), "平面")
+    walls = [box for kind, box, _, _ in items if kind == "墙"]
+    assert not any(x <= 90 < r and y <= 25 < b for x, y, r, b in walls)
+    assert any(x == 106 and y <= 25 < b for x, y, r, b in walls)
+
+
+def test_interrupted_write_does_not_publish_a_partial_directory(tmp_path, monkeypatch):
+    path = tmp_path / "original.png"
+    path.write_bytes(sample("平面"))
+    out = tmp_path / "publish"
+
+    def fail(*args, **kwargs):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(json, "dump", fail)
+    assert main(["--single-view", str(path), str(out)]) == 2
+    assert list(tmp_path.iterdir()) == [path]
+    assert path.read_bytes() == sample("平面")

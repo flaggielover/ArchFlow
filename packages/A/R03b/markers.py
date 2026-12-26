@@ -9,16 +9,18 @@ from PIL import Image, ImageDraw
 
 from packages.A.R03a.recognize import _pixels, recognize
 
-REVISION = "visible-regions-v1"
+REVISION = "visible-regions-v2"
 COLORS = {"墙": "#ef4838", "开口": "#0074c8", "空间": "#00805c"}
 LIMIT = 128
 
 
-def _geometry(gray, view):
+def _geometry(gray, view, frame=None):
     # 保留白底深色制图中未闭合的缺口，不补线、不做闭运算。
-    h, w = gray.shape
+    image_h, image_w = gray.shape
+    # 仅在有效图框内计算比例。连通域、支持像素和所有坐标仍基于原件。
+    left, top, w, h = frame if frame is not None else (0, 0, image_w, image_h)
     ink = (gray < 128).astype(np.uint8)
-    if not .002 <= ink.mean() <= .40:
+    if not .002 <= ink[top:top+h, left:left+w].mean() <= .40:
         return [], "深色笔画比例不支持定位"
     if (np.count_nonzero(ink[:, 1:] != ink[:, :-1]) +
             np.count_nonzero(ink[1:] != ink[:-1])) > 250_000:
@@ -31,11 +33,21 @@ def _geometry(gray, view):
             kernel = np.ones((1, length) if horizontal else (length, 1), np.uint8)
             runs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, kernel,
                                     borderType=cv2.BORDER_CONSTANT, borderValue=0)
-            stats = cv2.connectedComponentsWithStats(runs, connectivity=4)[2]
-            for x, y, dx, dy, area in stats[1:].tolist():
+            _, labels, stats, _ = cv2.connectedComponentsWithStats(runs, connectivity=4)
+            for label, (x, y, dx, dy, _) in enumerate(stats[1:].tolist(), 1):
                 long, short = (dx, dy) if horizontal else (dy, dx)
-                if 2 <= short <= long/8 and dx*dy == area:
-                    items.append(("墙", (x, y, x+dx, y+dy), "连续深色直线段", area))
+                if not 2 <= short <= long/8:
+                    continue
+                # 取每列（或每行）贯穿笔画厚度的交集，剔除墙角凸点，绝不跨缺口。
+                region = labels[y:y+dy, x:x+dx] == label
+                full = region.all(axis=0 if horizontal else 1)
+                changes = np.flatnonzero(np.diff(np.r_[False, full, False]))
+                for start, end in changes.reshape(-1, 2).tolist():
+                    if end-start < max(length, 8*short):
+                        continue
+                    box = ((x+start, y, x+end, y+dy) if horizontal
+                           else (x, y+start, x+dx, y+end))
+                    items.append(("墙", box, "连续深色直线段", (end-start)*short))
     # 明亮连通区必须完全封闭、近矩形，且四侧都存在可见线条。
     # 贯穿整幅的横带更可能是楼板，拒绝把整层空腔标成开口。
     long_line = np.ones((1, round(w*.52) | 1), np.uint8)
@@ -44,7 +56,7 @@ def _geometry(gray, view):
     stats = cv2.connectedComponentsWithStats(1-ink, connectivity=4)[2]
     for x, y, dx, dy, area in stats[1:].tolist():
         right, bottom = x+dx, y+dy
-        if (not x or not y or right >= w or bottom >= h or min(dx, dy) < 10
+        if (not x or not y or right >= image_w or bottom >= image_h or min(dx, dy) < 10
                 or area != dx*dy or area < .001*w*h or max(dx, dy) > 8*min(dx, dy)):
             continue
         if view == "平面":
@@ -75,7 +87,7 @@ def locate(raw, *, single_view=False):
     if view not in ("平面", "立面", "剖面"):
         result["abstention"] = source["reason"] if view == "弃判" else "斜向投影无法确定墙体和遮挡关系"
         return result
-    items, result["abstention"] = _geometry(_pixels(raw), view)
+    items, result["abstention"] = _geometry(_pixels(raw), view, source["evidence"]["frame"])
     for kind, box, basis, count in items:
         identity = [REVISION, source["method"], source["id"], view, kind, box]
         key = sha256(json.dumps(identity, separators=(",", ":")).encode()).hexdigest()
