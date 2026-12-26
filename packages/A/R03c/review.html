@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ArchFlow · 要素校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f1;color:#142f31;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;background:#143b3e;color:white;padding:16px 4%}
+main{max-width:1450px;margin:24px auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(310px,355px);padding:0 3%}
+section,aside{background:white;border:1px solid #dce2df;padding:20px;border-radius:12px;min-width:0}
+section{align-self:start}h1{font-size:21px;margin:0 0 10px}h2{font-size:16px;margin:18px 0 6px}
+button,input,select{border:1px solid #b0c6c4;border-radius:7px;font:inherit;padding:8px;color:inherit;background:white;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button:hover:not(:disabled){border-color:#117b77}
+input,select,#save{width:100%;margin:4px 0 10px}#save{background:#116860;color:white;border:none;margin-top:18px}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#viewport{overflow:auto;max-height:66vh;border:1px solid #ccd8d7;background:#f5f7f7;margin:12px 0}
+canvas{display:block;width:100%;cursor:crosshair}#log{overflow-wrap:anywhere;white-space:pre-wrap;max-height:190px;overflow:auto}
+small,#box{color:#506767}#notice{color:#874219;margin-top:10px}#source{font-weight:bold;color:#12635d}
+@media(max-width:800px){main{display:block;margin-top:12px}aside{margin-top:12px}#viewport{max-height:48vh}section,aside{padding:14px}}
+</style>
+<header><strong>ArchFlow　/　要素校对</strong><span id="progress"></span></header>
+<main>
+<section>
+<div class="row"><b id="view"></b><button id="zoom">原始尺寸</button></div>
+<div id="viewport"><canvas id="canvas" aria-label="原图及软件候选框"></canvas></div>
+<small>单击图框或使用右侧列表定位。重叠时优先选择最小框。橙色标示当前项，坐标以原图左上角为原点。</small>
+</section>
+<aside>
+<h1>人工复核</h1>
+<small>仅供盲标结束后使用。未导出前请勿关闭，页面不会自动保存。</small>
+<label for="pick"><h2>候选列表</h2></label><select id="pick"></select>
+<div id="source"></div><div id="box"></div>
+<h2>本次操作</h2>
+<label for="value">改写目标（仅用于改写）</label><select id="value"></select>
+<label for="reason">判断依据</label><input id="reason" maxlength="240" autocomplete="off" placeholder="简述图中可见证据">
+<div class="row"><button id="accept">接受原值</button><button id="change">改写</button><button id="reject">驳回</button></div>
+<div id="notice" role="status"></div>
+<h2>当前项的历次记录</h2><div id="log"></div>
+<button disabled id="save">导出完整操作记录</button>
+<small>导出后仍需从原图核对回执。此处只修订类型，不改原图和位置。</small>
+</aside>
+</main>
+<script>
+"use strict";
+const data=/*RECORD*/;
+const byId=id=>document.getElementById(id);
+const marks=data.markers, events=[], latest=new Map(), image=new Image();
+const canvas=byId("canvas"), ctx=canvas.getContext("2d"), pick=byId("pick");
+let index=0, full=false, ready=false, dirty=false;
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+const label=i=>String(i+1).padStart(2,"0")+" · "+marks[i].candidate;
+function draw(){
+  if(!ready)return;
+  ctx.drawImage(image,0,0);
+  const stroke=Math.max(1,canvas.width/Math.max(canvas.clientWidth,1));
+  for(const i of [...marks.keys()].filter(k=>k!==index).concat(index)){
+    const m=marks[i], [x,y,r,b]=m.box;
+    ctx.strokeStyle=i===index?"#ed7917":data.colors[m.candidate];
+    ctx.globalAlpha=i===index?1:.47;
+    ctx.lineWidth=stroke*(i===index?2.5:1);
+    ctx.strokeRect(x,y,r-x,b-y);
+  }
+  ctx.globalAlpha=1;
+}
+function show(i){
+  index=i;
+  const m=marks[i];
+  pick.replaceChildren(...marks.map((item,n)=>new Option(label(n)+"　"+(latest.get(item.id)?.action||"未处理"),n)));
+  pick.value=String(i);
+  byId("source").textContent="软件原值 · "+m.candidate+"　"+m.basis;
+  byId("box").textContent="原图范围 ["+m.box.join(", ")+")";
+  byId("value").replaceChildren(...Object.keys(data.colors).filter(k=>k!==m.candidate).map(k=>new Option(k,k)));
+  byId("progress").textContent=latest.size+" / "+marks.length+" 项";
+  byId("log").textContent=events.filter(e=>e.id===m.id).map(e=>"#"+e.seq+" "+e.action+" · "+(e.value||"不保留")+"　"+e.reason).join("\n")||"尚未处理";
+  byId("save").disabled=latest.size!==marks.length||!ready;
+  byId("reason").value="";
+  byId("notice").textContent="";
+  draw();
+  if(full){
+    const [x,y,r,b]=m.box, pane=byId("viewport");
+    pane.scrollTo((x+r-pane.clientWidth)/2,(y+b-pane.clientHeight)/2);
+  }
+}
+function record(action){
+  const m=marks[index], reason=byId("reason").value.trim();
+  if(!ready)return;
+  if(!reason||/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\u2028\u2029]/u.test(reason)){byId("notice").textContent="请填写有效的单行依据。";return;}
+  const remaining=marks.length-latest.size;
+  if(events.length+remaining+(latest.has(m.id)?1:0)>data.max_events){
+    byId("notice").textContent="修订次数达到上限，请先完成未处理项。";return;
+  }
+  const value=action==="接受"?m.candidate:action==="改写"?byId("value").value:null;
+  const event={seq:events.length+1,id:m.id,action,value,reason};
+  dirty=true;events.push(event);latest.set(m.id,event);
+  const next=marks.findIndex(k=>!latest.has(k.id));
+  show(next===-1?index:next);
+  byId("notice").textContent="已记录第 "+event.seq+" 次操作。";
+}
+byId("accept").onclick=()=>record("接受");
+byId("change").onclick=()=>record("改写");
+byId("reject").onclick=()=>record("驳回");
+byId("zoom").onclick=()=>{
+  full=!full; canvas.style.width=full?canvas.width+"px":"100%";
+  byId("zoom").textContent=full?"适应窗口":"原始尺寸"; draw();
+};
+pick.onchange=()=>show(Number(pick.value));
+canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*canvas.width/rect.width, y=(e.clientY-rect.top)*canvas.height/rect.height;
+  let best=-1,area=Infinity;
+  marks.forEach((m,i)=>{const [l,t,r,b]=m.box, a=(r-l)*(b-t);
+    if(l<=x&&x<r&&t<=y&&y<b&&a<area){best=i;area=a;}
+  });
+  if(best>=0)show(best);
+};
+byId("save").onclick=()=>{
+  if(latest.size!==marks.length||!ready)return;
+  const payload=JSON.stringify({schema:data.schema,image:data.image,layer:data.layer,events},null,2);
+  const url=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
+  const link=document.createElement("a");link.href=url;link.download="review-"+data.layer.slice(0,12)+".json";
+  link.click();dirty=false;byId("notice").textContent="已请求导出，关闭前请确认文件已保存。";setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+image.onload=()=>{
+  canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;ready=true;
+  byId("view").textContent=data.view+"　"+canvas.width+" × "+canvas.height+" px";
+  show(0);
+};
+image.onerror=()=>{byId("notice").textContent="原图无法显示，停止复核。";};
+window.addEventListener("resize",draw);
+image.src="data:image/png;base64,"+data.png;
+</script>
+</html>
