@@ -32,13 +32,25 @@ class Viewport:
 
     def __init__(self, size):
         self.Size, self.IsPerspectiveProjection = NS(Width=size[0], Height=size[1]), True
-        self.near, self.half_height, self.CameraUp = 100.0, 50.0, vec((0, 0, 1))
+        self.near, self.CameraUp, self.locked = 100.0, vec((0, 0, 1)), False
+        self.Camera35mmLensLength = 50.0  # Rhino 默认透视视口
 
     def SetCameraLocations(self, target, location):
         self.CameraLocation, self.CameraDirection = location, vec(arr(target) - arr(location))
 
+    @property
+    def Camera35mmLensLength(self):
+        return self.near * 12 / self.half_height
+
+    @Camera35mmLensLength.setter
+    def Camera35mmLensLength(self, lens):
+        if not self.locked:
+            self.half_height = self.near * 12 / lens
+
     def ChangeToPerspectiveProjection(self, symmetric, lens):
-        self.IsPerspectiveProjection, self.half_height = True, self.near * 12 / lens
+        # 按 RhinoCommon 文档：原本就是透视时忽略镜头参数
+        if not self.IsPerspectiveProjection:
+            self.IsPerspectiveProjection, self.Camera35mmLensLength = True, lens
         return symmetric
 
     def ChangeToParallelProjection(self, symmetric):
@@ -59,8 +71,9 @@ class Viewport:
         return NS(X=float((x * k / (self.half_height * w / h) + 1) * w / 2), Y=float((1 - y * k / self.half_height) * h / 2))
 
 
-def install(monkeypatch, size=(W, H), objects=0):
+def install(monkeypatch, size=(W, H), objects=0, **state):
     viewport = Viewport(size)
+    vars(viewport).update(state)
 
     class Info:
         def __init__(self, v):
@@ -80,7 +93,7 @@ def install(monkeypatch, size=(W, H), objects=0):
         return True
 
     doc = NS(Objects=NS(Count=objects, AddBrep=lambda b: None), Views=NS(ActiveView=NS(ActiveViewport=viewport, Redraw=lambda: None)),
-             AdjustModelUnitSystem=lambda unit, scale: None, ModelUnitSystem=NS(ToString=lambda: "Millimeters"), WriteFile=save)
+             AdjustModelUnitSystem=lambda unit, scale: None, ModelUnitSystem=NS(ToString=lambda: "Millimeters"), Write3dmFile=save)
     rhino = ModuleType("Rhino")
     rhino.RhinoDoc, rhino.UnitSystem = NS(ActiveDoc=doc), NS(Millimeters=2)
     rhino.RhinoApp = NS(Version="替身")
@@ -118,6 +131,28 @@ def test_export_then_intake(monkeypatch, tmp_path, capsys):
         row, result = intake.check(tmp_path, name, intake.read(tmp_path / "registration.json"))
         assert row["status"] == "verified" and result["source_view"]["projection"] == projection
         assert row["host_vs_if_px"] < 0.001 and row["measured_vs_if_px"] < 1.1
+
+
+@pytest.mark.parametrize("perspective", [True, False])
+@pytest.mark.parametrize("size", [(W, H), (1200, 1100), (1900, 500)])
+def test_lens_and_points_do_not_depend_on_the_starting_view(monkeypatch, tmp_path, size, perspective):
+    install(monkeypatch, size, IsPerspectiveProjection=perspective)(str(tmp_path))
+    export = intake.read(tmp_path / "PERSP.view.json")
+    assert export["description"]["half_vertical_angle"] == pytest.approx(math.atan(12 / 24))
+    assert all(0 <= x <= size[0] and 0 <= y <= size[1] for x, y in export["host_points"])
+
+
+def test_locked_lens_stops_before_any_image(monkeypatch, tmp_path):
+    with pytest.raises(RuntimeError, match="镜头"):
+        install(monkeypatch, locked=True)(str(tmp_path))
+    assert [p.name for p in tmp_path.iterdir()] == ["house.3dm"]
+
+
+def test_points_outside_the_image_stop_the_export(monkeypatch, tmp_path):
+    monkeypatch.setattr(Viewport, "ZoomBoundingBox", lambda self, box: setattr(self, "half_height", 2000.0) or True)
+    with pytest.raises(RuntimeError, match="图外"):
+        install(monkeypatch)(str(tmp_path))
+    assert not (tmp_path / "PARALLEL.png").exists() and not (tmp_path / "registration.json").exists()
 
 
 def test_replaced_image_is_rejected(monkeypatch, tmp_path):
