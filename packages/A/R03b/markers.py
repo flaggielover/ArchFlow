@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from packages.A.R03a.recognize import _pixels, recognize
 
-REVISION = "visible-regions-v3"
+REVISION = "visible-regions-v4"
 COLORS = {"墙": "#ef4838", "开口": "#0074c8", "空间": "#00805c"}
 LIMIT = 128
 
@@ -55,6 +55,13 @@ def _geometry(gray, view, frame=None):
     segments = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long_line,
                                 borderType=cv2.BORDER_CONSTANT, borderValue=0)
     horizontal_bands = np.count_nonzero(segments, axis=1) >= .52*w
+    # 多个短段都达不到长段门槛时，只把接近满幅且两侧都有支撑的行作为排除证据。
+    # 保持二值图不变，门洞和窗间隙不会被连起来。
+    within = ink[:, left:left+w]
+    edge = max(1, round(w*.04))
+    almost_full = ((np.count_nonzero(within, axis=1) >= .86*w)
+                   & within[:, :edge].any(axis=1) & within[:, -edge:].any(axis=1))
+    horizontal_bands |= almost_full
     stats = cv2.connectedComponentsWithStats(1-ink, connectivity=4)[2]
     for x, y, dx, dy, area in stats[1:].tolist():
         right, bottom = x+dx, y+dy
