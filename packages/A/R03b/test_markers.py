@@ -194,3 +194,34 @@ def test_broken_floor_lines_cannot_create_openings(floors, gap, internal_only):
             pen.rectangle((start, y-1, start+gap-1, y+1), fill=255)
     items, reason = m._geometry(np.asarray(im), "剖面", (38, 28, 725, 80*floors+5))
     assert not items and reason
+
+
+@pytest.mark.parametrize("floors", [3, 4])
+@pytest.mark.parametrize("cuts", [4, 5, 6, 7, 8])
+@pytest.mark.parametrize("width", [1, 3, 6, 12])
+def test_fragmented_slab_without_drawing_new_pixels(floors, cuts, width):
+    im = Image.new("L", (840, 80*floors + 40), 255)
+    pen = ImageDraw.Draw(im)
+    for x in range(20, 821, 50):
+        pen.line((x, 20, x, 20+80*floors), fill=0, width=3)
+    for y in range(20, 80*floors+21, 80):
+        pen.line((20, y, 820, y), fill=0, width=3)
+        for j in range(1, cuts+1):
+            x = 20 + round(j*800/(cuts+1)) - width//2
+            pen.rectangle((x, y-1, x+width-1, y+1), fill=255)
+    gray = np.array(im)
+    before = gray.copy()
+    items, reason = m._geometry(gray, "剖面", (18, 18, 805, 80*floors+5))
+    assert not items and reason
+    assert np.array_equal(before, gray)
+
+
+def test_middle_row_of_small_windows_does_not_span_both_edges():
+    im = Image.new("L", (840, 340), 255)
+    pen = ImageDraw.Draw(im)
+    for y in (20, 170, 320):
+        pen.line((20, y, 820, y), fill=0, width=3)
+    for x in range(64, 764, 100):
+        pen.rectangle((x, 55, x+99-1, 120), outline=0, width=3)
+    items, _ = m._geometry(np.asarray(im), "立面", (18, 18, 805, 305))
+    assert len(items) == 7 and all(item[0] == "开口" for item in items)
