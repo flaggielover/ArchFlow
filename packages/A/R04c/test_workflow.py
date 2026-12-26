@@ -122,7 +122,7 @@ def test_retry_and_stale_receipt(tmp_path, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(w, "simulate", lambda *_: b"invalid")
         failed = flow.execute(pid, key, rid, 1)
-    assert failed["run"]["attempts"][0]["error"]["code"] == "INTERRUPTED"
+    assert failed["run"]["attempts"][0]["error"]["code"] == "ASSET_CORRUPT"
     assert failed["output"] is None
     flow.retry(pid, key, rid, 1)
     with pytest.raises(ProjectError):
@@ -166,3 +166,77 @@ def test_transaction_rolls_back(tmp_path):
     assert flow.archive.list(pid) == [orig]
     folder = flow.archive.ws.scope(pid, "files")
     assert [p.name for p in folder.iterdir()] == [orig["asset_id"]]
+
+
+@pytest.mark.parametrize("case,stage,code", [
+    ("oom", "inference", "OUT_OF_MEMORY"),
+    ("oversize", "inference", "TRANSFORM_INVALID"),
+    ("input", "load", "DIGEST_MISMATCH"),
+    ("write", "store", "STORAGE_FAILED"),
+    ("revoke", "store", "AUTH_DENIED"),
+    ("interrupt", "inference", "INTERRUPTED"),
+])
+def test_failure_settles_bound_attempt(tmp_path, monkeypatch, case, stage, code):
+    flow, pid = project(tmp_path)
+    view, brief, key = ready(flow, pid, "RH-O")
+    rec, _ = flow.submit(pid, key, "j")
+    rid = rec["run"]["run_id"]
+    directory = flow.archive.ws.scope(pid, "files")
+    before = set(directory.iterdir())
+    original = w.simulate
+
+    def compute(data, request):
+        if case == "revoke":
+            flow.archive.revoke(pid, view["asset_id"])
+        elif case == "oom":
+            raise MemoryError()
+        elif case == "oversize":
+            raise w.Image.DecompressionBombError()
+        elif case == "interrupt":
+            raise RuntimeError("private error")
+        return original(data, request)
+
+    def disk_error(*args):
+        raise OSError("private path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(w, "simulate", compute)
+        if case == "write":
+            patch.setattr("packages.A.R16e.jobs.os.fsync", disk_error)
+        if case == "input":
+            (directory / view["normalization"]["asset_id"]).write_bytes(b"damaged")
+        if case in ("input", "revoke"):
+            with pytest.raises(ProjectError, match=code):
+                flow.execute(pid, key, rid, 1)
+        else:
+            flow.execute(pid, key, rid, 1)
+    record = w.Jobs(flow.archive.ws).read(pid, rid)
+    assert record["run"]["status"] == "failed"
+    assert record["output"] is record["result"] is None
+    assert before == set(directory.iterdir())
+    att = record["run"]["attempts"][0]
+    assert att["status"] == "failed" and att["ended_at"]
+    assert (att["error"]["stage"], att["error"]["code"]) == (stage, code)
+    assert "private" not in att["error"]["message"]
+    if case in ("input", "revoke"):
+        with pytest.raises(ProjectError):
+            flow.retry(pid, key, rid, 1)
+    else:
+        flow.retry(pid, key, rid, 1)
+        assert not check_if(flow, pid, brief, view, flow.execute(pid, key, rid, 2))
+
+
+def test_empty_key_and_stale_view(tmp_path):
+    flow, pid = project(tmp_path)
+    view, _, key = ready(flow, pid, "SU-O")
+    for blank in (" ", None, "\t", "　"):
+        with pytest.raises(ProjectError, match="PARAMETER_INVALID"):
+            flow.submit(pid, key, blank)
+    assert not w.Jobs(flow.archive.ws).list(pid)
+    rec, _ = flow.submit(pid, key, "one")
+    output = flow.execute(pid, key, rec["run"]["run_id"], 1)["output"]
+    with flow.archive.ws.store.engine.begin() as db:
+        db.exec_driver_sql("UPDATE source_views SET record='{}' WHERE view_id=?",
+                           (view["source_view_id"],))
+    with pytest.raises(ProjectError, match="DIGEST_MISMATCH"):
+        flow.archive.read(pid, output["asset_id"])

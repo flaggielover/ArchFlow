@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from io import BytesIO
 import json
 
+from sqlalchemy.exc import SQLAlchemyError
 from PIL import Image, ImageDraw, ImageOps
 
 from packages.A.R02b.compiler import digest, validate
@@ -114,6 +115,8 @@ class Workflow:
         return _BoundJobs(self.configs, key, request)
 
     def submit(self, pid, key, idem):
+        if not isinstance(idem, str) or not idem.strip():
+            raise ProjectError("PARAMETER_INVALID")
         jobs = self._bound(pid, key)
         return jobs.submit(pid, idem, jobs.request)
 
@@ -123,22 +126,60 @@ class Workflow:
         return self._bound(pid, key).retry(pid, rid, expected)
 
     def execute(self, pid, key, rid, number):
-        jobs = self._bound(pid, key)
-        item = jobs.read(pid, rid)
-        run = item["run"]
+        # 先绑定已存请求和尝试，错误调用不得把别人的任务标成失败。
+        request = self.configs._stored(pid, key)["request"]
+        jobs = _BoundJobs(self.configs, key, request)
+        run = jobs.read(pid, rid)["run"]
         if type(number) is not int or run["status"] != "running" or len(run["attempts"]) != number:
             raise ProjectError("STATE_INCONSISTENT")
-        req = jobs.request
-        _, data = self.archive.read(pid, req["input_asset_id"])
+        stage = "load"
         try:
-            png = simulate(data, req)
+            self.configs.load(pid, key)
+            _, data = self.archive.read(pid, request["input_asset_id"])
+            stage = "inference"
+            png = simulate(data, request)
+            stage = "decode"
             with Image.open(BytesIO(png), formats=["PNG"]) as result:
                 if result.size != (1024, 1024) or result.is_animated:
                     raise ProjectError("TRANSFORM_INVALID")
                 result.load()
-        except (ValueError, OSError, RuntimeError, TypeError, ProjectError):
-            error = failure("INTERRUPTED", "模拟生成中断或输出图像无效")
-            return jobs.receive(pid, rid, number, uid("receipt"), error=error)
-        seed = req["settings"][0]["value"]
-        return jobs.receive(pid, rid, number, uid("receipt"), png=png,
-                            settings=[dict(name="seed", value=seed, known=True)])
+            stage = "store"
+            seed = request["settings"][0]["value"]
+            return jobs.receive(pid, rid, number, uid("receipt"), png=png,
+                                settings=[dict(name="seed", value=seed, known=True)])
+        except (ValueError, OSError, RuntimeError, TypeError, ProjectError, MemoryError,
+                Image.DecompressionBombError, SQLAlchemyError) as exc:
+            # 不再读取输入或写结果。独立事务仍核对项目、尝试号及迟到回执。
+            error = _failure(exc, stage)
+            failed = Jobs(self.archive.ws).receive(pid, rid, number, uid("receipt"), error=error)
+            if isinstance(exc, ProjectError) and str(exc) != "TRANSFORM_INVALID":
+                raise
+            return failed
+
+
+def _failure(exc, stage):
+    reasons = {
+        "AUTH_DENIED": "输入授权失效",
+        "DIGEST_MISMATCH": "文件或登记摘要不一致",
+        "REF_MISSING": "引用缺失",
+        "VERSION_STALE": "绑定版本已变更",
+        "SOURCE_MISMATCH": "来源不一致",
+        "TRANSFORM_INVALID": "图像尺寸或帧数无效",
+    }
+    if isinstance(exc, MemoryError):
+        error = failure("OUT_OF_MEMORY", "本机模拟内存不足")
+    elif isinstance(exc, Image.DecompressionBombError):
+        error = failure("TRANSFORM_INVALID", "图像解码超出安全上限")
+    elif isinstance(exc, ProjectError) and str(exc) in reasons:
+        error = failure(str(exc), reasons[str(exc)])
+        error["retryable"] = str(exc) == "TRANSFORM_INVALID"
+    elif stage == "store":
+        error = failure("STORAGE_FAILED", "模拟结果写入失败")
+    elif stage == "decode":
+        error = failure("ASSET_CORRUPT", "模拟输出无法解码")
+    elif stage == "load":
+        error = failure("ASSET_CORRUPT", "无法读取已登记的输入")
+    else:
+        error = failure("INTERRUPTED", "本机模拟计算中断")
+    error["stage"] = stage
+    return error

@@ -84,7 +84,13 @@ class SourceArchive(Archive):
             if (run["output"]["asset_id"] != aid or run["run"]["request"]["task"] != "image_to_image"
                     or run["result"]["status"] != "valid"):
                 raise ProjectError("SOURCE_MISMATCH")
-            row_norm, _ = super().read(pid, run["run"]["request"]["input_asset_id"])
+            request = run["run"]["request"]
+            view = self.view(pid, request["source_view_id"])
+            if view["normalization"]["asset_id"] != request["input_asset_id"]:
+                raise ProjectError("SOURCE_MISMATCH")
+            row_norm, _ = super().read(pid, request["input_asset_id"])
+            if row_norm["origin"]["parent_asset_id"] != view["asset_id"]:
+                raise ProjectError("SOURCE_MISMATCH")
         else:
             row_norm = row
         if row_norm["role"] != "normalized":
