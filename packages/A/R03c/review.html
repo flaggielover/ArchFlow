@@ -47,7 +47,8 @@ const data=/*RECORD*/;
 const byId=id=>document.getElementById(id);
 const marks=data.markers, events=[], latest=new Map(), image=new Image();
 const canvas=byId("canvas"), ctx=canvas.getContext("2d"), pick=byId("pick");
-let index=0, full=false, ready=false;
+let index=0, full=false, ready=false, dirty=false;
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
 const label=i=>String(i+1).padStart(2,"0")+" · "+marks[i].candidate;
 function draw(){
   if(!ready)return;
@@ -84,14 +85,14 @@ function show(i){
 function record(action){
   const m=marks[index], reason=byId("reason").value.trim();
   if(!ready)return;
-  if(!reason||/[\p{C}\u2028\u2029]/u.test(reason)){byId("notice").textContent="请填写有效的单行依据。";return;}
+  if(!reason||/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\u2028\u2029]/u.test(reason)){byId("notice").textContent="请填写有效的单行依据。";return;}
   const remaining=marks.length-latest.size;
   if(events.length+remaining+(latest.has(m.id)?1:0)>data.max_events){
     byId("notice").textContent="修订次数达到上限，请先完成未处理项。";return;
   }
   const value=action==="接受"?m.candidate:action==="改写"?byId("value").value:null;
   const event={seq:events.length+1,id:m.id,action,value,reason};
-  events.push(event);latest.set(m.id,event);
+  dirty=true;events.push(event);latest.set(m.id,event);
   const next=marks.findIndex(k=>!latest.has(k.id));
   show(next===-1?index:next);
   byId("notice").textContent="已记录第 "+event.seq+" 次操作。";
@@ -118,7 +119,7 @@ byId("save").onclick=()=>{
   const payload=JSON.stringify({schema:data.schema,image:data.image,layer:data.layer,events},null,2);
   const url=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
   const link=document.createElement("a");link.href=url;link.download="review-"+data.layer.slice(0,12)+".json";
-  link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  link.click();dirty=false;byId("notice").textContent="已请求导出，关闭前请确认文件已保存。";setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
 image.onload=()=>{
   canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;ready=true;

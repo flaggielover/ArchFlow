@@ -42,16 +42,16 @@ def review(raw, layer, response, *, single_view=False):
         if (type(event) is not dict or set(event) != {"seq", "id", "action", "value", "reason"}
                 or type(event["seq"]) is not int or event["seq"] != seq
                 or type(event["id"]) is not str or event["id"] not in originals):
-            raise ValueError("候选或操作顺序无效")
+            raise ValueError(f"第 {seq} 项候选或顺序无效")
         key, act, value = event["id"], event["action"], event["value"]
         label = originals[key]["candidate"]
         if not ((act == "接受" and value == label) or (act == "驳回" and value is None)
                 or (act == "改写" and type(value) is str and value in COLORS and value != label)):
-            raise ValueError("动作与人工值不一致")
+            raise ValueError(f"第 {seq} 项动作与人工值不一致")
         reason = event["reason"]
         if (type(reason) is not str or not reason.strip() or len(reason) > 240
-                or any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in reason)):
-            raise ValueError("需要 1 至 240 字的单行依据")
+                or any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co") or c in "\u2028\u2029" for c in reason)):
+            raise ValueError(f"第 {seq} 项需要 1 至 240 字的单行依据")
         history[key].append(event.copy())
     if any(not records for records in history.values()):
         raise ValueError("仍有未处理候选")

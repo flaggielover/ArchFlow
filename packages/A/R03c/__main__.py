@@ -1,6 +1,8 @@
 """在本机生成复核页，或由原件和操作记录重放出确认清单。"""
 import argparse
 import json
+import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
 
@@ -33,21 +35,33 @@ def main(argv=None):
     for name in ("image", "layer", "output"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args(argv)
+    stage = "读取原件或标记层"
     try:
         raw, layer = read_image(args.image), read_json(args.layer)
         if args.receipt is None:
+            stage = "核对候选（请排除弃判、原图或版本不符）"
             result = page(raw, layer, single_view=args.single_view)
             suffix = ".html"
         else:
+            stage = "回放记录（请核对来源、顺序、动作和漏项）"
             doc = review(raw, layer, read_json(args.receipt), single_view=args.single_view)
             result = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False)
             suffix = ".json"
+        stage = "发布新文件（请检查后缀、可用空间和同名文件）"
         if args.output.suffix.lower() != suffix:
             raise ValueError("输出格式不匹配")
-        with args.output.open("x", encoding="utf-8", newline="\n") as stream:
-            stream.write(result)
+        with TemporaryDirectory(dir=args.output.parent, prefix=".r03c-") as tmp:
+            pending = Path(tmp) / "pending"
+            with pending.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(result)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if os.name == "nt":
+                pending.rename(args.output)
+            else:
+                os.link(pending, args.output)
     except (ValueError, OSError, TypeError, RecursionError):
-        print("未完成。请检查输入、单幅确认、候选与回执，输出须使用新文件。", file=sys.stderr)
+        print(f"{stage}失败，未确认完成。", file=sys.stderr)
         return 2
     return 0
 

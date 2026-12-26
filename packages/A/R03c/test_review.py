@@ -107,3 +107,24 @@ def test_cli_bad_input(bad, tmp_path):
     out = tmp_path/"a.html"
     assert main(["--single-view", str(path), str(layer), str(out)]) == 2
     assert not out.exists()
+
+
+def test_interrupted_file_is_not_published(tmp_path, monkeypatch):
+    import os
+    raw, layer, _ = example()
+    path, marks, out = tmp_path / "a.png", tmp_path / "m.json", tmp_path / "r.html"
+    path.write_bytes(raw)
+    marks.write_text(json.dumps(layer), encoding="utf-8")
+
+    def fail(_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "fsync", fail)
+    assert main(["--single-view", str(path), str(marks), str(out)]) == 2
+    assert not out.exists() and set(tmp_path.iterdir()) == {path, marks}
+
+
+def test_unicode_unassigned_not_a_control_code():
+    raw, layer, receipt = example()
+    receipt["events"][0]["reason"] = "屋顶\u0378"
+    assert r.review(raw, layer, receipt, single_view=True)["event_count"] == 10
