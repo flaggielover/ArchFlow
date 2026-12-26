@@ -1,6 +1,6 @@
 """用自制虚构住宅核对条件图和边缘指标的偏差。图、深度、几何边由同一相机解析求交得到，不是真实建筑。
 
-不联网，不写文件。运行：python -B probe_scene.py（需要 numpy、opencv、Pillow、scipy）
+不联网，不写文件。运行：python -B probe_scene.py（需要 numpy、opencv、Pillow）
 """
 from hashlib import sha256
 
@@ -8,7 +8,6 @@ import cv2
 import numpy as np
 from PIL import Image
 import PIL
-from scipy.ndimage import distance_transform_edt
 
 BOXES = (((0, 0, 0), (10, 8, 6)), ((10, 2, 0), (16, 8, 3.2)))  # 主体与侧翼，米
 OPENINGS = ((1.5, 3.5, 1, 2.5), (6, 8, 1, 2.5), (1.5, 3.5, 4, 5.4), (6, 8, 4, 5.4), (4.3, 5.5, 0, 2.3))  # 南立面 x0 x1 z0 z1
@@ -83,9 +82,14 @@ def canny(rgb):
     return cv2.Canny(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), 100, 200, apertureSize=3, L2gradient=False) > 0
 
 
+def distance(mask):
+    """每个像素到 mask 最近点的精确欧氏距离。"""
+    return cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+
+
 def score(found, reference):
-    precision = (distance_transform_edt(~reference)[found] <= TOLERANCE).mean()
-    recall = (distance_transform_edt(~found)[reference] <= TOLERANCE).mean()
+    precision = (distance(reference)[found] <= TOLERANCE).mean()
+    recall = (distance(found)[reference] <= TOLERANCE).mean()
     return f"精度 {precision:.2f} 召回 {recall:.2f} F1 {2 * precision * recall / (precision + recall):.2f}"
 
 

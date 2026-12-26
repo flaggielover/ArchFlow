@@ -1,8 +1,118 @@
 # 首轮三臂脚本 · 增量审查
 
-审查 B（Claude）· 最新对象 [PR #54](https://github.com/flaggielover/ArchFlow/pull/54) `1b57f3e97549025e848c371f182d136788e0ebc8` · 2026-12-26（台北）
+审查 B（Claude）· 最新对象 [PR #54](https://github.com/flaggielover/ArchFlow/pull/54) `200febc` · 2026-12-26（台北）
 
-## 〇、`1b57f3e` 独立复验
+## 现行复验 `200febc`
+
+**结论：在下列固定提交上，离线检查没有新的 P0、P1 或 P2，探针已跟上现行入口。** C6 仍为 NOT_STARTED。全部检查在隔离的云端 CPU 上完成，只用公开代码和自造数据。没有接触服务器、凭据、真实输入输出或 GPU。
+
+|来源|固定提交|用途|
+|---|---|---|
+|[#54](https://github.com/flaggielover/ArchFlow/pull/54)|`200febcc97f8551f72dfece353563166c775c1df`|真实入口、预检、重算、模拟审计|
+|[#56](https://github.com/flaggielover/ArchFlow/pull/56)|`582d8fca58420767842ada861142080c8c35a88f`|模拟演练、导入、失败分类|
+|[#57](https://github.com/flaggielover/ArchFlow/pull/57)|`12cffbe19bf27ada74bccfdffbd83ee45249ef6d`|两处测试夹具|
+|[#50](https://github.com/flaggielover/ArchFlow/pull/50)|`d06fe53c9baaf365437cc6b6f621549ec2892b1f`|结构指标|
+
+### 准备联测目录
+
+在仓库根目录逐条运行，bash 和 PowerShell 相同。`../af-joint` 须尚不存在。合并只发生在这个临时目录，不推送。
+
+```bash
+git fetch origin pull/50/head pull/54/head pull/56/head pull/57/head
+git worktree add --detach ../af-joint 582d8fca58420767842ada861142080c8c35a88f
+git -C ../af-joint merge --no-edit 12cffbe19bf27ada74bccfdffbd83ee45249ef6d
+git -C ../af-joint merge --no-edit 200febcc97f8551f72dfece353563166c775c1df
+git -C ../af-joint merge --no-edit d06fe53c9baaf365437cc6b6f621549ec2892b1f
+git -C ../af-joint show -s --format=%T HEAD
+```
+
+最后一条应打印 `986d81f6f207a097fa3c890e464a11739407f662`。探针启动时还会按 [pins.json](review/pins.json) 逐个核对 32 个文件，不符就退出，不会拿别的版本得出结论。
+
+### 复验命令
+
+在本分支根目录运行。环境为 Python 3.11、torch 2.6.0、diffusers 0.35.1、transformers 4.55.4、accelerate 1.10.1、safetensors 0.6.2、opencv-python-headless 4.11.0.86、numpy 1.26.4、Pillow 11.3.0、psutil，五个探针都能在这一个环境里跑。
+
+```bash
+python -X utf8 -B packages/B/R05c/review/test_probes.py
+python -X utf8 -B packages/B/R05c/review/probe_cpu_precision.py
+python -X utf8 -B packages/B/R05c/review/probe_pr54.py ../af-joint
+python -X utf8 -B packages/B/R05c/review/probe_pr54_gates.py ../af-joint
+python -X utf8 -B packages/B/R05c/review/probe_exp_audit.py ../af-joint
+```
+
+FP16 在本机 CPU 上崩溃时，另跑一次诊断：
+
+```bash
+python -X utf8 -B packages/B/R05c/review/probe_pr54.py ../af-joint --precision fp32-cpu-diagnostic
+```
+
+退出码：0 全部符合，1 有不符，2 版本不符或参数错误，3 FP16 在 CPU 上失败（`probe_pr54.py` 专指原生崩溃，此时没有结论）。
+
+### 本次结果（Linux x86-64，AVX512）
+
+|脚本|结果|核对内容|
+|---|---|---|
+|`test_probes.py`|6 项通过|崩溃照实上报，不自动重试或换精度。FP32 须显式指定并标明|
+|`probe_cpu_precision.py`|4 种组合正常|FP16、FP32 卷积，MKLDNN 开与关|
+|`probe_pr54.py`，FP16|16 项符合|首行回执、三臂冷热、调度器证据、导出、控制未生效、去噪中到时|
+|`probe_pr54.py`，FP32 诊断|16 项符合|同上，仅作 CPU 诊断|
+|`probe_pr54_gates.py`|47 项符合|备份、授权、环境与回执时效、超时与失败分母、记录校验|
+|`probe_exp_audit.py`|12 项符合|见下|
+
+- **首行回执。** 现行 `worker` 要求传入回执，并在 N 冷首行开始时再核一次。旧探针没有传，所以在第一行就报 `AttributeError`，现已补上。回执满 1800 秒或时间在未来时，首行停在加载模型之前，记为 `preflight_expired / preflight`，经 #56 归为 `interrupted / validate`。1700 秒时六次全部完成。启动时、权重核验期间、调度前过期，也都拒绝。
+- **模拟审计。** 计划编号 `exp-abc-512-smoke-157609829a43` 与 `report.py`、`handoff.py` 的摘要已登记，去掉登记就拒绝。改图、缺图、改配置、改标真实、重算日志链后改标真实、噪声不同、截断日志，七种全部拒绝，理由也逐条核对。原样通过时固定标为模拟、不可比较、未授权 GPU。
+- **主机与样本绑定。** 自造夹具即使字段齐全也被拒绝。之后的门禁要在进程内替换绑定检查才测得到，主机公钥用编造的字节串，不读取本机公钥，也不查询本机显卡。
+
+### 旧缺口的现状
+
+|编号|状态|依据|
+|---|---|---|
+|N-1 授权不绑定清单|**代码关闭**|现行入口绑定获准清单和主机，自造夹具被拒。本审查没有推导或核对绑定值本身|
+|N-2 深度方向|**基本关闭**|校验点须附毫米深度，并与倒数公式相符。图和校验点一起颠倒时仍查不出，要靠获准清单摘要和人工核对|
+|N-3 锁文件与提交号|**锁文件关闭**，提交号可接受|与 `linux.lock` 不符即拒绝，40 个 0 也拒绝。提交号仍由人工填写，记录中已注明|
+|N-4 失败分母|**关闭**|残缺末行单列，未开始数记为未知。全部成功后挂死时为 0，不再是 -1|
+|N-5 源端日志残缺|**关闭**|恢复出原字节，单列为日志损坏，不予验收|
+|N-6 配对字段|**关闭**|注意力实现、TF32、提交号不同都拒绝|
+
+样本授权仍以负责人的书面记录为准，本审查没有见到原文。
+
+### Windows 上的 FP16 崩溃
+
+**失败事实：** Codex 在 Windows 上用 CPU 运行随机小模型时，FP16 卷积曾使进程原生崩溃，小模型探针没有跑完。这次失败没有被后来的结果抵消。仓库里没有当时的退出码、调用栈和 CPU 型号。Linux 上没有复现，原因未知。
+
+**处理：**
+
+1. 先跑 `probe_cpu_precision.py`。它给每种组合单独起一个子进程，报告退出码和停在哪一层，可作为最小复现。它打印的调用栈只留文件名，可以交回。`probe_pr54.py` 的崩溃输出含本机目录，交回前须去掉。
+2. `probe_pr54.py` 默认仍用 FP16。子进程崩溃时退出码为 3，写明没有结论，不会自动改用 FP32。
+3. `--precision fp32-cpu-diagnostic` 须由人显式指定。它只在内存里把两处 `torch.float16` 和一处 `.half()` 换成 FP32，不改仓库文件，输出首尾都标明仅 CPU 诊断。
+
+**口径不变：** 正式配置仍是主干 FP16、VAE FP32，`technical.json` 及其摘要没有改动。FP32 诊断只说明流程和检查逻辑能走通，不证明 FP16 可用，不能作为 C6 或真机验收的证据。FP16 的 CPU 结果同样不代表 CUDA。两种模式都会删除临时输出，不留下可被误认为真实运行的记录。
+
+### 适用范围
+
+|文件|适用提交|
+|---|---|
+|本分支现行的 `probe_pr54.py`、`probe_pr54_gates.py`、`probe_exp_audit.py`|**只适用于上表固定提交**，其他版本拒绝运行|
+|`probe_pipelines.py`、`probe_scene.py`、`probe_cpu_precision.py`、`test_probes.py`|不依赖 #54、#56，任何提交都能跑。`probe_pipelines.py` 本来就用 FP32，不受上述崩溃影响|
+|`2b53eba` 版的三个 #54 探针|**只适用于历史提交** `1b57f3e` 与 `4c5b888`，用于重现下文结论|
+
+### 历史提交
+
+下文各节是旧提交的审查原文，结论和数字只对当时的提交有效。要重现，须用当时的探针：
+
+```bash
+git worktree add --detach ../af-old-review 2b53eba61b4f000b06539c8accc6132334fa3adf
+git worktree add --detach ../af-old-54 1b57f3e97549025e848c371f182d136788e0ebc8
+git worktree add --detach ../af-old-53 4c5b88800c40055858a4d224c65779ceccb52763
+python -X utf8 -B ../af-old-review/packages/B/R05c/review/probe_pr54.py ../af-old-54 ../af-old-53/packages/B/EXP/inputs/house-demo-01-pad512 ../af-old-out
+python -X utf8 -B ../af-old-review/packages/B/R05c/review/probe_pr54_gates.py ../af-old-54 ../af-old-53/packages/B/EXP/inputs/house-demo-01-pad512
+```
+
+`../af-old-out` 须尚不存在。历史探针没有崩溃保护，也没有 FP32 选项。
+
+---
+
+## 〇、`1b57f3e` 独立复验（历史）
 
 **结论：没有 P0，也没有新的 P1。原来两项 P1 在代码上都已修好。** 开跑前还差一件代码以外的事：负责人确认住宅衍生样本的授权。释放实例前还差一次真实回传后的恢复验收。
 
@@ -47,7 +157,7 @@ G-11（安装限时）、G-14（描述式提示）未改，Codex 已列为待办
 
 Codex 报告小模型探针在 Windows 的 CPU 半精度卷积中崩溃。Linux 上没有复现，原因未知。
 
-### 复现
+### 复现（只适用于 `1b57f3e`，须用 `2b53eba` 版探针）
 
 在 Linux、Python 3.11 上运行，依赖 torch 2.6.0、diffusers 0.35.1、transformers 4.55.4、opencv 4.11、numpy 1.26、Pillow 11.3、psutil。`P54` 是 `1b57f3e` 的检出目录，`S` 是 #53 `4c5b888` 的 `packages/B/EXP/inputs/house-demo-01-pad512`，`TMP1`、`TMP2` 是尚不存在的目录。前两条在 `P54` 根目录运行，后三条在本分支根目录运行。
 
@@ -81,7 +191,7 @@ python -B <本分支>/packages/B/R05c/review/probe_exp_audit.py $OUT
 
 ---
 
-以下是对旧提交 `4f34abd` 的审查原文，状态以上文为准。
+以下是对旧提交 `4f34abd` 的审查原文，状态以文首“现行复验”为准。
 
 2026-12-26（台北）· 审查 B（Claude）· 对象 [PR #54](https://github.com/flaggielover/ArchFlow/pull/54) `4f34abd`，附 [PR #53](https://github.com/flaggielover/ArchFlow/pull/53) `611026d`、`850b53a` 复验 · 待 A（Codex）处理
 

@@ -98,10 +98,12 @@ Codex 交回：每次尝试一行的记录（含失败）、三组配置、输�
 
 ```bash
 python -B packages/B/R05c/review/probe_pipelines.py  # PE 的 Python 3.11 依赖，无需 GPU
-python -B packages/B/R05c/review/probe_scene.py      # numpy、opencv、Pillow、scipy
+python -B packages/B/R05c/review/probe_scene.py      # numpy、opencv、Pillow
 ```
 
-`scipy` 只供审查脚本使用，不在现有锁文件中，没有加入项目依赖。
+两个探针不依赖首轮脚本。针对 #54 的三个探针及联测命令见[增量审查](PR54-Review.md)的“现行复验”。
+
+距离计算原用 scipy，现改用 opencv 的精确距离变换，各项数字不变，不再需要额外的包。
 
 ## 九、Gate
 
