@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 from packages.B.EXP import records
-from packages.B.EXP.config import ConfigError, digest, make_plan, need, png_array
+from packages.B.EXP.config import HERE, ConfigError, digest, load_json, make_plan, need, png_array
 from packages.B.EXP.runner import State, write_new
 
 SHARED = ("noise_sha256", "scheduler_sha256", "initial_latents_sha256", "prompt_embeds_sha256", "vram_cap_fraction")
@@ -260,13 +260,19 @@ def check_operator(operator):
          "操作员必须使用匿名编号")
 
 
-def check_budget(budget):
+TEST_REF = re.compile(r"(?:FIXTURE|TEST|MOCK|FAKE|DEMO|DUMMY|SAMPLE|EXAMPLE)(?:-|$)")
+
+
+def check_budget(budget, real=False):
+    """real 为真时预算必填，且不收测试用的批准编号。格式合格不等于已获批准，仍须人工对照授权原件。"""
     if budget is None:
+        need(not real, "真实运行按量计费，须写明获准预算")
         return
     need(isinstance(budget, dict) and set(budget) == {"total", "per_attempt", "approval_ref"}, "预算字段不符")
     ref = budget["approval_ref"]
     need(isinstance(ref, str) and re.fullmatch(r"(?:FIXTURE|[A-Z]{1,8}-[0-9]{3,12})", ref),
          "批准编号只填代号，授权原文单独存档")
+    need(not (real and TEST_REF.match(ref)), "真实记录不能使用测试批准编号")
     for key in ("total", "per_attempt"):
         money = budget[key]
         need(isinstance(money, dict) and set(money) == {"amount", "currency"}, "金额字段不符")
@@ -274,8 +280,22 @@ def check_budget(budget):
         need(isinstance(money["amount"], str) and re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,6})?", money["amount"]), "金额不符")
 
 
-def check_export(state):
-    check_budget(state.budget)
+def check_batches(plan, state):
+    """批次的来源字段须与计划一致。协议引用另须在仓库配置中登记过，因为实验目录里的 config.json 也可能被一并改写。"""
+    trusted = {load_json(p)["protocol_ref"] for p in (HERE / "configs").glob("*.json")}
+    need(plan.config["protocol_ref"] in trusted, "协议引用未在仓库配置中登记")
+    pairs = {plan.batch_id(b.pair): plan.samples[b.sample_id].meta for b in plan.blocks}
+    for row in state.rows("batch"):
+        batch = row["batch"]
+        need(batch["batch_id"] in pairs, "批次不在计划内")
+        want = {"protocol_ref": plan.config["protocol_ref"], "config_ref": plan.identity["config_sha256"],
+                **{k: pairs[batch["batch_id"]][k] for k in ("sample_id", "brief_ref")}}
+        need(all(batch[k] == v for k, v in want.items()), "批次来源与计划不符")
+
+
+def check_export(plan, state):
+    check_budget(state.budget, real=not state.synthetic)
+    check_batches(plan, state)
     for row in state.rows("setup_failure") + state.rows("block_end"):
         need(row.get("failure") is None or row["failure"] in records.FAILURES, "未知失败类别")
     for row in state.rows("attempt"):
@@ -299,7 +319,7 @@ def check_export(state):
 
 def pack(plan, folder, state):
     """两种来源共用的部分：表格、汇总、指标、拼图、IF 记录和输出图。"""
-    check_export(state)
+    check_export(plan, state)
     if isinstance(state.journal, Frozen):
         current = Frozen(folder / "journal.jsonl")
         need(not current.damaged and current.rows == state.journal.rows, "模拟记录与原日志不符")

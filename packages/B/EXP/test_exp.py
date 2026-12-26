@@ -489,7 +489,7 @@ def test_spill_rule():
 # ---- 与 PR #54 的对接 ----
 
 A_GPU = ROOT / "packages" / "A" / "GPU"
-BUDGET = {"per_attempt": {"currency": "CNY", "amount": "1"}, "total": {"currency": "CNY", "amount": "10"}, "approval_ref": "FIXTURE"}
+BUDGET = {"per_attempt": {"currency": "CNY", "amount": "1"}, "total": {"currency": "CNY", "amount": "10"}, "approval_ref": "APP-12345"}  # 虚构编号
 
 
 def a_run(folder, synthetic=True, count=6, **last):
@@ -497,7 +497,7 @@ def a_run(folder, synthetic=True, count=6, **last):
     folder.mkdir()
     plan = config.make_plan(SMOKE, "mock")
     sample = plan.samples["house-demo-01-pad512"]
-    run = dict(environment="e" * 64, config="c", inputs="i", phase="smoke", script="a" * 64, fraction=.9, weights="w")
+    run = dict(environment="e" * 64, config="c", inputs=sha256(handoff.package(sample)["input.json"]).hexdigest(), phase="smoke", script="a" * 64, fraction=.9, weights="w")
     models = [{"repo": r["model_id"], "revision": r["revision"], **f} for r in plan.weights["repos"] for f in r["files"]]
     for name, value in (("run", run), ("settings", handoff.technical(plan)), ("models", models),
                         ("input", json.loads(handoff.package(sample)["input.json"]))):
@@ -511,6 +511,7 @@ def a_run(folder, synthetic=True, count=6, **last):
         rows.append(dict(run, arm=arm, run=name, condition=kind, control=kind and {"scale": .8, "start": 0, "end": 1}, status="ok", stage="save",
                          synthetic=synthetic, start=1.8e9 + 10 * n, end=1.8e9 + 10 * n + 9, total_s=9., load_s=1., preprocess_s=.1, denoise_s=6.,
                          decode_s=1., save_s=.1, step_s=[.5] * 12, steps=12, noise="n", initial="x", latent="l", embedding="e", scheduler="h",
+                         scheduler_raw=sha256(b"fixture").hexdigest(), scheduler_defaults=["fixture"],
                          peak_allocated=2 ** 30 + 1, peak_reserved=2 ** 31, telemetry=[{"device_used_mib": 5000}], output=sha256(image).hexdigest()))
     rows[-1].update(last)
     if last.get("failure") == "worker_exit":
@@ -564,6 +565,35 @@ def test_import_keeps_failures_in_the_denominator(tmp_path, last, recorded):
     assert checker().validate(report.contract_records(plan, tmp_path / "r", state), as_of="2027-02-01T00:00:00Z") == []
 
 
+def test_expired_preflight_is_an_interruption_before_inference(tmp_path):
+    """首行遇到回执过期：计入一次失败尝试，其余五次未开始，契约记录合格，不带出原文。"""
+    folder = a_run(tmp_path / "r", False, 1, status="failed", failure="preflight_expired", stage="preflight")
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    s = report.summary(plan, folder, state)
+    assert s["counts"] == {"planned_tasks": 6, "started_tasks": 1, "succeeded_tasks": 0, "attempts": 1, "failed_attempts": 1}
+    assert s["failures_by_block"] == {"interrupted": 1} and not s["comparable"]
+    event = state.rows("attempt")[-1]["event"]
+    assert (event["status"], event["failure_stage"], event["reason"]) == ("failed", "validate", "interrupted: INTERRUPTED")
+    rows = report.contract_records(plan, folder, state)
+    assert checker().validate(rows, as_of="2027-02-01T00:00:00Z") == [] and "preflight_expired" not in json.dumps(rows)
+
+
+@pytest.mark.parametrize("failure,stage,want", [
+    ("preflight_expired", "preflight", ("interrupted", "validate")),
+    # 只认上面这一对，其余组合与改动前相同
+    ("preflight_expired", "preprocess", ("condition", "preprocess")), ("preflight_expired", None, ("crash", "inference")),
+    ("ValueError", "preflight", ("crash", "inference")), ("PREFLIGHT_EXPIRED", "preflight", ("crash", "inference")),
+    ("ValueError", "preprocess", ("condition", "preprocess")), ("ValueError", "components", ("crash", "load")),
+    ("budget", "preprocess", ("interrupted", "preprocess")), ("budget", "denoise_decode", ("interrupted", "inference")),
+    ("numeric", "denoise_decode", ("numeric", "inference")), ("blank_output", "denoise_decode", ("blank_output", "inference")),
+    ("cuda_oom", "components", ("cuda_oom", "load")), ("MemoryError", "components", ("host_oom", "load")),
+    ("OSError", "save", ("crash", "store")), ("worker_exit", None, ("crash", "inference"))])
+def test_failure_mapping(failure, stage, want):
+    assert handoff.failure({"failure": failure, "stage": stage}) == want
+    if failure == "worker_exit":
+        assert handoff.failure({"failure": failure, "stop_reason": "timeout"}) == ("hang", "inference")
+
+
 def test_import_rejects_blank_and_foreign_runs(tmp_path):
     folder = a_run(tmp_path / "blank", False)
     raw = backends.encode_png(np.full((512, 512, 3), 127, np.uint8))
@@ -575,6 +605,7 @@ def test_import_rejects_blank_and_foreign_runs(tmp_path):
     assert report.summary(plan, folder, state)["failures_by_block"] == {"blank_output": 1}
     for n, (name, change) in enumerate([
             ("settings.json", lambda v: v.update(seed=43)), ("input.json", lambda v: v["files"].update(canny="0")),
+            ("input.json", lambda v: v.update(sample="AF-H02")), ("run.json", lambda v: v.update(inputs="0" * 64)),
             ("models.json", lambda v: v[0].update(sha256="0")), ("run.json", lambda v: v.update(script="other"))]):
         folder = a_run(tmp_path / f"r{n}", False)
         value = json.loads((folder / name).read_text("utf-8"))
@@ -775,3 +806,52 @@ def test_export_enforces_if_before_writing(finished, tmp_path, monkeypatch):
     with pytest.raises(config.ConfigError, match="IF"):
         report.export(folder, target)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("ref", ["FIXTURE", "FIXTURE-001", "TEST-123", "MOCK-123", "DEMO-123", "SAMPLE-123"])
+def test_real_run_needs_a_real_approval_reference(tmp_path, ref):
+    budget = {**BUDGET, "approval_ref": ref}
+    handoff.load_run(a_run(tmp_path / "sim"), "OP-001", budget)
+    folder = a_run(tmp_path / "real", False)
+    with pytest.raises(config.ConfigError, match="测试批准编号"):
+        handoff.load_run(folder, "OP-001", budget)
+    plan, state = handoff.load_run(folder, "OP-001", BUDGET)
+    for changed in (budget, None):  # 导入后再改也不能导出
+        state.budget = changed
+        with pytest.raises(config.ConfigError):
+            report.pack(plan, folder, state)
+
+
+def reseal(path, change):
+    """改日志并重算整条摘要链，模拟有写权限的人做的一致性篡改。"""
+    rows, last = [json.loads(x) for x in path.read_bytes().splitlines()], None
+    lines = []
+    for row in rows:
+        change(row)
+        row["previous"] = last
+        lines.append(config.canonical(row))
+        last = sha256(lines[-1]).hexdigest()
+    path.write_bytes(b"\n".join(lines) + b"\n")
+
+
+@pytest.mark.parametrize("field,value", [("protocol_ref", "FAKE"), ("config_ref", "0" * 64), ("sample_id", "FAKE"),
+                                         ("brief_ref", {"design_brief_id": "brf_fake0001", "version": 1}), ("batch_id", "FAKE")])
+def test_resealed_batch_source_refused(finished, tmp_path, field, value):
+    folder = tmp_path / "copy"
+    shutil.copytree(finished[1], folder)
+    reseal(folder / "journal.jsonl", lambda row: None)
+    report.export(folder, tmp_path / "same")  # 只重算、不改内容时照常导出
+    reseal(folder / "journal.jsonl", lambda row: row["batch"].update({field: value}) if row["kind"] == "batch" else None)
+    with pytest.raises(config.ConfigError, match="批次"):
+        report.export(folder, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
+
+
+def test_unregistered_protocol_refused_even_if_consistent(tmp_path):
+    """配置、编号和日志一起改写后彼此一致，仍须与仓库登记的协议相符。"""
+    c = base()
+    c["protocol_ref"] = "FAKE"
+    _, folder, _ = start(tmp_path, c)
+    with pytest.raises(config.ConfigError, match="登记"):
+        report.export(folder, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()

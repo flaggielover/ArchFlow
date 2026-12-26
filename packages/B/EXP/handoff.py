@@ -89,12 +89,18 @@ def read_rows(folder):
 
 def check_run(plan, folder, rows):
     """输出目录须与本包配置、样本、权重是同一份实验，否则拒绝导入。"""
-    run, sample = load_json(folder / "run.json"), next(iter(plan.samples.values()))
+    run, ours = check_rows(plan, folder, rows), package(next(iter(plan.samples.values())))["input.json"]
+    # 整份清单比对，不只比图。改了样本名或授权引用的目录不能当成本包样本导入
+    need(load_json(folder / "input.json") == json.loads(ours) and run["inputs"] == sha256(ours).hexdigest(), "输入清单与本包样本不同")
+    return run
+
+
+def check_rows(plan, folder, rows):
+    """核对配置、权重和逐次记录，不涉及样本身份。样本由调用方另行核对。"""
+    run = load_json(folder / "run.json")
     ours, theirs = technical(plan), load_json(folder / "settings.json")
     wrong = sorted(k for k in ours.keys() | theirs.keys() if ours.get(k) != theirs.get(k))
     need(not wrong, f"settings.json 与本包配置不符：{'、'.join(wrong)}")
-    files = load_json(folder / "input.json")["files"]
-    need(files == json.loads(package(sample)["input.json"])["files"], "输入图与本包样本不同")
     listed = {(m["repo"], m["revision"], m["path"]): m["sha256"] for m in load_json(folder / "models.json")}
     for repo in plan.weights["repos"]:
         for f in repo["files"]:
@@ -134,6 +140,29 @@ def check_run(plan, folder, rows):
     return run
 
 
+def failure(row):
+    """失败行换成（受控类别，阶段）。未知原因一律记为 crash，不转述原文。"""
+    if (row["failure"], row.get("stage")) == ("preflight_expired", "preflight"):
+        return "interrupted", "validate"  # 预检回执过期，推理没有开始，不是条件图或进程出错
+    kind = KINDS.get(row["failure"], "crash")
+    if row["failure"] == "worker_exit" and row.get("stop_reason") == "timeout":
+        kind = "hang"
+    if kind == "crash" and row.get("stage") == "preprocess":
+        kind = "condition"
+    return kind, STAGES.get(row.get("stage"), "inference")
+
+
+def blank(raw):
+    return png_array(raw).reshape(-1, 3).std(axis=0).max() < 2
+
+
+def source(rows):
+    """返回是否模拟。来源标记须齐全、同为布尔值且一致。"""
+    flags = [r.get("synthetic") for r in rows]
+    need(all(type(flag) is bool for flag in flags) and len(set(flags)) == 1, "执行来源缺失或混合")
+    return flags[0]
+
+
 def detail(plan, block, row, raw):
     """换成本包的测量格式。实际参数只取 run.py 回报过的，其余由 settings.json 保证。"""
     effective, sample = records.expected_effective(plan, block), plan.samples[block.sample_id]
@@ -166,10 +195,8 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
     need(not (folder / "failure.json").exists(), "父进程记录了不完整或异常退出，须人工核对")
     plan, rows = make_plan(config, "a-gpu"), read_rows(folder)
     run = check_run(plan, folder, rows)
-    flags = [r.get("synthetic") for r in rows]
-    need(all(type(flag) is bool for flag in flags) and len(set(flags)) == 1, "执行来源缺失或混合")
-    synthetic = flags[0]
-    need(synthetic or budget, "真实运行按量计费，须写明获准预算")
+    synthetic = source(rows)
+    report.check_budget(budget, real=not synthetic)
     began = rows[0]["start"]
     plan = dataclasses.replace(plan, experiment_id=f"exp-{plan.config['name']}-{run['phase']}-{digest([run, stamp(began)])[:12]}")
     log = Imported()
@@ -205,15 +232,10 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
         if row["status"] == "ok":
             name = f"{row['arm']}-{row['run']}.png"
             raw = report.output(folder, {"evidence_ref": name, "output_sha256": row["output"]})
-            if png_array(raw).reshape(-1, 3).std(axis=0).max() < 2:
+            if blank(raw):
                 problem = ("blank_output", "decode")
         else:
-            kind = KINDS.get(row["failure"], "crash")
-            if row["failure"] == "worker_exit" and row.get("stop_reason") == "timeout":
-                kind = "hang"
-            if kind == "crash" and row.get("stage") == "preprocess":
-                kind = "condition"
-            problem = (kind, STAGES.get(row.get("stage"), "inference"))
+            problem = failure(row)
         if problem:
             kind, stage = problem
             event(b, n, end, "failed", attempt, 2, elapsed_ms=elapsed, failure_stage=stage, reason=records.reason(kind))
@@ -225,6 +247,14 @@ def load_run(folder: Path, operator: str, budget=None, config: Path = CONFIG):
               peak_allocated_mib=-(-row["peak_allocated"] >> 20), peak_reserved_mib=-(-row["peak_reserved"] >> 20),
               peak_device_mib=max(used, default=None))
     return plan, state
+
+
+def budget_from(values):
+    """命令行的四个预算参数换成 IF 预算。没给就是 None。"""
+    if not values:
+        return None
+    currency, each, total, ref = values
+    return {"per_attempt": {"currency": currency, "amount": each}, "total": {"currency": currency, "amount": total}, "approval_ref": ref}
 
 
 def main(argv=None):
@@ -242,11 +272,7 @@ def main(argv=None):
         if a.command == "package":
             print(json.dumps({"digest": write_package(load_sample(load_json(CONFIG)["samples"][0]), a.to)}))
             return 0
-        budget = None
-        if a.budget:
-            currency, each, total, ref = a.budget
-            budget = {"per_attempt": {"currency": currency, "amount": each}, "total": {"currency": currency, "amount": total}, "approval_ref": ref}
-        plan, state = load_run(a.run, a.operator, budget)
+        plan, state = load_run(a.run, a.operator, budget_from(a.budget))
         report.save(a.to, report.pack(plan, a.run.resolve(), state), {"experiment_id": plan.experiment_id, "entry": state.entry})
     except (ConfigError, OSError, KeyError, ValueError, TypeError, OverflowError, IndexError, AttributeError) as exc:
         print("拒绝", "EXP_FILE" if isinstance(exc, OSError) else "EXP_IMPORT_INVALID", file=sys.stderr)
