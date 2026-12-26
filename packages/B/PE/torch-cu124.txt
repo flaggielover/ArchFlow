@@ -1,0 +1,5 @@
+# -*- coding: utf-8 -*-
+# 摘要取自 PyTorch cu124 索引页，仅限 Windows x64、Python 3.11。安装时由 pip 核对。
+--index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124 --hash=sha256:6a1fb2714e9323f11edb6e8abf7aad5f79e45ad25c081cde87681a18d99c29eb
+torchvision==0.21.0+cu124 --hash=sha256:000a013584ad2304ab30496318145f284ac364622addb5ee3a5abd2769ba146f

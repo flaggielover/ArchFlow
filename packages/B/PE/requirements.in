@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+# 推理环境的直接依赖，版本照 docs/management/Phase-02-PoC.md。
+# torch 与 torchvision 的 cu124 构建另见 torch-cu124.txt。
+diffusers==0.35.1
+transformers==4.55.4
+accelerate==1.10.1
+huggingface-hub==0.34.4
+safetensors==0.6.2
+numpy==1.26.4
+Pillow==11.3.0
+opencv-python-headless==4.11.0.86
+torch==2.6.0
+torchvision==0.21.0
