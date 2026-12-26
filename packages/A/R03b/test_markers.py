@@ -176,3 +176,21 @@ def test_interrupted_write_does_not_publish_a_partial_directory(tmp_path, monkey
     assert main(["--single-view", str(path), str(out)]) == 2
     assert list(tmp_path.iterdir()) == [path]
     assert path.read_bytes() == sample("平面")
+
+
+@pytest.mark.parametrize("floors", [3, 4])
+@pytest.mark.parametrize("gap", range(1, 17))
+@pytest.mark.parametrize("internal_only", [False, True])
+def test_broken_floor_lines_cannot_create_openings(floors, gap, internal_only):
+    im = Image.new("L", (800, floors*80+60), 255)
+    pen = ImageDraw.Draw(im)
+    for x in range(40, 761, 90):
+        pen.line((x, 30, x, 30+floors*80), fill=0, width=3)
+    for k in range(floors+1):
+        y = 30 + k*80
+        pen.line((40, y, 760, y), fill=0, width=3)
+        if not internal_only or 0 < k < floors:
+            start = 400-gap//2
+            pen.rectangle((start, y-1, start+gap-1, y+1), fill=255)
+    items, reason = m._geometry(np.asarray(im), "剖面", (38, 28, 725, 80*floors+5))
+    assert not items and reason

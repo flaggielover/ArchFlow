@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from packages.A.R03a.recognize import _pixels, recognize
 
-REVISION = "visible-regions-v2"
+REVISION = "visible-regions-v3"
 COLORS = {"墙": "#ef4838", "开口": "#0074c8", "空间": "#00805c"}
 LIMIT = 128
 
@@ -50,9 +50,11 @@ def _geometry(gray, view, frame=None):
                     items.append(("墙", box, "连续深色直线段", (end-start)*short))
     # 明亮连通区必须完全封闭、近矩形，且四侧都存在可见线条。
     # 贯穿整幅的横带更可能是楼板，拒绝把整层空腔标成开口。
-    long_line = np.ones((1, round(w*.52) | 1), np.uint8)
-    horizontal_bands = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long_line,
-                                        borderType=cv2.BORDER_CONSTANT, borderValue=0).any(axis=1)
+    long_line = np.ones((1, max(5, w//5) | 1), np.uint8)
+    # 同行长段累计只作否决证据，绝不填补中间的缺口或改变连通区。
+    segments = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long_line,
+                                borderType=cv2.BORDER_CONSTANT, borderValue=0)
+    horizontal_bands = np.count_nonzero(segments, axis=1) >= .52*w
     stats = cv2.connectedComponentsWithStats(1-ink, connectivity=4)[2]
     for x, y, dx, dy, area in stats[1:].tolist():
         right, bottom = x+dx, y+dy
