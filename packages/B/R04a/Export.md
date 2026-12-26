@@ -8,7 +8,7 @@
 
 1. 新建空白文档，视口调成横向。文档里有任何物件时脚本会拒绝运行。
 2. 建一个空文件夹，可用环境变量 `ARCHFLOW_EXPORT_DIR` 指定，否则运行时弹窗选择。
-3. 用 `RunPythonScript`（Rhino 7）或 `ScriptEditor`（Rhino 8）运行 `export_rhino.py`，成功时输出 `OK` 和批次号。
+3. 用 `RunPythonScript`（Rhino 7）或 `ScriptEditor`（Rhino 8、9）运行 `export_rhino.py`，成功时输出 `OK` 和批次号。
 4. **立即**把 `registration.json` 复制到独立台账。以后核对都用台账里的那份，不用导出文件夹里的。它登记了两张图、两份视图说明和模型文件的摘要。
 5. 在两张 PNG 上量出四个定位点，填入 `measured.json`。左上角为原点，像素 i 覆盖 `[i, i+1)`，所以像素中心要加 0.5。没量的留 `null`。
 6. 在仓库根目录、CI 锁定环境中运行：
@@ -18,6 +18,8 @@ python -B -m packages.B.R04a.intake <导出文件夹> <台账中的 registration
 ```
 
 默认核对**整包**，全部成立时 `status` 为 `complete`，退出码为 0。加 `--view PERSP` 只核**单图**，结果不代表整包齐全。命令只读文件并打印结果。
+
+透视固定用 24 mm 镜头。镜头设不上，或有定位点落在图外时，脚本会报错停止，此时换一个空文件夹重来。
 
 脚本不联网，会改动当前文档的单位、显示模式和相机，不保存或关闭原文档，只在所选文件夹写入文件。用完直接关闭文档，不保存。
 
@@ -46,8 +48,9 @@ python -B -m packages.B.R04a.intake <导出文件夹> <台账中的 registration
 
 |用到的接口|官方文档|待宿主核实|
 |---|---|---|
-|`ViewportInfo` 的 `Frustum…`|[ViewportInfo](https://developer.rhino3d.com/api/rhinocommon/rhino.docobjects.viewportinfo)|四边是否在近平面量取|
-|`CameraAngle`|同上，写明是较小视角的一半|文档没写单位。同类方法 `GetCameraAngles` 的参数名带 `Radians`|
+|`ViewportInfo` 的 `Frustum…`|[ViewportInfo](https://developer.rhino3d.com/api/rhinocommon/rhino.docobjects.viewportinfo)|四边是否在近平面量取。公开的 openNURBS（rhino3dm 9.2.0）中成立|
+|`CameraAngle`|同上，写明是较小视角的一半|文档没写单位。同类方法 `GetCameraAngles` 的参数名带 `Radians`，rhino3dm 9.2.0 中为弧度|
+|`ChangeToPerspectiveProjection`、`Camera35mmLensLength`|同下。前者写明原本就是透视时忽略镜头参数，所以另行设置镜头|读回值是否为 24|
 |`WorldToClient`、相机与投影|[RhinoViewport](https://developer.rhino3d.com/api/rhinocommon/type/rhino.display.rhinoviewport/)|高分屏下与截图像素是否一致|
 |`ViewCapture`|[ViewCapture](https://developer.rhino3d.com/api/rhinocommon/rhino.display.viewcapture)|同尺寸截图是否保持视锥|
 

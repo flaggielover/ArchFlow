@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """在 Rhino 中生成自制住宅，导出透视和平行两张视口图及说明。
 
-只能在空白文档里运行，步骤见 Export.md。写法兼容 Rhino 7 的 IronPython 2.7 和 Rhino 8 的 Python 3。
+只能在空白文档里运行，步骤见 Export.md。写法兼容 Rhino 7 的 IronPython 2.7 和 Rhino 8、9 的 Python 3。
 尚未在真实 Rhino 中运行过。
 """
 import datetime
@@ -26,6 +26,7 @@ BOXES = [
 POINTS = [(u"A1 西南地面角", (0, 0, 0)), (u"A2 东南屋顶角", (11400, 0, 6000)),
           (u"A3 门洞顶角", (3600, 0, 2100)), (u"A4 西北屋顶角", (0, 9600, 6000))]
 EYE, AIM = (-8700, -14400, 13000), (5700, 4800, 3000)
+LENS = 24.0  # 毫米，四点都在图内。默认透视视口是 50，会截掉 A1
 VIEWS = [("PERSP", "perspective", "perspective"), ("PARALLEL", "parallel", "axon")]
 
 
@@ -55,12 +56,16 @@ def require(ok, message):
 def aim(viewport, kind):
     viewport.SetCameraLocations(point(AIM), point(EYE))
     if kind == "perspective":
-        require(viewport.ChangeToPerspectiveProjection(True, 24.0), u"无法切换到透视")
+        require(viewport.ChangeToPerspectiveProjection(True, LENS), u"无法切换到透视")
     else:
         require(viewport.ChangeToParallelProjection(True), u"无法切换到平行投影")
     # 切换投影可能移动相机，所以再设一次
     viewport.SetCameraLocations(point(AIM), point(EYE))
     viewport.CameraUp = Rhino.Geometry.Vector3d(0, 0, 1)
+    if kind == "perspective":
+        # 文档写明视口原本就是透视时会忽略上面的镜头参数，所以单独设置并读回
+        viewport.Camera35mmLensLength = LENS
+        require(abs(viewport.Camera35mmLensLength - LENS) < 1e-6, u"镜头没有设成功，请检查视口投影是否锁定")
     if kind == "parallel":
         box = Rhino.Geometry.BoundingBox(point((0, 0, 0)), point((11400, 9600, 6000)))
         require(viewport.ZoomBoundingBox(box), u"无法缩放到住宅")
@@ -102,7 +107,8 @@ def run(folder):
     for a, b in BOXES:
         doc.Objects.AddBrep(Rhino.Geometry.Box(Rhino.Geometry.BoundingBox(point(a), point(b))).ToBrep())
     model = os.path.join(folder, "house.3dm")
-    require(doc.WriteFile(model, Rhino.FileIO.FileWriteOptions()), u"模型没有保存成功")
+    # 不用 WriteFile：它会把当前文档改名为 house.3dm，之后误存会改掉已登记的模型
+    require(doc.Write3dmFile(model, Rhino.FileIO.FileWriteOptions()), u"模型没有保存成功")
     model_sha256 = digest(model)
     batch = datetime.datetime.utcnow().strftime("RH-%Y%m%dT%H%M%SZ")
     viewport.DisplayMode = mode
@@ -111,6 +117,8 @@ def run(folder):
     for name, kind, view_type in VIEWS:
         aim(viewport, kind)
         view.Redraw()
+        shown = [viewport.WorldToClient(point(p)) for _, p in POINTS]
+        require(all(0 <= p.X <= size.Width and 0 <= p.Y <= size.Height for p in shown), u"有定位点落在图外")
         capture = Rhino.Display.ViewCapture()
         capture.Width, capture.Height = size.Width, size.Height  # 与视口同尺寸，避免视锥改变
         capture.DrawAxes = capture.DrawGrid = capture.DrawGridAxes = capture.TransparentBackground = False
@@ -118,7 +126,6 @@ def run(folder):
         require(bitmap is not None, u"截图失败")
         image = os.path.join(folder, name + ".png")
         bitmap.Save(image, System.Drawing.Imaging.ImageFormat.Png)
-        shown = [viewport.WorldToClient(point(p)) for _, p in POINTS]
         write(folder, name + ".view.json", {
             "format": "archflow-view-export/1", "host": "rhino",
             "description": describe(doc, viewport, name, kind, view_type, batch, model_sha256),
